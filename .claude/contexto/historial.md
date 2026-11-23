@@ -7,6 +7,28 @@
 
 ## Entradas
 
+### 2026-11-23 — Alta y estructura de la cuenta de AWS (sin PR; trámite de Guillermo guiado por Claude)
+
+- Sin código: todo en la consola de AWS, paso a paso con capturas. Decisiones en H-52.
+- Cuenta personal existente revisada: facturas de noviembre a 0,00 USD, sin servicios con cargo
+  (había visitas antiguas a Amazon Q Business y Polly, sin recursos), sin créditos ni plan gratuito.
+- Montado: presupuesto «Gasto cero - toda la organizacion»; AWS Organizations con la cuenta personal
+  como administración y la cuenta miembro **ReservArte**; acceso raíz centralizado (credenciales raíz
+  de ReservArte: «Ausente»); IAM Identity Center de región única en `eu-south-2` con MFA siempre
+  obligatorio; usuario `guillermo` con el conjunto `AdministratorAccess` en las dos cuentas; región
+  `eu-south-2` activada en ReservArte; acceso de IAM a la facturación; contacto de seguridad.
+- Tropiezos y su causa: (1) el usuario raíz no puede abrir sesiones privilegiadas en cuentas miembro
+  («RootSession may not be assumed by root accounts»): la comprobación se hizo con `guillermo`;
+  (2) ReservArte no salía en el portal porque Identity Center en una región de activación opcional solo
+  gestiona cuentas que la tienen activada. Arreglo desde CloudShell: `aws organizations
+  enable-aws-service-access --service-principal account.amazonaws.com` (acceso de confianza de
+  Account Management) y `aws account enable-region --region-name eu-south-2` para ReservArte; tras
+  `ENABLED`, la asignación se reenvió y apareció.
+- Evidencia: portal de acceso con las dos cuentas; consola de ReservArte como
+  `AdministratorAccess/guillermo`; `get-region-opt-status` → `ENABLED`; presupuesto «En buen estado».
+- Pendiente: dominio (`869f6r785`), correo raíz de ReservArte al dominio propio, y en la Fase 6
+  presupuesto mensual de ≈ 40 € (avisos al 80 % y 100 %) y un rol de solo lectura para el día a día.
+
 ### 2026-11-11 — `869fpqh6j` IA de documentación en Devin: `AGENTS.md` (PR #129)
 
 - Guillermo deja Cursor y usa Devin como IA de documentación. Las instrucciones permanentes pasan de

@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-11-11 · Windows (cierra `869fpqh6j`).
+**Última actualización:** 2026-11-23 · sesión en la nube (cuenta de AWS montada, H-52).
 
 ## Dónde estamos
 
@@ -103,8 +103,11 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
   a empezar por la 5.6 y decidió el 11-nov que **los enlaces de confirmar y cancelar van dentro** de
   ella (≈ 13 h en total). **Sin empezar: el desarrollo está en pausa por decisión de Guillermo
   (11-nov)**, que asume el coste inicial de AWS y quiere montar primero la cuenta de AWS y el dominio
-  (`869f6r785`), guiado por Claude paso a paso. En curso: alta de la cuenta de AWS; faltan sus
-  respuestas sobre el titular, el nombre del dominio y dónde registrarlo. No hay rama abierta.
+  (`869f6r785`), guiado por Claude paso a paso. **Cuenta de AWS montada el 23-nov** (H-52; detalle
+  en `historial.md`): titular, Guillermo como persona física; Organizations con la cuenta personal
+  como administración y la cuenta miembro ReservArte; Identity Center en `eu-south-2` con MFA; se
+  entra siempre por el portal de acceso con `guillermo`, nunca como raíz. **Falta el dominio:**
+  nombre y registrador, sin contestar. No hay rama abierta.
   Trámite de Guillermo para probar Meta de verdad: app de desarrollador en Meta con número de pruebas.
 
 - **Elegir la siguiente tarea** (A, B o C de «Tarea en curso») y, si es la A, contestar sus dos
