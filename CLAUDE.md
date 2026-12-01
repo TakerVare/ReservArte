@@ -160,10 +160,17 @@ Mobile `901217806139`. Estados:
   Mandarle `in development` da «Status does not exist».
 - Docs: `draft` (su estado inicial) → `in review` → `publish` / `outdated`.
 
-Subtareas: `clickup_create_task` con el `list_id` del padre + `parent`. Para trasladar una subtarea
-de bloque (el padre no se puede cambiar): crea la nueva bajo el padre destino y cancela la original
-con un comentario que la enlace. El conector tiene un **límite de 100 llamadas al día**: agrupa las
-lecturas y, si se agota, deja en `estado.md` los cambios pendientes para aplicarlos después.
+**ClickUp se gestiona con `node .claude/scripts/clickup.mjs`** (API REST v2, `1an3cktd7bt`): `tasks`,
+`get`, `status`, `comment`, `create`, `depend`/`undepend` y `lists`; sin argumentos muestra la ayuda.
+Valida el estado contra la lista, así que un estado que no existe falla antes de escribir. Límite:
+100 peticiones **por minuto** (sin tope diario); al chocar, espera y reintenta solo. El token
+personal va en `CLICKUP_TOKEN` o en `~/.config/reservarte/clickup-token`, **nunca en el repo**; sin
+él, avisa a Guillermo. El conector MCP (100 llamadas **al día**) queda solo de respaldo. Lo que se
+escribe con el script figura como Guillermo, dueño del token.
+
+Subtareas: `create --parent <id>` (va sola a la lista del padre). Para trasladar una subtarea de
+bloque (el padre no se puede cambiar): crea la nueva bajo el padre destino y cancela la original con
+un comentario que la enlace.
 
 ## Entornos de desarrollo (dos equipos)
 
