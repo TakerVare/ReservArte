@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-11-23 · sesión en la nube (cuenta de AWS montada, H-52).
+**Última actualización:** 2026-12-01 · Windows (empieza `1an3cktd7bt`).
 
 ## Dónde estamos
 
@@ -32,7 +32,12 @@
 
 ## Tarea en curso
 
-**Ninguna.** Último cierre: `869fpqh6j`, IA de documentación en Devin (PR #129, 11-nov, Windows): las
+**`1an3cktd7bt`** (Infra, `in progress`), rama `feature/1an3cktd7bt-clickup-api-script`, empezada
+el 1-dic en Windows: script `.claude/scripts/clickup.mjs` sobre la API REST de ClickUp con token
+personal (`CLICKUP_TOKEN`, fuera del repo), que sustituye al conector MCP y su límite de 100 llamadas
+al día (la API da 100 por minuto); adaptar `CLAUDE.md`, `gestion.md` y las skills. ≈ 3,5 h.
+
+Último cierre: `869fpqh6j`, IA de documentación en Devin (PR #129, 11-nov, Windows): las
 instrucciones permanentes viven en `AGENTS.md` y la regla de Cursor está retirada. No cierra ningún
 bloque y no deja nada que documentar.
 
