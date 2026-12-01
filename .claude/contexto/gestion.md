@@ -95,8 +95,13 @@ infraestructura. Recalcúlalo al cerrar cada bloque y deja el resultado en `esta
 - Bugs: tarea en la lista de su área con «Bug:» al principio del título (la lista Bugs se archiva
   en `869f74uca`).
 - Antes de cerrar una tarea padre, comprueba el estado de todas sus subtareas.
-- Límite del conector: 100 llamadas al día. Lee con `clickup_filter_tasks` en vez de tarea a tarea
-  y no repitas lecturas en la misma sesión. Si se agota, apunta lo pendiente en `estado.md`.
+- Herramienta: `node .claude/scripts/clickup.mjs` (detalle en `CLAUDE.md` → «ClickUp»), con 100
+  peticiones por minuto y sin tope diario. Ejemplos: `tasks --status "in development,in progress,in review"`
+  (lo que está en curso), `tasks --parent <bloque> --closed` (estado de un bloque), `get <id> --comments`,
+  `status shipped <id> <id>…` (varias a la vez), `create --parent <id> --name "Deuda: …" --desc-file f
+  --estimate 60`. Para métricas, `tasks --closed --json` da las fechas de cada tarea.
+- El conector MCP queda de respaldo (100 llamadas **al día**); úsalo solo si el script no tiene token
+  o falla, y entonces lee con `clickup_filter_tasks`, no tarea a tarea.
 
 ## 9. IA de documentación
 
@@ -132,7 +137,7 @@ paso 5.7, EIPD sin hacer antes del 6.8, textos legales antes del hito.
 | Sesión que no se renueva | Fase 6 sin `869f6r61z` y `869f6r6hc` | Bloquea el hito |
 | Trámites de plazo largo | Dos semanas sin avance | Recordárselo a Guillermo |
 | Pérdida de contexto al cambiar de equipo | `estado.md` desactualizado | Actualizarlo en cada punto de control |
-| Cuota del conector de ClickUp | Errores de límite | Anotar en `estado.md` y aplicar después |
+| ClickUp inaccesible (sin token, token caducado o caída) | El script falla | Anotar en `estado.md` y aplicar después; el conector MCP, de respaldo |
 
 ## 12. Informe de estado
 

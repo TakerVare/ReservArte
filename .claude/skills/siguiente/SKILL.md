@@ -8,8 +8,8 @@ description: "Propone a Guillermo la siguiente tarea de ReservArte con dos o tre
 ## 1. Reúne el contexto
 
 - `.claude/contexto/plan.md`: el siguiente paso pendiente en orden, sus dependencias y su estimación.
-- ClickUp: el estado real de ese paso y de sus dependencias (`waiting_on`). No propongas algo
-  bloqueado como opción principal.
+- ClickUp: el estado real de ese paso y de sus dependencias (`waiting_on`), con
+  `node .claude/scripts/clickup.mjs get <id>`. No propongas algo bloqueado como opción principal.
 - `.claude/contexto/decisiones.md` → «Pendientes»: ¿salta algún disparador con este paso?
 - `.claude/contexto/estado.md`: qué espera a Guillermo y qué trámites externos van tarde.
 - Mientras `869f6r5ca` siga abierta, la fecha tope de .NET 10 (6-nov-2026) pesa en cualquier orden.

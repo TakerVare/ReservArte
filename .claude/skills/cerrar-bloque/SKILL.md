@@ -22,7 +22,8 @@ traslado, que requiere el OK de Guillermo).
 
 ## 3. Métricas, previsión y avance
 
-- Throughput y tiempo de ciclo del bloque, con fechas de ClickUp (`gestion.md` §6).
+- Throughput y tiempo de ciclo del bloque, con fechas de ClickUp (`gestion.md` §6):
+  `node .claude/scripts/clickup.mjs tasks --parent <bloque> --closed --json`.
 - Horas pendientes del plan y nuevo factor de realismo → nuevo rango de fechas del hito.
 - Avance del MVP y del proyecto con el modelo de `gestion.md` §7.
 - Anótalo arriba en `plan.md` → «Previsión» y resúmelo en `estado.md`.

@@ -21,8 +21,8 @@ antes de hacer nada.
 Cruza tres fuentes:
 - `git show origin/develop:.claude/contexto/estado.md` → «Tarea en curso».
 - `git branch -r --no-merged origin/develop` → ramas `feature/*` vivas.
-- ClickUp: tareas en `in development`, `in progress` o `in review`, con una sola consulta de
-  `clickup_filter_tasks` (cuida el límite diario de llamadas).
+- ClickUp: `node .claude/scripts/clickup.mjs tasks --status "in development,in progress,in review"`.
+  Si falta el token, dilo y usa el conector MCP de respaldo (`clickup_filter_tasks`, una consulta).
 
 Si hay una rama en curso, su estado es el que manda:
 `git show origin/<rama>:.claude/contexto/estado.md`. Si este equipo no la tiene en local,
