@@ -7,6 +7,27 @@
 
 ## Entradas
 
+### 2026-12-01 — `1an3cktd7bt` ClickUp por API REST con `clickup.mjs` (PR #130)
+
+- El límite de 100 llamadas al día era del conector MCP, no de ClickUp. Con token personal, la API
+  REST v2 da 100 peticiones por minuto. Guillermo descartó, a la vista de la prueba, el fichero local
+  de tareas que había propuesto. Decisión en H-53.
+- `.claude/scripts/clickup.mjs` (Node 24, sin dependencias): `lists`, `tasks` (filtros de lista,
+  estado y padre; `--closed`, `--json`), `get` (`--comments`), `status` (en lote, validado contra los
+  estados de la lista), `comment`, `create` (subtarea en la lista del padre) y `depend`/`undepend`.
+  Ante un 429, espera al reinicio del minuto y reintenta. `CLAUDE.md` → «ClickUp», `gestion.md` §8 y
+  la tabla de riesgos, y las skills `/estado`, `/siguiente` y `/cerrar-bloque` lo usan; el conector
+  queda de respaldo.
+- Evidencia contra el ClickUp real: 5 listas, 273 tareas, en 6 peticiones; `status "in development"`
+  en Infra rechazado sin escribir; subtarea de prueba creada, con dependencia puesta y quitada y
+  comentario, y borrada (`DELETE` 204); 120 peticiones en 20 procesos paralelos en 27 s, sin fallos
+  (los 429 esperaron y reintentaron); sin token, error claro con exit 1; `grep` sin tokens en el repo.
+  La propia tarea se creó, se movió y se cerró con el script.
+- Sin código de la aplicación: batería sin reejecutar; `dotnet build` de `develop` tras el merge, 0
+  errores. El CI no corrió en el PR, porque no salta con cambios solo en `.claude/` y `CLAUDE.md`.
+- Pendiente de Guillermo: regenerar el token (se pegó en el chat) y guardarlo en los dos equipos.
+- Ciclo: `empieza` a las 10:04, PR a las 10:07 y merge a las 10:09 (1-dic).
+
 ### 2026-11-23 — Alta y estructura de la cuenta de AWS (sin PR; trámite de Guillermo guiado por Claude)
 
 - Sin código: todo en la consola de AWS, paso a paso con capturas. Decisiones en H-52.

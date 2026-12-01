@@ -5,11 +5,11 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-01 · Windows (PR #130 de `1an3cktd7bt`).
+**Última actualización:** 2026-12-01 · Windows (cierra `1an3cktd7bt`).
 
 ## Dónde estamos
 
-- `develop` tras el PR #129 (`869fpqh6j`, instrucciones de la IA de documentación en `AGENTS.md`, para Devin). Programación de recordatorios con Hangfire desde el PR #128. Esquema de recordatorios desde el PR #127. Configuración del centro en la SPA desde el PR #126. Configuración y zona horaria por centro en el backend desde el PR #125. Filtros de tenant cerrados desde el PR #124. Servicios desde el PR #123. Ficha de clienta completa desde el PR #122. Clientes desde el PR #121. Servicios del empleado desde el PR #120. Empleados desde el PR #119. CancelModal desde el PR #118. Listado de citas del personal desde el PR #117. Mis citas filtrada por la cuenta desde el PR #116. Pantalla de reserva desde el PR #115. API de reserva desde el PR #114 (H-44 y H-45). Listado de gestión desde el PR #113. Admin de Google en desarrollo desde el PR #112. Componentes base desde el PR #111. Contacto por anchos desde el PR #110. Mis citas y Contacto desde el PR #109. Navegación plana desde el PR #108. vue-i18n 11 desde el PR #107; Vitest desde el PR #106; rutas relativas y
+- `develop` tras el PR #130 (`1an3cktd7bt`, ClickUp por API REST con `clickup.mjs`). Instrucciones de la IA de documentación en `AGENTS.md` desde el PR #129. Programación de recordatorios con Hangfire desde el PR #128. Esquema de recordatorios desde el PR #127. Configuración del centro en la SPA desde el PR #126. Configuración y zona horaria por centro en el backend desde el PR #125. Filtros de tenant cerrados desde el PR #124. Servicios desde el PR #123. Ficha de clienta completa desde el PR #122. Clientes desde el PR #121. Servicios del empleado desde el PR #120. Empleados desde el PR #119. CancelModal desde el PR #118. Listado de citas del personal desde el PR #117. Mis citas filtrada por la cuenta desde el PR #116. Pantalla de reserva desde el PR #115. API de reserva desde el PR #114 (H-44 y H-45). Listado de gestión desde el PR #113. Admin de Google en desarrollo desde el PR #112. Componentes base desde el PR #111. Contacto por anchos desde el PR #110. Mis citas y Contacto desde el PR #109. Navegación plana desde el PR #108. vue-i18n 11 desde el PR #107; Vitest desde el PR #106; rutas relativas y
   proxy de Vite desde el PR #105;
   prueba de alergia desde el PR #104; historial de la clienta desde el PR #103; API de citas desde el PR #101; tests de cancelación y aislamiento desde el #102. Build sin avisos desde el PR #100. Envelope en model binding, 404 y 405
   desde el PR #97; manejador global de excepciones desde el PR #96, mapa único de errores desde el PR #95; contratos HTTP desde el PR #94. Tests de integración
@@ -32,16 +32,11 @@
 
 ## Tarea en curso
 
-**`1an3cktd7bt`** (Infra, `in progress`), rama `feature/1an3cktd7bt-clickup-api-script`, empezada
-el 1-dic en Windows: script `.claude/scripts/clickup.mjs` sobre la API REST de ClickUp con token
-personal (`CLICKUP_TOKEN`, fuera del repo), que sustituye al conector MCP y su límite de 100 llamadas
-al día (la API da 100 por minuto); adaptar `CLAUDE.md`, `gestion.md` y las skills. ≈ 3,5 h.
-**PR #130 abierto, esperando revisión.** Tras el merge: Guillermo regenera el token (se pegó en el
-chat) y lo guarda en los dos equipos (`CLICKUP_TOKEN` o `~/.config/reservarte/clickup-token`).
-
-Último cierre: `869fpqh6j`, IA de documentación en Devin (PR #129, 11-nov, Windows): las
-instrucciones permanentes viven en `AGENTS.md` y la regla de Cursor está retirada. No cierra ningún
-bloque y no deja nada que documentar.
+**Ninguna.** Último cierre: `1an3cktd7bt`, ClickUp por API REST (PR #130, 1-dic, Windows; H-53):
+ClickUp se gestiona con `node .claude/scripts/clickup.mjs` (100 peticiones por minuto, sin tope
+diario) y el conector MCP queda de respaldo. **Cada equipo necesita el token** en `CLICKUP_TOKEN` o
+en `~/.config/reservarte/clickup-token`: hoy no está guardado en ninguno. No cierra ningún bloque y
+no deja nada que documentar.
 
 Sesión anterior: **cerrada el 6-oct** (Mac), tras la 5.5 `869d7f5zq` (PR #128). En esa sesión se
 cerraron 5.2 (PR #125), 5.3 (PR #126), 5.4 (PR #127) y 5.5 (PR #128). El bloque `869d7edh9` sigue
@@ -103,6 +98,10 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
   **probable, hacia el 20 de noviembre de 2026**; pesimista, hacia el 4 de diciembre. Detalle en `plan.md` → «Previsión».
 
 ## Espera a Guillermo
+
+- **Token de ClickUp:** regenerarlo (el actual se pegó en el chat el 1-dic) y guardarlo en los dos
+  equipos: `setx CLICKUP_TOKEN "pk_..."` en Windows (reiniciar Claude Code) y `export
+  CLICKUP_TOKEN=...` en `~/.zshrc` en el Mac, o el fichero `~/.config/reservarte/clickup-token`.
 
 - **WhatsApp (H-51, 11-nov):** WAHA y Cloud API de Meta implementados los dos, con conmutador **por
   organización** y modal de riesgo al elegir WAHA. Tareas creadas en backlog: `869fprgd8` (backend,
