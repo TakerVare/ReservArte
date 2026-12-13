@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-13 · Ubuntu (cierra F1a de la fábrica local, `1an3cktfy35`).
+**Última actualización:** 2026-12-13 · Ubuntu (empieza F1b de la fábrica local, `1an3cktfy36`).
 
 ## Dónde estamos
 
@@ -32,8 +32,10 @@
 
 ## Tarea en curso
 
-**Ninguna.** Siguiente del plan, **pendiente del OK de Guillermo:** `1an3cktfy36` F1b (scope-check,
-mapa del repo y `AGENTE.md`, ≈ 5 h); después, `1an3cktfy37` (invariantes mecánicas).
+**`1an3cktfy36` Fábrica local F1b** (`scope-check.sh`, `repo-map.sh` y `.claude/agente/AGENTE.md`),
+rama `feature/1an3cktfy36-scope-map-agente`, empezada el 13-dic en Ubuntu (OK de Guillermo). Después,
+`1an3cktfy37` (invariantes mecánicas). Deuda creada en backlog: `1an3cktfy42` (SDK de .NET de
+Microsoft en Ubuntu, antes de F2).
 
 Último cierre: `1an3cktfy35` **Fábrica local F1a** (PR #133, 13-dic, Ubuntu): `scripts/verify.sh`
 como punto único de verificación (lo mismo que el CI) y `RESERVARTE_TEST_PG` en `ApiFactory`
