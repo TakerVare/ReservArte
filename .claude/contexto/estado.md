@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-14 · Ubuntu (empieza la deuda `1an3cktfy42`, SDK de .NET en Ubuntu).
+**Última actualización:** 2026-12-14 · Ubuntu (cierra la deuda `1an3cktfy42`; sigue F1c, pendiente de empezar).
 
 ## Dónde estamos
 
@@ -32,8 +32,8 @@
 
 ## Tarea en curso
 
-**`1an3cktfy42` Deuda Ubuntu: SDK de .NET de Microsoft en lugar del de apt** (opción C del 14-dic,
-con OK de Guillermo; solo entorno y contexto, sin rama). Después, en la misma sesión, `1an3cktfy37` F1c (invariantes
+**Ninguna.** Opción C del 14-dic (OK de Guillermo): `1an3cktfy42` cerrada; **siguiente, ya aprobada:**
+`1an3cktfy37` F1c, con licencias por **script propio** sin `license-checker` (decidido por Guillermo el 14-dic) (invariantes
 mecánicas: regla ESLint de theming, comprobación de `create_ReservArteDB.sql` en el CI, tests de
 arquitectura y licencias). Deuda en backlog: `1an3cktfy42` (SDK de .NET de Microsoft en Ubuntu,
 antes de F2).
@@ -235,8 +235,12 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
   excludedportrange`, con WinNAT parado); base de desarrollo con las 6 migraciones (hasta
   `AddReminders`), esquema `hangfire`, configuración del piloto y ficha de empleado de
   `guille@svalero.com`; `.env` de la SPA sin `VITE_API_BASE_URL` ni `VITE_APP_URL`.
-- **Ubuntu** (tercer equipo, Ubuntu 26.04, **alta el 2026-12-13**): SDK .NET 10 (`10.0.116`, apt) y
-  `dotnet-ef` 10.0.12 (`~/.dotnet/tools` en el `PATH` de `~/.bashrc`); Node 24.24.0 por nvm;
+- **Ubuntu** (tercer equipo, Ubuntu 26.04, **alta el 2026-12-13**): SDK .NET 10 **de Microsoft**
+  (`10.0.405` en `~/.dotnet` con `dotnet-install.sh`, desde el 14-dic, `1an3cktfy42`; el de apt, que
+  abortaba con «Internal CLR error», desinstalado). `~/.dotnet` va primero en el `PATH` de `~/.bashrc`,
+  `~/.local/bin/dotnet` enlaza al SDK para shells de login y `DOTNET_ROOT` está en `~/.profile` y
+  `~/.bashrc`. Un proceso sin perfil (cron, systemd, el orquestador) debe fijar
+  `DOTNET_ROOT=$HOME/.dotnet` y el `PATH` él mismo. `dotnet-ef` 10.0.12; Node 24.24.0 por nvm;
   Docker 29.1.3 sin sudo; `gh` con sesión de TakerVare; git como `takervare`. `reservarte-pg`
   (PostgreSQL 18.7) creado desde cero: las 6 migraciones (hasta `AddReminders`), esquema `hangfire`
   y solo lo que siembra `DevSeeder` (sin `seed_demo` ni los datos del Mac). User Secrets copiados

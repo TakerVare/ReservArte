@@ -7,6 +7,20 @@
 
 ## Entradas
 
+### 2026-12-14 — `1an3cktfy42` Deuda Ubuntu: SDK de .NET de Microsoft en lugar del de apt
+
+- El SDK de apt (`10.0.116`, compilado por Ubuntu) abortaba con `Internal CLR error (0x80131506)`:
+  1 de cada 6 builds el 13-dic y tres veces más durante F1a y F1b (`verify.sh` lo reintentaba).
+- Instalado `10.0.405` (runtime 10.0.16) con `dotnet-install.sh --channel 10.0 --quality GA` en
+  `~/.dotnet`, sin sudo; Guillermo desinstaló los paquetes de apt. `~/.bashrc`: `DOTNET_ROOT` y
+  `~/.dotnet` primero en el `PATH`. Al quitar `/usr/bin/dotnet`, los shells no interactivos se
+  quedaron sin `dotnet`: enlace `~/.local/bin/dotnet` y `DOTNET_ROOT` en `~/.profile`. Copias de los
+  dos ficheros en `~/.bashrc.bak-20261214` y `~/.profile.bak-20261214`.
+- Evidencia: `dotnet --list-sdks` solo muestra `10.0.405`; `dotnet-ef` 10.0.12 en shell de login;
+  `verify.sh backend` 10 veces seguidas en caliente y 3 en frío (servidores de compilación parados
+  y `bin`/`obj` borrados): 13/13 OK, **0 reintentos**; unit 661/661 e integración 202/202.
+- Pendiente: la imagen `agente-reservarte` (F2/F3) debe usar este mismo SDK de Microsoft.
+
 ### 2026-12-14 — `1an3cktfy36` Fábrica local F1b: scope-check, mapa del repo y `AGENTE.md` (PR #134)
 
 - `scripts/scope-check.sh <fichero-de-rutas> [base]`: compara el diff respecto al merge-base con
