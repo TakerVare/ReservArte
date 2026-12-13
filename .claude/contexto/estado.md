@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-01 · Windows (cierra `1an3cktd7bt`).
+**Última actualización:** 2026-12-13 · Ubuntu (alta del tercer equipo).
 
 ## Dónde estamos
 
@@ -17,7 +17,7 @@
   trabajo abiertas.
 - Batería: unit backend **661/661**; unit frontend **238/238** (Vitest, en el CI); integración **202/202** (Testcontainers, en el CI desde el PR #93; necesitan
   Docker en marcha); E2E **270/270** (5-oct, PR #126). Reejecutada íntegra en **los dos equipos** contra PostgreSQL el
-  2026-09-29; unit e integración, de nuevo en el Mac el 30-sep (E2E sin reejecutar: la SPA no ha
+  2026-09-29; unit e integración, de nuevo en el Mac el 30-sep y en Ubuntu el 13-dic (E2E sin reejecutar: la SPA no ha
   cambiado).
 - **Backend en .NET 10 LTS** desde el PR #86 (`869f6r5ca`); AwesomeAssertions desde el #89. **Sin dependencias de pago.** **Hay CI:** «Backend CI / build-test-format» y
   «Frontend CI / lint-build» en cada PR a `develop`/`main` y en cada push a `develop`.
@@ -210,3 +210,14 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
   excludedportrange`, con WinNAT parado); base de desarrollo con las 6 migraciones (hasta
   `AddReminders`), esquema `hangfire`, configuración del piloto y ficha de empleado de
   `guille@svalero.com`; `.env` de la SPA sin `VITE_API_BASE_URL` ni `VITE_APP_URL`.
+- **Ubuntu** (tercer equipo, Ubuntu 26.04, **alta el 2026-12-13**): SDK .NET 10 (`10.0.116`, apt) y
+  `dotnet-ef` 10.0.12 (`~/.dotnet/tools` en el `PATH` de `~/.bashrc`); Node 24.24.0 por nvm;
+  Docker 29.1.3 sin sudo; `gh` con sesión de TakerVare; git como `takervare`. `reservarte-pg`
+  (PostgreSQL 18.7) creado desde cero: las 6 migraciones (hasta `AddReminders`), esquema `hangfire`
+  y solo lo que siembra `DevSeeder` (sin `seed_demo` ni los datos del Mac). User Secrets copiados
+  del Mac (JWT, Google, Meta y la cadena de conexión, con la misma contraseña). Token de ClickUp en
+  `~/.config/reservarte/clickup-token`. Playwright con Chromium, Firefox y WebKit. Sin `.env` local
+  (vale `.env.development`). Verificado el 13-dic: unit backend 661/661, integración 202/202, unit
+  frontend 238/238, lint y build, login de `guille@svalero.com` contra la API; E2E sin lanzar.
+  **El puerto 3000 lo ocupa el contenedor `openexecutive-ui-1`:** `docker stop openexecutive-ui-1`
+  antes de la SPA o de los E2E.
