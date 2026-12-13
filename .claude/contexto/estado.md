@@ -35,7 +35,7 @@
 **Ninguna.** Último cierre: `1an3cktd7bt`, ClickUp por API REST (PR #130, 1-dic, Windows; H-53):
 ClickUp se gestiona con `node .claude/scripts/clickup.mjs` (100 peticiones por minuto, sin tope
 diario) y el conector MCP queda de respaldo. **Cada equipo necesita el token** en `CLICKUP_TOKEN` o
-en `~/.config/reservarte/clickup-token`: hoy no está guardado en ninguno. No cierra ningún bloque y
+en `~/.config/reservarte/clickup-token`: guardado en el equipo Linux (13-dic); faltan Mac y Windows. No cierra ningún bloque y
 no deja nada que documentar.
 
 Sesión anterior: **cerrada el 6-oct** (Mac), tras la 5.5 `869d7f5zq` (PR #128). En esa sesión se
@@ -99,9 +99,11 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
 
 ## Espera a Guillermo
 
-- **Token de ClickUp:** regenerarlo (el actual se pegó en el chat el 1-dic) y guardarlo en los dos
-  equipos: `setx CLICKUP_TOKEN "pk_..."` en Windows (reiniciar Claude Code) y `export
-  CLICKUP_TOKEN=...` en `~/.zshrc` en el Mac, o el fichero `~/.config/reservarte/clickup-token`.
+- **Token de ClickUp:** en el equipo Linux (Ubuntu, 13-dic) ya está en
+  `~/.config/reservarte/clickup-token` (permisos 600), con Node 24 por nvm; `clickup.mjs lists`
+  responde. Falta guardarlo en los otros dos equipos: `setx CLICKUP_TOKEN "pk_..."` en Windows
+  (reiniciar Claude Code) y `export CLICKUP_TOKEN=...` en `~/.zshrc` en el Mac, o el mismo fichero.
+  Si no se regeneró tras pegarse en el chat el 1-dic, regenerarlo y guardarlo en los tres.
 
 - **WhatsApp (H-51, 11-nov):** WAHA y Cloud API de Meta implementados los dos, con conmutador **por
   organización** y modal de riesgo al elegir WAHA. Tareas creadas en backlog: `869fprgd8` (backend,
