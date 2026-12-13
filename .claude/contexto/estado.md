@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-13 · Ubuntu (alta del tercer equipo; pausa levantada; fábrica local decidida, H-56; H-54 y H-55 de la 5.6).
+**Última actualización:** 2026-12-13 · Ubuntu (empieza F0 de la fábrica local, `1an3cktfy0n`).
 
 ## Dónde estamos
 
@@ -32,7 +32,12 @@
 
 ## Tarea en curso
 
-**Ninguna.** Último cierre: `1an3cktd7bt`, ClickUp por API REST (PR #130, 1-dic, Windows; H-53):
+**`1an3cktfy0n` Fábrica local F0** (reglas del juego, etiquetas y modo agente; H-56), rama
+`feature/1an3cktfy0n-fabrica-f0`, empezada el 13-dic en Ubuntu. Objetivo: sección «Fábrica local» en
+`CLAUDE.md`, etiquetas en `clickup.mjs` y en ClickUp, plantilla de tarea atómica, tres equipos y prompt
+del ADR.
+
+Último cierre: `1an3cktd7bt`, ClickUp por API REST (PR #130, 1-dic, Windows; H-53):
 ClickUp se gestiona con `node .claude/scripts/clickup.mjs` (100 peticiones por minuto, sin tope
 diario) y el conector MCP queda de respaldo. **Cada equipo necesita el token** en `CLICKUP_TOKEN` o
 en `~/.config/reservarte/clickup-token`: guardado en el equipo Linux (13-dic); faltan Mac y Windows. No cierra ningún bloque y
