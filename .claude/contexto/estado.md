@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-13 · Ubuntu (alta del tercer equipo; pausa levantada; propuesta de fábrica local en `fabrica-local.md`, con 8 de 11 decisiones tomadas; H-54 y H-55 de la 5.6).
+**Última actualización:** 2026-12-13 · Ubuntu (alta del tercer equipo; pausa levantada; fábrica local decidida, H-56; H-54 y H-55 de la 5.6).
 
 ## Dónde estamos
 
@@ -109,8 +109,8 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
   organización** y modal de riesgo al elegir WAHA. Tareas creadas en backlog: `869fprgd8` (backend,
   subtarea de `869d7edh9`), `869fprgdd` y `869fprgdh` (lista Frontend, sin padre). Guillermo dio el OK
   a empezar por la 5.6 y decidió el 11-nov que **los enlaces de confirmar y cancelar van dentro** de
-  ella (≈ 13 h en total). **La pausa del 11-nov se levantó el 13-dic** para montar la fábrica local y seguir con la
-  Fase 5 (decisión de Guillermo; ver `fabrica-local.md`). Antes, el desarrollo estaba en pausa por decisión de Guillermo
+  ella (≈ 13 h en total). **La pausa del 11-nov se levantó el 13-dic** para montar la fábrica local (H-56, `fabrica-local.md`):
+  primero la fábrica entera (F0 a F4) y después la Fase 5 a través de ella; siguiente paso, F0 por PR. Antes, el desarrollo estaba en pausa por decisión de Guillermo
   (11-nov), que asume el coste inicial de AWS y quiere montar primero la cuenta de AWS y el dominio
   (`869f6r785`), guiado por Claude paso a paso. **Cuenta de AWS montada el 23-nov** (H-52; detalle
   en `historial.md`): titular, Guillermo como persona física; Organizations con la cuenta personal
@@ -220,5 +220,4 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
   `~/.config/reservarte/clickup-token`. Playwright con Chromium, Firefox y WebKit. Sin `.env` local
   (vale `.env.development`). Verificado el 13-dic: unit backend 661/661, integración 202/202, unit
   frontend 238/238, lint y build, login de `guille@svalero.com` contra la API; E2E sin lanzar.
-  **El puerto 3000 lo ocupa el contenedor `openexecutive-ui-1`:** `docker stop openexecutive-ui-1`
-  antes de la SPA o de los E2E.
+  El puerto 3000 queda libre para la SPA: la interfaz de Open Executive se movió al 3001 el 13-dic.

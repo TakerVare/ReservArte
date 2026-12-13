@@ -354,9 +354,15 @@ Con 1 a 3, la atención de Guillermo se reduce a contestar decisiones de product
 | 9 | Atomización del tablero | **Fases 5 y 6 ahora; el post-piloto al planificarlo** |
 | 11 | Pausa del desarrollo del 11-nov | **Levantada** para la fábrica y la Fase 5 |
 
-### 8.2 Pendientes (Guillermo pidió explicación antes de decidir)
+| 2 | Aislamiento del agente | **Implementación sin secretos ni internet**; restore y `npm ci` en el host, PostgreSQL desechable en la red interna, push y PR desde el host |
+| 4 | Índice semántico | **Índice desde el principio** (Qdrant). Se reindexa lo que cambie **al terminar cada tarea y antes de empezar la siguiente**; la primera indexación completa puede tardar lo que haga falta. El mapa determinista se mantiene como apoyo barato |
+| 10 | Orden de implantación | **B: la fábrica entera (F0 a F4) antes de tocar la Fase 5.** El piloto F3 se hace con tareas de bajo riesgo (deudas, tareas del harness, dependencias de la SPA); las tareas de la 5.6 esperan a F4 |
 
-2. Aislamiento del agente: implementación sin secretos ni internet y push desde el host, o todo
-   en el contenedor.
-4. Índice semántico: mapa determinista primero e índice medido después, o índice desde el principio.
-10. Orden de implantación.
+Open Executive revisado el 13-dic tras la configuración de Guillermo: perfil de empresa ReservArte,
+propietario Guillermo, programador en marcha, interfaz en el 3001. El nivel de aprobaciones
+(Careful) no se puede leer por la API sin sesión: lo confirma Guillermo en la interfaz.
+
+### 8.2 Pendientes
+
+Ninguna. Siguiente paso: F0, por PR (reglas del modo agente, fusión automática acotada en
+`CLAUDE.md`, etiquetas de ClickUp).
