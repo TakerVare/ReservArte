@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-14 · Ubuntu (cierra F1b de la fábrica local, `1an3cktfy36`).
+**Última actualización:** 2026-12-14 · Ubuntu (empieza la deuda `1an3cktfy42`, SDK de .NET en Ubuntu).
 
 ## Dónde estamos
 
@@ -32,7 +32,8 @@
 
 ## Tarea en curso
 
-**Ninguna.** Siguiente del plan, **pendiente del OK de Guillermo:** `1an3cktfy37` F1c (invariantes
+**`1an3cktfy42` Deuda Ubuntu: SDK de .NET de Microsoft en lugar del de apt** (opción C del 14-dic,
+con OK de Guillermo; solo entorno y contexto, sin rama). Después, en la misma sesión, `1an3cktfy37` F1c (invariantes
 mecánicas: regla ESLint de theming, comprobación de `create_ReservArteDB.sql` en el CI, tests de
 arquitectura y licencias). Deuda en backlog: `1an3cktfy42` (SDK de .NET de Microsoft en Ubuntu,
 antes de F2).
