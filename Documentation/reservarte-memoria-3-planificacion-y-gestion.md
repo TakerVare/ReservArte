@@ -6,8 +6,8 @@
 
 ---
 
-**Versión:** 1.3  
-**Fecha:** 2 de octubre de 2026  
+**Versión:** 1.4  
+**Fecha:** 13 de diciembre de 2026  
 **Cliente:** More Than Brows  
 **Ubicación:** España  
 **Desarrollo:** Guillermo Algárate del Arco
@@ -97,6 +97,24 @@ Ejemplos: `feat(auth): add Google OAuth challenge`, `fix(appointments): validate
 **Plantilla de pull request**
 
 Está en `.github/PULL_REQUEST_TEMPLATE.md` y está pensada para un solo desarrollador: revisión propia con evidencia y revisión de Claude Code. No exige un revisor humano, un entorno de staging ni un porcentaje de cobertura ([ADR-024](adr/ADR-024-plantilla-pr-un-desarrollador.md)). El CI ejecuta build, tests, formato y lint en cada pull request; los checks de `main` no dependen de marcar casillas.
+
+#### 10.1.3 Fábrica local de software
+
+La fábrica local es un carril de ejecución dentro del Kanban, no una metodología paralela: las tareas entran de una en una y solo cuando ya están especificadas. Su decisión de arquitectura y sus límites están en [ADR-042](adr/ADR-042-fabrica-software-local-agentes.md).
+
+Una tarea apta para la fábrica es **atómica**: tiene un único motivo para cambiar, un tamaño acotado, rutas permitidas y una **definición de hecho ejecutable**. La definición no describe intenciones, sino comprobaciones que puede repetir una máquina: tests concretos, comandos con código de salida, respuestas HTTP o consultas SQL con el resultado esperado.
+
+ClickUp distingue el tipo de ejecución con etiquetas:
+
+| Etiqueta | Significado |
+| --- | --- |
+| `agente-listo` | La tarea está atomizada, desbloqueada y su definición de hecho es ejecutable. |
+| `ejecutor-local` / `ejecutor-claude` / `humano` | Quién debe ejecutarla. |
+| `agente-en-curso` / `agente-fallido` | Seguimiento operativo de una ejecución automática. |
+| `fusion-manual` | El cambio no cumple las condiciones de fusión automática y debe esperar revisión. |
+| `decision-tecnica` / `decision-producto` | La tarea bloqueada necesita una decisión; las técnicas pueden tener opción por defecto, las de producto no. |
+
+Guillermo sigue decidiendo el producto, atiende las tareas humanas y revisa los pull requests que no cumplan las condiciones de fusión automática. La automatización acotada solo afecta a `develop`; `main` sigue siendo manual.
 
 ---
 

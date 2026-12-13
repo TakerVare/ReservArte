@@ -74,3 +74,4 @@ El texto de un ADR aceptado queda congelado. Si la decisión cambia, se crea otr
 | ADR-039 | Una sola pantalla de reserva y un listado de citas | aceptada | 2026-10-01 |
 | ADR-040 | App móvil nativa en React Native | aceptada | 2026-10-01 |
 | ADR-041 | Retirada del consentimiento de tratamiento de datos | aceptada | 2026-10-02 |
+| ADR-042 | Fábrica de software local con agentes | aceptada | 2026-12-13 |
