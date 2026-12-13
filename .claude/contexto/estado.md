@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-13 · Ubuntu (cierra F0 de la fábrica local, `1an3cktfy0n`, PR #131).
+**Última actualización:** 2026-12-13 · Ubuntu (empieza F1a de la fábrica local, `1an3cktfy35`).
 
 ## Dónde estamos
 
@@ -32,7 +32,11 @@
 
 ## Tarea en curso
 
-**Ninguna.** Último cierre: `1an3cktfy0n` **Fábrica local F0** (PR #131, 13-dic, Ubuntu; H-56): sección
+**`1an3cktfy35` Fábrica local F1a** (`verify.sh` y PostgreSQL externo en los tests de integración),
+rama `feature/1an3cktfy35-verify`, empezada el 13-dic en Ubuntu. Después, `1an3cktfy36` (scope-check, mapa
+y `AGENTE.md`) y `1an3cktfy37` (invariantes mecánicas), que esperan a esta.
+
+Último cierre: `1an3cktfy0n` **Fábrica local F0** (PR #131, 13-dic, Ubuntu; H-56): sección
 «Fábrica local» en `CLAUDE.md`, reglas en `.claude/rules/fabrica.md` (fusión automática acotada a
 `develop`), etiquetas en `clickup.mjs` y en los cinco espacios de ClickUp, plantilla de tarea atómica
 y tres equipos. ADR-042 y vol. 3 §10.1.3 aplicados por la IA de documentación (PR #132).
