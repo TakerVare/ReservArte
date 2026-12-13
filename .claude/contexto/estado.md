@@ -35,7 +35,8 @@
 **`1an3cktfy0n` Fábrica local F0** (reglas del juego, etiquetas y modo agente; H-56), rama
 `feature/1an3cktfy0n-fabrica-f0`, empezada el 13-dic en Ubuntu. Objetivo: sección «Fábrica local» en
 `CLAUDE.md`, etiquetas en `clickup.mjs` y en ClickUp, plantilla de tarea atómica, tres equipos y prompt
-del ADR.
+del ADR. **PR #131 abierto** (13-dic): espera la revisión y el merge de Guillermo. Etiquetas de la
+fábrica ya creadas en los cinco espacios de ClickUp y subtareas de la 5.6 etiquetadas por ejecutor.
 
 Último cierre: `1an3cktd7bt`, ClickUp por API REST (PR #130, 1-dic, Windows; H-53):
 ClickUp se gestiona con `node .claude/scripts/clickup.mjs` (100 peticiones por minuto, sin tope
