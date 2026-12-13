@@ -8,14 +8,18 @@
 //
 // Uso: node .claude/scripts/clickup.mjs <comando> [argumentos] [opciones]
 //   lists                                   listas, IDs y estados válidos de cada una
-//   tasks [--list l1,l2] [--status s1,s2] [--parent id] [--closed] [--json]
-//                                           tareas (por defecto, abiertas de todas las listas)
+//   tasks [--list l1,l2] [--status s1,s2] [--tag t1,t2] [--parent id] [--closed] [--json]
+//                                           tareas (por defecto, abiertas de todas las listas;
+//                                           con --tag, las que llevan todas esas etiquetas)
 //   get <id> [--comments] [--json]          una tarea con descripción, subtareas y dependencias
 //   status <estado> <id> [<id>...]          cambia el estado (valida que exista en la lista)
 //   comment <id> (--text "..." | --file f)  añade un comentario
 //   create --list l --name "..." [--parent id] [--desc "..." | --desc-file f]
-//          [--estimate minutos] [--status s]
+//          [--estimate minutos] [--status s] [--tags t1,t2]
 //                                           crea una tarea o subtarea (con --parent, en su lista)
+//   tag <id> [--add t1,t2] [--remove t3]    pone o quita etiquetas (deben existir en el espacio)
+//   tags [--create]                         etiquetas de cada espacio; con --create, crea las
+//                                           de la fábrica local que falten (H-56)
 //   depend <id> --on <id>                   <id> queda esperando a (waiting_on) --on
 //   undepend <id> --on <id>                 quita esa dependencia
 // Listas: backend, frontend, infra, docs, mobile (o su ID numérico). Separador de valores: coma.
@@ -33,6 +37,19 @@ const LISTS = {
   mobile: '901217806139',
 };
 const LIST_NAMES = Object.fromEntries(Object.entries(LISTS).map(([k, v]) => [v, k]));
+
+// Etiquetas de la fábrica local (H-56, .claude/contexto/fabrica-local.md). Viven en cada espacio.
+const FACTORY_TAGS = {
+  'agente-listo': 'Atómica y lista: la fábrica puede cogerla',
+  'agente-en-curso': 'La fábrica la está ejecutando',
+  'agente-fallido': 'La fábrica falló: la revisa Claude o Guillermo',
+  'ejecutor-local': 'La ejecuta el modelo local',
+  'ejecutor-claude': 'La ejecuta Claude (diseño, seguridad, migraciones, varias capas)',
+  humano: 'La hace Guillermo (consolas, cuentas, trámites)',
+  'decision-tecnica': 'Decisión técnica: a los 3 días sin respuesta se aplica la recomendación',
+  'decision-producto': 'Decisión de producto: siempre espera a Guillermo',
+  'fusion-manual': 'Su PR nunca se fusiona solo',
+};
 
 function fail(msg, code = 1) {
   console.error(`clickup: ${msg}`);
@@ -124,22 +141,28 @@ function summary(t) {
     date_updated: fmtDate(t.date_updated),
     date_done: fmtDate(t.date_done) || null,
     waiting_on: (t.dependencies ?? []).filter((d) => d.task_id === t.id).map((d) => d.depends_on),
+    tags: (t.tags ?? []).map((x) => x.name),
     url: t.url,
   };
 }
 
 function line(s) {
-  const extra = [s.parent ? `padre ${s.parent}` : '', s.waiting_on.length ? `espera a ${s.waiting_on.join(',')}` : '']
+  const extra = [
+    s.parent ? `padre ${s.parent}` : '',
+    s.waiting_on.length ? `espera a ${s.waiting_on.join(',')}` : '',
+    s.tags.length ? `#${s.tags.join(' #')}` : '',
+  ]
     .filter(Boolean).join('; ');
   return `${s.id}  [${s.status}]  ${s.list}  ${s.name}${extra ? `  (${extra})` : ''}`;
 }
 
-async function fetchList(id, { statuses, closed }) {
+async function fetchList(id, { statuses, closed, tags = [] }) {
   const out = [];
   for (let page = 0; ; page++) {
     const q = new URLSearchParams({ subtasks: 'true', page: String(page) });
     if (closed || statuses.length) q.set('include_closed', 'true');
     for (const s of statuses) q.append('statuses[]', s);
+    for (const t of tags) q.append('tags[]', t);
     const data = await api('GET', `/list/${id}/task?${q}`);
     out.push(...data.tasks);
     if (data.last_page !== false || data.tasks.length === 0) break;
@@ -159,8 +182,11 @@ const commands = {
     const ids = opt.list ? csv(opt.list).map(listId) : Object.values(LISTS);
     const statuses = csv(opt.status);
     let all = [];
-    for (const id of ids) all.push(...(await fetchList(id, { statuses, closed: !!opt.closed })));
+    const tags = csv(opt.tag);
+    for (const id of ids) all.push(...(await fetchList(id, { statuses, closed: !!opt.closed, tags })));
     if (opt.parent) all = all.filter((t) => t.parent === opt.parent);
+    // La API devuelve las que llevan alguna de las etiquetas: aquí se exigen todas.
+    if (tags.length) all = all.filter((t) => tags.every((n) => (t.tags ?? []).some((x) => x.name === n)));
     const rows = all.map(summary);
     if (opt.json) console.log(JSON.stringify(rows, null, 2));
     else {
@@ -241,6 +267,7 @@ const commands = {
       if (!valid.includes(opt.status)) fail(`«${opt.status}» no existe en esa lista (válidos: ${valid.join(', ')})`);
       body.status = opt.status;
     }
+    if (opt.tags) body.tags = csv(opt.tags);
     const t = await api('POST', `/list/${list}/task`, body);
     console.log(line(summary(t)));
     console.log(`url: ${t.url}`);
@@ -251,6 +278,44 @@ const commands = {
     if (!id || !opt.on || opt.on === true) fail('uso: depend <id> --on <id>');
     await api('POST', `/task/${id}/dependency`, { depends_on: opt.on });
     console.log(`${id} espera ahora a ${opt.on}`);
+  },
+
+  async tag({ pos, opt }) {
+    const id = pos[0];
+    const add = csv(opt.add);
+    const remove = csv(opt.remove);
+    if (!id || (!add.length && !remove.length)) fail('uso: tag <id> [--add t1,t2] [--remove t3]');
+    const t = await api('GET', `/task/${id}`);
+    const space = (await api('GET', `/list/${t.list.id}`)).space.id;
+    const existing = new Set((await api('GET', `/space/${space}/tag`)).tags.map((x) => x.name));
+    const missing = add.filter((n) => !existing.has(n));
+    if (missing.length) fail(`no existen en el espacio: ${missing.join(', ')} (créalas con «tags --create»)`);
+    for (const n of add) await api('POST', `/task/${id}/tag/${encodeURIComponent(n)}`);
+    for (const n of remove) await api('DELETE', `/task/${id}/tag/${encodeURIComponent(n)}`);
+    const after = await api('GET', `/task/${id}`);
+    console.log(line(summary(after)));
+  },
+
+  async tags({ opt }) {
+    const spaces = new Map();
+    for (const [name, id] of Object.entries(LISTS)) {
+      const sp = (await api('GET', `/list/${id}`)).space.id;
+      spaces.set(sp, [...(spaces.get(sp) ?? []), name]);
+    }
+    for (const [sp, lists] of spaces) {
+      let names = (await api('GET', `/space/${sp}/tag`)).tags.map((x) => x.name);
+      if (opt.create) {
+        for (const n of Object.keys(FACTORY_TAGS).filter((x) => !names.includes(x))) {
+          await api('POST', `/space/${sp}/tag`, { tag: { name: n, tag_fg: '#ffffff', tag_bg: '#7b68ee' } });
+          console.log(`creada «${n}» en el espacio ${sp}`);
+        }
+        names = (await api('GET', `/space/${sp}/tag`)).tags.map((x) => x.name);
+      }
+      console.log(`espacio ${sp} (${lists.join(', ')}):`);
+      for (const n of names.sort()) console.log(`  ${n}${FACTORY_TAGS[n] ? `  — ${FACTORY_TAGS[n]}` : ''}`);
+      const missing = Object.keys(FACTORY_TAGS).filter((x) => !names.includes(x));
+      if (missing.length) console.log(`  faltan de la fábrica: ${missing.join(', ')}`);
+    }
   },
 
   async undepend({ pos, opt }) {
@@ -264,7 +329,9 @@ const commands = {
 const [cmd, ...rest] = process.argv.slice(2);
 if (!cmd || !commands[cmd]) {
   const src = readFileSync(new URL(import.meta.url), 'utf8');
-  console.log(src.split('\n').filter((l) => l.startsWith('//')).slice(0, 22).map((l) => l.slice(3)).join('\n'));
+  const lines = src.split('\n').slice(1);
+  const header = lines.slice(0, lines.findIndex((l) => !l.startsWith('//')));
+  console.log(header.map((l) => l.slice(3)).join('\n'));
   process.exit(cmd ? 1 : 0);
 }
 await commands[cmd](parseArgs(rest));

@@ -1,11 +1,11 @@
 ---
 name: traspaso
-description: "Deja el trabajo de ReservArte listo para seguir en el otro equipo de Guillermo (Mac o Windows) o en otra sesión, a mitad de una tarea. Guarda el trabajo con un commit convencional, escribe en el estado.md de la rama qué está hecho, qué falta y el siguiente paso exacto, y lo sube todo. Úsala cuando Guillermo diga que cambia de equipo, que lo deja por hoy, que se va o que hará una pausa larga con una tarea a medias."
+description: "Deja el trabajo de ReservArte listo para seguir en otro equipo de Guillermo (Mac, Windows o Ubuntu) o en otra sesión, a mitad de una tarea. Guarda el trabajo con un commit convencional, escribe en el estado.md de la rama qué está hecho, qué falta y el siguiente paso exacto, y lo sube todo. Úsala cuando Guillermo diga que cambia de equipo, que lo deja por hoy, que se va o que hará una pausa larga con una tarea a medias."
 ---
 
 # /traspaso
 
-Objetivo: que la siguiente sesión, en cualquiera de los dos equipos, retome sin preguntar nada.
+Objetivo: que la siguiente sesión, en cualquiera de los tres equipos, retome sin preguntar nada.
 
 1. `git status`. Comprueba que no se cuela nada que no deba subirse: secretos, `.env` locales,
    `sent-emails/`, bases de datos o volcados.
