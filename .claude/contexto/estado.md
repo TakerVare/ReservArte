@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-13 · Ubuntu (empieza F1b de la fábrica local, `1an3cktfy36`).
+**Última actualización:** 2026-12-14 · Ubuntu (F1b `1an3cktfy36`: PR #134 abierto, espera revisión).
 
 ## Dónde estamos
 
@@ -33,7 +33,9 @@
 ## Tarea en curso
 
 **`1an3cktfy36` Fábrica local F1b** (`scope-check.sh`, `repo-map.sh` y `.claude/agente/AGENTE.md`),
-rama `feature/1an3cktfy36-scope-map-agente`, empezada el 13-dic en Ubuntu (OK de Guillermo). Después,
+rama `feature/1an3cktfy36-scope-map-agente`, empezada el 13-dic en Ubuntu (OK de Guillermo). **PR #134
+abierto** el 14-dic; espera la revisión y el merge de Guillermo (en Infra, `in progress` hasta el
+merge). A revisar sobre todo: `AGENTE.md`, que en modo agente manda sobre `CLAUDE.md`. Después,
 `1an3cktfy37` (invariantes mecánicas). Deuda creada en backlog: `1an3cktfy42` (SDK de .NET de
 Microsoft en Ubuntu, antes de F2).
 
