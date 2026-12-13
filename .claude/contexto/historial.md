@@ -7,6 +7,26 @@
 
 ## Entradas
 
+### 2026-12-13 — `1an3cktfy0n` Fábrica local F0: reglas del juego (PR #131) y ADR-042 (PR #132)
+
+- Alta del equipo Ubuntu (2 × RTX 5060 Ti) y propuesta de fábrica de software local con el patrón
+  «harness engineering» (`fabrica-local.md`). Guillermo decidió las once cuestiones el 13-dic (H-56):
+  cola en ClickUp, agente sin secretos ni internet, Open Executive bajo demanda (sin Gmail ni
+  Telegram), índice semántico desde el principio con reindexado tras cada tarea, atomizador,
+  decisiones técnicas por defecto a los 3 días, escalado con tope, fusión automática acotada a
+  `develop` y orden B (F0-F4 antes de la Fase 5). La pausa del 11-nov queda levantada.
+- 5.6 atomizada en 10 subtareas con DoD ejecutable más el indicador de la agenda; H-54 (confirmar
+  registra `AttendanceConfirmedAt`) y H-55 (token con hash SHA-256).
+- F0: `CLAUDE.md` (sección breve, excepción a «una tarea a la vez» para `agente-listo`, tres
+  equipos; 208 líneas), `.claude/rules/fabrica.md`, `clickup.mjs` con `tags`, `tag`, `--tag` y
+  `create --tags`, plantilla `plantillas/tarea-atomica.md` y prompt del ADR.
+- Evidencia: 9 etiquetas creadas en los 5 espacios (cada lista es un espacio); filtro por varias
+  etiquetas (1 y 0 resultados esperados); etiqueta inexistente rechazada sin escribir; CI del PR en
+  verde. Open Executive: interfaz movida al 3001, contexto subido con `oe-sync-reservarte.sh`.
+- Documentación: ADR-042 y vol. 3 §10.1.3 (PR #132). La advertencia de la IA (frase «fusión siempre
+  manual» en `fabrica-local.md` §5) se corrigió al cerrar.
+- Ciclo: `empieza`, PR #131 y merge el 13-dic.
+
 ### 2026-12-01 — `1an3cktd7bt` ClickUp por API REST con `clickup.mjs` (PR #130)
 
 - El límite de 100 llamadas al día era del conector MCP, no de ClickUp. Con token personal, la API

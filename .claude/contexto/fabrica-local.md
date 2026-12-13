@@ -148,15 +148,20 @@ no tiene secretos ni internet, y el push y el PR los hace el host.
 | 18 | Hook «Stop» que sube progreso a OE | Se ejecuta también en sesiones con Claude de suscripción y en todos los proyectos | Quitarlo, o limitarlo al proyecto con un `settings.json` del proyecto | Sin efectos laterales |
 
 Lo que sí mantengo tal cual: Ollama en Docker con las dos GPU, embeddings en CPU, contenedor
-desechable por tarea, revisión automática con veredicto, fusión siempre manual y modelos fijados por
-variable.
+desechable por tarea, revisión automática con veredicto y modelos fijados por variable. La guía
+fusionaba siempre a mano; H-56 lo cambió el 13-dic por la fusión automática acotada a `develop`
+(`.claude/rules/fabrica.md`).
 
 ## 6. Plan de implantación
 
 Cada fase son tareas de ClickUp (lista Infra, épica nueva «Fábrica local») que se crearán con su DoD
 cuando apruebes el plan.
 
-### Fase F0 — Decisiones y reglas del juego (≈ 3 h, Claude + Guillermo)
+### Fase F0 — Decisiones y reglas del juego (≈ 3 h, Claude + Guillermo) · **cerrada el 13-dic**
+
+> Hecha en `1an3cktfy0n` (PR #131) con H-56, ADR-042 (PR #132), 9 etiquetas en los cinco espacios
+> (`decision` se partió en `decision-tecnica` y `decision-producto`, y se añadió `fusion-manual`) y
+> las reglas en `.claude/rules/fabrica.md`.
 
 1. Registrar la decisión (H-54) y un ADR por prompt a Devin: fábrica local, papeles y límites.
 2. Etiquetas de ClickUp: `agente-listo`, `agente-en-curso`, `agente-fallido`, `ejecutor-local`,
@@ -346,7 +351,7 @@ Con 1 a 3, la atención de Guillermo se reduce a contestar decisiones de product
 | # | Decisión | Elección |
 |---|---|---|
 | 1 | Cola de trabajo | **ClickUp** |
-| 3 | Open Executive | **Bajo demanda**, fuera del bucle del agente. Hecho el 13-dic: interfaz en `127.0.0.1:3001`; `plan.md`, `decisiones.md` y `estado.md` subidos con `~/ia-local/oe-sync-reservarte.sh`, que el hook «Stop» ejecuta en ReservArte; documento de prueba borrado. Pendiente de Guillermo: URI de Google del 3001, entrevista de configuración y aprobaciones en Careful |
+| 3 | Open Executive | **Bajo demanda**, fuera del bucle del agente. Hecho el 13-dic: interfaz en `127.0.0.1:3001`; `plan.md`, `decisiones.md` y `estado.md` subidos con `~/ia-local/oe-sync-reservarte.sh`, que el hook «Stop» ejecuta en ReservArte; entrevista de configuración hecha por Guillermo. Guillermo decidió **no conectar Gmail ni Telegram** |
 | 5 | Atomizador automático | **Sí, desde el principio** |
 | 6 | Decisiones técnicas con opción por defecto | **Sí, a los 3 días y solo técnicas** |
 | 7 | Escalado automático del modelo local a Claude | **Sí, con tope de tareas por noche** |

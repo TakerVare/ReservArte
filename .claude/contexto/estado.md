@@ -5,11 +5,11 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-13 · Ubuntu (empieza F0 de la fábrica local, `1an3cktfy0n`).
+**Última actualización:** 2026-12-13 · Ubuntu (cierra F0 de la fábrica local, `1an3cktfy0n`, PR #131).
 
 ## Dónde estamos
 
-- `develop` tras el PR #130 (`1an3cktd7bt`, ClickUp por API REST con `clickup.mjs`). Instrucciones de la IA de documentación en `AGENTS.md` desde el PR #129. Programación de recordatorios con Hangfire desde el PR #128. Esquema de recordatorios desde el PR #127. Configuración del centro en la SPA desde el PR #126. Configuración y zona horaria por centro en el backend desde el PR #125. Filtros de tenant cerrados desde el PR #124. Servicios desde el PR #123. Ficha de clienta completa desde el PR #122. Clientes desde el PR #121. Servicios del empleado desde el PR #120. Empleados desde el PR #119. CancelModal desde el PR #118. Listado de citas del personal desde el PR #117. Mis citas filtrada por la cuenta desde el PR #116. Pantalla de reserva desde el PR #115. API de reserva desde el PR #114 (H-44 y H-45). Listado de gestión desde el PR #113. Admin de Google en desarrollo desde el PR #112. Componentes base desde el PR #111. Contacto por anchos desde el PR #110. Mis citas y Contacto desde el PR #109. Navegación plana desde el PR #108. vue-i18n 11 desde el PR #107; Vitest desde el PR #106; rutas relativas y
+- `develop` tras el PR #132 (ADR-042 de la fábrica local) y el PR #131 (`1an3cktfy0n`, F0 de la fábrica local). ClickUp por API REST con `clickup.mjs` desde el PR #130. Instrucciones de la IA de documentación en `AGENTS.md` desde el PR #129. Programación de recordatorios con Hangfire desde el PR #128. Esquema de recordatorios desde el PR #127. Configuración del centro en la SPA desde el PR #126. Configuración y zona horaria por centro en el backend desde el PR #125. Filtros de tenant cerrados desde el PR #124. Servicios desde el PR #123. Ficha de clienta completa desde el PR #122. Clientes desde el PR #121. Servicios del empleado desde el PR #120. Empleados desde el PR #119. CancelModal desde el PR #118. Listado de citas del personal desde el PR #117. Mis citas filtrada por la cuenta desde el PR #116. Pantalla de reserva desde el PR #115. API de reserva desde el PR #114 (H-44 y H-45). Listado de gestión desde el PR #113. Admin de Google en desarrollo desde el PR #112. Componentes base desde el PR #111. Contacto por anchos desde el PR #110. Mis citas y Contacto desde el PR #109. Navegación plana desde el PR #108. vue-i18n 11 desde el PR #107; Vitest desde el PR #106; rutas relativas y
   proxy de Vite desde el PR #105;
   prueba de alergia desde el PR #104; historial de la clienta desde el PR #103; API de citas desde el PR #101; tests de cancelación y aislamiento desde el #102. Build sin avisos desde el PR #100. Envelope en model binding, 404 y 405
   desde el PR #97; manejador global de excepciones desde el PR #96, mapa único de errores desde el PR #95; contratos HTTP desde el PR #94. Tests de integración
@@ -32,17 +32,15 @@
 
 ## Tarea en curso
 
-**`1an3cktfy0n` Fábrica local F0** (reglas del juego, etiquetas y modo agente; H-56), rama
-`feature/1an3cktfy0n-fabrica-f0`, empezada el 13-dic en Ubuntu. Objetivo: sección «Fábrica local» en
-`CLAUDE.md`, etiquetas en `clickup.mjs` y en ClickUp, plantilla de tarea atómica, tres equipos y prompt
-del ADR. **PR #131 abierto** (13-dic): espera la revisión y el merge de Guillermo. Etiquetas de la
-fábrica ya creadas en los cinco espacios de ClickUp y subtareas de la 5.6 etiquetadas por ejecutor.
+**Ninguna.** Último cierre: `1an3cktfy0n` **Fábrica local F0** (PR #131, 13-dic, Ubuntu; H-56): sección
+«Fábrica local» en `CLAUDE.md`, reglas en `.claude/rules/fabrica.md` (fusión automática acotada a
+`develop`), etiquetas en `clickup.mjs` y en los cinco espacios de ClickUp, plantilla de tarea atómica
+y tres equipos. ADR-042 y vol. 3 §10.1.3 aplicados por la IA de documentación (PR #132).
+**Siguiente, pendiente del OK de Guillermo: F1, el harness en el repo** (≈ 16 h, nueve pasos por PR;
+`fabrica-local.md` §6). Las subtareas de la 5.6 están atomizadas y etiquetadas por ejecutor, sin
+`agente-listo`: esperan a F4 (orden B).
 
-Último cierre: `1an3cktd7bt`, ClickUp por API REST (PR #130, 1-dic, Windows; H-53):
-ClickUp se gestiona con `node .claude/scripts/clickup.mjs` (100 peticiones por minuto, sin tope
-diario) y el conector MCP queda de respaldo. **Cada equipo necesita el token** en `CLICKUP_TOKEN` o
-en `~/.config/reservarte/clickup-token`: guardado en el equipo Linux (13-dic); faltan Mac y Windows. No cierra ningún bloque y
-no deja nada que documentar.
+Cierre anterior: `1an3cktd7bt`, ClickUp por API REST (PR #130, 1-dic, Windows; H-53).
 
 Sesión anterior: **cerrada el 6-oct** (Mac), tras la 5.5 `869d7f5zq` (PR #128). En esa sesión se
 cerraron 5.2 (PR #125), 5.3 (PR #126), 5.4 (PR #127) y 5.5 (PR #128). El bloque `869d7edh9` sigue
