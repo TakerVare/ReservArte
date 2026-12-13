@@ -6,6 +6,7 @@ using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
+using Npgsql;
 using ReservArte.Application.Interfaces;
 using ReservArte.Domain.Entities;
 using ReservArte.Domain.Interfaces;
@@ -23,14 +24,19 @@ namespace ReservArte.IntegrationTests.Infrastructure;
 /// More Than Brows); después, esta fixture siembra un segundo centro (B) para
 /// probar el aislamiento. Los tests crean sus propios datos con emails únicos y
 /// no dependen de recuentos globales, porque comparten la base.
+///
+/// Con la variable de entorno <c>RESERVARTE_TEST_PG</c> (cadena de conexión de un
+/// servidor PostgreSQL 18 con permiso para crear bases) no se usa Docker: se crea en
+/// ese servidor una base nueva con nombre aleatorio y se borra al terminar. Es lo que
+/// usa el contenedor de la fábrica local, que no tiene Docker (H-56, RA-1an3cktfy35).
+/// La base de la cadena se ignora: nunca se toca una base existente.
 /// </summary>
 public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 {
-    private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18")
-        .WithDatabase("reservarte_tests")
-        .WithUsername("reservarte")
-        .WithPassword(RandomPassword())
-        .Build();
+    /// <summary>Variable con la cadena de conexión de un PostgreSQL externo.</summary>
+    public const string ExternalServerVariable = "RESERVARTE_TEST_PG";
+
+    private readonly TestDatabase _database = TestDatabase.Create();
 
     /// <summary>
     /// Clave JWT de esta ejecución. Se fija una vez: las variantes creadas con
@@ -50,7 +56,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
 
     public async Task InitializeAsync()
     {
-        await _postgres.StartAsync();
+        await _database.StartAsync();
 
         // Construir el servidor dispara las migraciones y DevSeeder (Program.cs, Development).
         try
@@ -75,7 +81,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     public new async Task DisposeAsync()
     {
         await base.DisposeAsync();
-        await _postgres.DisposeAsync();
+        await _database.DisposeAsync();
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -87,7 +93,7 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // Configuración explícita y completa para que el resultado no dependa de los
         // User Secrets del equipo que ejecuta (en el CI no hay) y nunca toque la
         // base de desarrollo. Las credenciales sociales vacías desactivan esos esquemas.
-        builder.UseSetting("ConnectionStrings:DefaultConnection", _postgres.GetConnectionString());
+        builder.UseSetting("ConnectionStrings:DefaultConnection", _database.ConnectionString);
         builder.UseSetting("Jwt:SecretKey", _jwtSecret);
         builder.UseSetting("Authentication:Google:ClientId", string.Empty);
         builder.UseSetting("Authentication:Google:ClientSecret", string.Empty);
@@ -182,4 +188,99 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
     }
 
     private static string RandomPassword() => Convert.ToHexString(RandomNumberGenerator.GetBytes(24));
+
+    /// <summary>
+    /// Base de datos desechable de la ejecución: un contenedor de Testcontainers o, con
+    /// <see cref="ExternalServerVariable"/>, una base temporal en un servidor externo.
+    /// </summary>
+    private abstract class TestDatabase : IAsyncDisposable
+    {
+        public abstract string ConnectionString { get; }
+
+        public abstract Task StartAsync();
+
+        public abstract ValueTask DisposeAsync();
+
+        public static TestDatabase Create()
+        {
+            var external = Environment.GetEnvironmentVariable(ExternalServerVariable);
+            return string.IsNullOrWhiteSpace(external)
+                ? new ContainerDatabase()
+                : new ExternalDatabase(external);
+        }
+    }
+
+    private sealed class ContainerDatabase : TestDatabase
+    {
+        private readonly PostgreSqlContainer _postgres = new PostgreSqlBuilder("postgres:18")
+            .WithDatabase("reservarte_tests")
+            .WithUsername("reservarte")
+            .WithPassword(RandomPassword())
+            .Build();
+
+        public override string ConnectionString => _postgres.GetConnectionString();
+
+        public override Task StartAsync() => _postgres.StartAsync();
+
+        public override ValueTask DisposeAsync() => _postgres.DisposeAsync();
+    }
+
+    private sealed class ExternalDatabase : TestDatabase
+    {
+        private readonly string _adminConnection;
+        private readonly string _databaseName =
+            "reservarte_tests_" + Convert.ToHexString(RandomNumberGenerator.GetBytes(6)).ToLowerInvariant();
+        private bool _created;
+
+        public ExternalDatabase(string serverConnection)
+        {
+            NpgsqlConnectionStringBuilder server;
+            try
+            {
+                server = new NpgsqlConnectionStringBuilder(serverConnection);
+            }
+            catch (ArgumentException ex)
+            {
+                throw new InvalidOperationException(
+                    $"{ExternalServerVariable} no es una cadena de conexión de Npgsql válida " +
+                    "(ejemplo: Host=pg;Port=5432;Username=postgres;Password=...).", ex);
+            }
+
+            // Las órdenes CREATE y DROP DATABASE van contra la base de mantenimiento.
+            server.Database = "postgres";
+            _adminConnection = server.ConnectionString;
+            ConnectionString = new NpgsqlConnectionStringBuilder(server.ConnectionString)
+            {
+                Database = _databaseName,
+            }.ConnectionString;
+        }
+
+        public override string ConnectionString { get; }
+
+        public override async Task StartAsync()
+        {
+            await ExecuteAsync($"CREATE DATABASE \"{_databaseName}\"");
+            _created = true;
+        }
+
+        public override async ValueTask DisposeAsync()
+        {
+            if (!_created)
+            {
+                return;
+            }
+
+            // Las conexiones del pool siguen abiertas contra la base: se cierran antes de borrarla.
+            NpgsqlConnection.ClearAllPools();
+            await ExecuteAsync($"DROP DATABASE IF EXISTS \"{_databaseName}\" WITH (FORCE)");
+        }
+
+        private async Task ExecuteAsync(string sql)
+        {
+            await using var connection = new NpgsqlConnection(_adminConnection);
+            await connection.OpenAsync();
+            await using var command = new NpgsqlCommand(sql, connection);
+            await command.ExecuteNonQueryAsync();
+        }
+    }
 }
