@@ -64,3 +64,5 @@ nunit-*.xml
 
 # Sent emails
 sent-emails/
+# Logs de scripts/verify.sh (fábrica local, H-56)
+.verify-logs/
