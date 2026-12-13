@@ -7,6 +7,28 @@
 
 ## Entradas
 
+### 2026-12-13 — `1an3cktfy35` Fábrica local F1a: `verify.sh` y PostgreSQL externo (PR #133)
+
+- `scripts/verify.sh <backend|frontend|all|e2e> [--offline] [--all-browsers]`: los mismos pasos que
+  `backend-ci.yml` y `frontend-ci.yml`, una línea por paso con OK o FALLO y su duración, las últimas
+  40 líneas del log si algo falla y los logs completos en `.verify-logs/` (ignorado por git). Sale con
+  0, 1 o 2 (uso incorrecto). Un paso que no se puede ejecutar cuenta como fallo, nunca como éxito.
+  `--offline` es para el contenedor del agente, que no tiene red.
+- Si un proceso muere por señal (134 o 139), el paso se reintenta una vez y se dice: el SDK de .NET
+  de Ubuntu (`10.0.116`, apt) aborta de forma intermitente con «Internal CLR error». Saltó tres veces
+  el 13-dic (dos en restore y una en build), y en las tres el reintento pasó.
+- `ApiFactory`: con `RESERVARTE_TEST_PG` crea `reservarte_tests_<aleatorio>` desde la base
+  `postgres`, la usa y la borra con `DROP … WITH (FORCE)` tras vaciar los pools. Ignora la base de la
+  cadena. Sin la variable, Testcontainers como antes.
+- `CLAUDE.md`, paso 4 del flujo: antes del PR, `scripts/verify.sh <zona>`.
+- Evidencia: `verify.sh all` con código 0; casos negativos de lint, test y formato con código ≠ 0
+  (probados y revertidos); integración 202/202 con `RESERVARTE_TEST_PG` y `DOCKER_HOST` roto a
+  propósito, con la base temporal vista durante la ejecución, 0 al acabar y los mismos contenedores
+  antes y después; `verify.sh e2e` 90/90 en Chromium sin la API; CI del PR en verde.
+- Batería: unit backend 661/661, integración 202/202, Vitest 238/238, E2E Chromium 90/90.
+- Ciclo: `empieza`, corte de la sesión durante el E2E (retomada sin pérdidas, la rama aún no estaba
+  subida), PR #133 y merge el 13-dic.
+
 ### 2026-12-13 — `1an3cktfy0n` Fábrica local F0: reglas del juego (PR #131) y ADR-042 (PR #132)
 
 - Alta del equipo Ubuntu (2 × RTX 5060 Ti) y propuesta de fábrica de software local con el patrón
