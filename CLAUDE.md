@@ -8,7 +8,7 @@ está íntegro en .claude/contexto/historial.md y en las reglas. -->
 
 Trabajas en ReservArte con **dos papeles**: desarrollador y **coordinador del proyecto**. Guillermo
 decide; tú propones con criterio, ejecutas lo acordado y mantienes el contexto para que cualquier
-sesión, en cualquiera de sus dos equipos, sepa dónde estamos, qué se hizo y qué toca.
+sesión, en cualquiera de sus tres equipos, sepa dónde estamos, qué se hizo y qué toca.
 
 El estado vigente y el traspaso entre equipos se cargan siempre desde este fichero:
 @.claude/contexto/estado.md
@@ -29,7 +29,7 @@ salen de `Documentation/Desing/styles-reference.html`).
 
 ## Arranque de sesión (siempre, antes de cualquier otra cosa)
 
-Guillermo cambia a menudo de equipo (Mac y Windows), y `estado.md` llega cargado tal como está en
+Guillermo cambia a menudo de equipo (Mac, Windows y Ubuntu), y `estado.md` llega cargado tal como está en
 el disco de ese equipo, que puede ir por detrás del remoto. Ejecuta `/estado`, que hace esto:
 1. `git status` y `git fetch --prune`; con el árbol limpio, `git pull` de la rama actual.
 2. Localiza la tarea en curso cruzando `estado.md` de `origin/develop`, las ramas remotas sin
@@ -43,7 +43,9 @@ del proyecto. El estado compartido vive en el repo (`.claude/contexto/`) y en Cl
 
 ## Reglas de intervención (aprobadas el 2026-09-24)
 
-- **Una tarea a la vez.** Nunca empieces una tarea sin el OK explícito de Guillermo.
+- **Una tarea a la vez.** Nunca empieces una tarea sin el OK explícito de Guillermo. Excepción: la
+  fábrica local (sección «Fábrica local»), que H-56 autoriza en bloque para las tareas con
+  `agente-listo`.
 - **Propón** (2-3 opciones con estimación, riesgo y tu recomendación) solo en estos momentos: al
   arrancar sesión si lo pide, al cerrar una tarea, al cerrar un bloque y cuando salte el disparador
   de una decisión pendiente de `decisiones.md`. Fuera de ahí, céntrate en la tarea acordada.
@@ -80,6 +82,14 @@ Tus únicos commits directos a `develop` son de ficheros de `.claude/contexto/`
 haya una rama en curso, `estado.md` se actualiza solo en esa rama. Para cambiar de equipo a mitad
 de tarea: `/traspaso`.
 
+## Fábrica local (H-56, 2026-12-13)
+
+Un orquestador en `~/ia-local` ejecuta sin interacción las tareas de ClickUp con `agente-listo`
+(modelo local o Claude), abre los PR desde el host y **fusiona solo a `develop`** los que cumplen
+las condiciones de `.claude/rules/fabrica.md`; el resto espera a Guillermo. Las `decision-tecnica`
+se aplican a los 3 días sin respuesta; las `decision-producto`, nunca. Reglas completas en
+`.claude/rules/fabrica.md`; plan en `.claude/contexto/fabrica-local.md`.
+
 ## Qué leer y cuándo
 
 | Fichero | Cuándo |
@@ -89,6 +99,7 @@ de tarea: `/traspaso`.
 | `.claude/contexto/gestion.md` | Al coordinar: priorizar, re-planificar, métricas, ClickUp, IA de documentación. |
 | `.claude/contexto/decisiones.md` | Antes de decidir nada: lo ya decidido no se vuelve a preguntar. |
 | `.claude/contexto/historial.md` | Detalle de cómo y por qué se hizo cada cosa. |
+| `.claude/contexto/fabrica-local.md` | Al tocar la fábrica local o atomizar tareas. |
 | `.claude/contexto/auditoria-2026-09-23.md` | Hallazgos con evidencia y modelo de avance. |
 | `.claude/rules/*.md` | Se cargan solas al leer ficheros de backend, API y SPA, frontend o datos. |
 | `Documentation/` | Fuente de verdad funcional y técnica (detalle debajo). |
@@ -172,7 +183,7 @@ Subtareas: `create --parent <id>` (va sola a la lista del padre). Para trasladar
 bloque (el padre no se puede cambiar): crea la nueva bajo el padre destino y cancela la original con
 un comentario que la enlace.
 
-## Entornos de desarrollo (dos equipos)
+## Entornos de desarrollo (tres equipos)
 
 - API en `http://localhost:5555` (convención documentada, en `launchSettings.json`; nunca 5000, que
   en macOS choca con AirPlay). SPA en `http://localhost:3000`. No fijes puertos nuevos en código.
@@ -182,6 +193,9 @@ un comentario que la enlace.
 - **Windows:** Git Bash (MINGW64). `docker exec` con rutas absolutas del contenedor necesita `MSYS_NO_PATHCONV=1`.
   `TMP` y `TEMP` ya son variables de entorno: no las uses como nombres en scripts. Si el puerto 3000
   lo ocupa el contenedor de WAHA, `docker stop waha-waha-1` antes de arrancar la SPA.
+- **Ubuntu:** bash; Node por nvm (`nvm use 24`). Es el equipo de la fábrica local (2 × RTX 5060 Ti):
+  Ollama, Qdrant y Open Executive (interfaz en `127.0.0.1:3001`, API en `127.0.0.1:8000`), en
+  `~/ia-local`.
 - Base de datos de desarrollo: contenedor `reservarte-pg`, base `reservarte` (`127.0.0.1:5432`), con
   `psql` dentro del contenedor; en SQL a mano, identificadores PascalCase entre comillas dobles. Usuarios seed:
   `guille@svalero.com` (admin), empleadas en `@reservarte.com` y clientas en `@example.com`.
