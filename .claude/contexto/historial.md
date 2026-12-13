@@ -7,6 +7,27 @@
 
 ## Entradas
 
+### 2026-12-14 — `1an3cktfy36` Fábrica local F1b: scope-check, mapa del repo y `AGENTE.md` (PR #134)
+
+- `scripts/scope-check.sh <fichero-de-rutas> [base]`: compara el diff respecto al merge-base con
+  `origin/develop` (commiteado, modificado y nuevo sin seguir) con las rutas permitidas. Lee la
+  sección «## Rutas permitidas» de la descripción de ClickUp tal cual, o una lista simple. Globs:
+  `*` no cruza carpetas y `**` sí. Un test que ya existía solo se toca con una ruta exacta o un glob
+  que empiece en una carpeta de tests; «(nuevo)» exige que el fichero sea nuevo. Cada fichero que
+  sobra sale con el comando que lo deshace; sale con 0, 1 o 2.
+- `scripts/repo-map.sh [-o fichero]`: mapa determinista en Markdown (bash, awk y git). Del backend,
+  tipos de C# con sus miembros públicos (firmas en varias líneas incluidas); de la SPA, rutas,
+  páginas, componentes y exportaciones. Es aproximado (awk, no Roslyn).
+- `.claude/agente/AGENTE.md` (70 líneas), que en modo agente manda sobre `CLAUDE.md`, y una línea en
+  la sección «Fábrica local» de `CLAUDE.md` que lo dice.
+- Evidencia: diez casos de `scope-check` en un worktree desechable con la descripción real de
+  `1an3cktfxwh` (dentro → 0; fichero de más, test existente con glob general, «(nuevo)» que ya
+  existía, borrado y subcarpeta con `*` → 1; sin rutas → 2); `repo-map` en 2,5 s y 674 líneas, con
+  `ReminderService` y `AppointmentsPage`, idéntico entre ejecuciones; `verify.sh all --offline` con
+  código 0; CI en verde.
+- Deuda creada: `1an3cktfy42` (SDK de .NET de Microsoft en Ubuntu, antes de F2).
+- Ciclo: `empieza` el 13-dic, PR #134 y merge el 14-dic.
+
 ### 2026-12-13 — `1an3cktfy35` Fábrica local F1a: `verify.sh` y PostgreSQL externo (PR #133)
 
 - `scripts/verify.sh <backend|frontend|all|e2e> [--offline] [--all-browsers]`: los mismos pasos que

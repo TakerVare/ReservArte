@@ -5,11 +5,11 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-14 · Ubuntu (F1b `1an3cktfy36`: PR #134 abierto, espera revisión).
+**Última actualización:** 2026-12-14 · Ubuntu (cierra F1b de la fábrica local, `1an3cktfy36`).
 
 ## Dónde estamos
 
-- `develop` tras el PR #133 (`1an3cktfy35`, F1a: `scripts/verify.sh` y PostgreSQL externo en la integración), el PR #132 (ADR-042 de la fábrica local) y el PR #131 (`1an3cktfy0n`, F0 de la fábrica local). ClickUp por API REST con `clickup.mjs` desde el PR #130. Instrucciones de la IA de documentación en `AGENTS.md` desde el PR #129. Programación de recordatorios con Hangfire desde el PR #128. Esquema de recordatorios desde el PR #127. Configuración del centro en la SPA desde el PR #126. Configuración y zona horaria por centro en el backend desde el PR #125. Filtros de tenant cerrados desde el PR #124. Servicios desde el PR #123. Ficha de clienta completa desde el PR #122. Clientes desde el PR #121. Servicios del empleado desde el PR #120. Empleados desde el PR #119. CancelModal desde el PR #118. Listado de citas del personal desde el PR #117. Mis citas filtrada por la cuenta desde el PR #116. Pantalla de reserva desde el PR #115. API de reserva desde el PR #114 (H-44 y H-45). Listado de gestión desde el PR #113. Admin de Google en desarrollo desde el PR #112. Componentes base desde el PR #111. Contacto por anchos desde el PR #110. Mis citas y Contacto desde el PR #109. Navegación plana desde el PR #108. vue-i18n 11 desde el PR #107; Vitest desde el PR #106; rutas relativas y
+- `develop` tras el PR #134 (`1an3cktfy36`, F1b: `scope-check.sh`, `repo-map.sh` y `AGENTE.md`), el PR #133 (`1an3cktfy35`, F1a: `scripts/verify.sh` y PostgreSQL externo en la integración), el PR #132 (ADR-042 de la fábrica local) y el PR #131 (`1an3cktfy0n`, F0 de la fábrica local). ClickUp por API REST con `clickup.mjs` desde el PR #130. Instrucciones de la IA de documentación en `AGENTS.md` desde el PR #129. Programación de recordatorios con Hangfire desde el PR #128. Esquema de recordatorios desde el PR #127. Configuración del centro en la SPA desde el PR #126. Configuración y zona horaria por centro en el backend desde el PR #125. Filtros de tenant cerrados desde el PR #124. Servicios desde el PR #123. Ficha de clienta completa desde el PR #122. Clientes desde el PR #121. Servicios del empleado desde el PR #120. Empleados desde el PR #119. CancelModal desde el PR #118. Listado de citas del personal desde el PR #117. Mis citas filtrada por la cuenta desde el PR #116. Pantalla de reserva desde el PR #115. API de reserva desde el PR #114 (H-44 y H-45). Listado de gestión desde el PR #113. Admin de Google en desarrollo desde el PR #112. Componentes base desde el PR #111. Contacto por anchos desde el PR #110. Mis citas y Contacto desde el PR #109. Navegación plana desde el PR #108. vue-i18n 11 desde el PR #107; Vitest desde el PR #106; rutas relativas y
   proxy de Vite desde el PR #105;
   prueba de alergia desde el PR #104; historial de la clienta desde el PR #103; API de citas desde el PR #101; tests de cancelación y aislamiento desde el #102. Build sin avisos desde el PR #100. Envelope en model binding, 404 y 405
   desde el PR #97; manejador global de excepciones desde el PR #96, mapa único de errores desde el PR #95; contratos HTTP desde el PR #94. Tests de integración
@@ -32,19 +32,21 @@
 
 ## Tarea en curso
 
-**`1an3cktfy36` Fábrica local F1b** (`scope-check.sh`, `repo-map.sh` y `.claude/agente/AGENTE.md`),
-rama `feature/1an3cktfy36-scope-map-agente`, empezada el 13-dic en Ubuntu (OK de Guillermo). **PR #134
-abierto** el 14-dic; espera la revisión y el merge de Guillermo (en Infra, `in progress` hasta el
-merge). A revisar sobre todo: `AGENTE.md`, que en modo agente manda sobre `CLAUDE.md`. Después,
-`1an3cktfy37` (invariantes mecánicas). Deuda creada en backlog: `1an3cktfy42` (SDK de .NET de
-Microsoft en Ubuntu, antes de F2).
+**Ninguna.** Siguiente del plan, **pendiente del OK de Guillermo:** `1an3cktfy37` F1c (invariantes
+mecánicas: regla ESLint de theming, comprobación de `create_ReservArteDB.sql` en el CI, tests de
+arquitectura y licencias). Deuda en backlog: `1an3cktfy42` (SDK de .NET de Microsoft en Ubuntu,
+antes de F2).
 
-Último cierre: `1an3cktfy35` **Fábrica local F1a** (PR #133, 13-dic, Ubuntu): `scripts/verify.sh`
+Último cierre: `1an3cktfy36` **Fábrica local F1b** (PR #134, 14-dic, Ubuntu): `scripts/scope-check.sh`
+(lee las rutas permitidas de la descripción de ClickUp), `scripts/repo-map.sh` (674 líneas, 2,5 s) y
+`.claude/agente/AGENTE.md`, que en modo agente manda sobre `CLAUDE.md`.
+
+Cierre anterior: `1an3cktfy35` **Fábrica local F1a** (PR #133, 13-dic, Ubuntu): `scripts/verify.sh`
 como punto único de verificación (lo mismo que el CI) y `RESERVARTE_TEST_PG` en `ApiFactory`
 (base temporal en un PostgreSQL externo, sin Docker). Batería sin cambios. El SDK de .NET de Ubuntu
 aborta a veces con «Internal CLR error»: `verify.sh` lo reintenta una vez.
 
-Cierre anterior: `1an3cktfy0n` **Fábrica local F0** (PR #131, 13-dic, Ubuntu; H-56): sección
+Antes: `1an3cktfy0n` **Fábrica local F0** (PR #131, 13-dic, Ubuntu; H-56): sección
 «Fábrica local» en `CLAUDE.md`, reglas en `.claude/rules/fabrica.md` (fusión automática acotada a
 `develop`), etiquetas en `clickup.mjs` y en los cinco espacios de ClickUp, plantilla de tarea atómica
 y tres equipos. ADR-042 y vol. 3 §10.1.3 aplicados por la IA de documentación (PR #132).
@@ -205,6 +207,8 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
 - De `1an3cktfy35` (F1a): vol. 2 o estrategia de testing (`scripts/verify.sh` como verificación
   única y `RESERVARTE_TEST_PG` como alternativa a Testcontainers). Va en el prompt de la fábrica, al
   cerrar F1.
+- De `1an3cktfy36` (F1b): vol. 3 §10.1.3 o ADR-042 (`scope-check.sh` y sus reglas de tests,
+  `repo-map.sh` y el modo agente con `AGENTE.md`). Mismo prompt, al cerrar F1.
 - De `869d7f5zq` (5.5): vol. 2 (cola de trabajos con Hangfire, programación de recordatorios y por
   qué el job vuelve a comprobar la cita; esquema `hangfire` fuera de las migraciones), vol. 1 §5.1
   (sección `Hangfire` de la configuración) y ADR para H-50 (ADR-033 dejaba Hangfire para la Fase 5).
