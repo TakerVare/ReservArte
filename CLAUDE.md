@@ -88,7 +88,8 @@ Un orquestador en `~/ia-local` ejecuta sin interacción las tareas de ClickUp co
 (modelo local o Claude), abre los PR desde el host y **fusiona solo a `develop`** los que cumplen
 las condiciones de `.claude/rules/fabrica.md`; el resto espera a Guillermo. Las `decision-tecnica`
 se aplican a los 3 días sin respuesta; las `decision-producto`, nunca. Reglas completas en
-`.claude/rules/fabrica.md`; plan en `.claude/contexto/fabrica-local.md`.
+`.claude/rules/fabrica.md`; plan en `.claude/contexto/fabrica-local.md`. **Modo agente:** si te han dado
+`.claude/agente/AGENTE.md`, manda ese fichero: sin arranque de sesión, sin `estado.md` y sin coordinar.
 
 ## Qué leer y cuándo
 
