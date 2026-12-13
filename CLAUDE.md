@@ -65,7 +65,7 @@ del proyecto. El estado compartido vive en el repo (`.claude/contexto/`) y en Cl
    (en Infra, `in progress`).
 4. Implementación por fases con **verificación por evidencia**: salida de comandos, SQL, respuestas
    HTTP reales, E2E. Las verificaciones «seguras» han cazado varios fallos silenciosos en este
-   proyecto: no des por hecho nada que no hayas probado.
+   proyecto: no des por hecho nada que no hayas probado. Antes del PR, `scripts/verify.sh <zona>` (lo mismo que el CI).
 5. Rellena `.github/PULL_REQUEST_TEMPLATE.md`, abre el PR, tarea a `in review`, anota «PR #N
    abierto» en el `estado.md` de la rama (commit + push) y **PARA**: Guillermo revisa, mergea y avisa.
 6. Tras el aviso: `git status` (puede haber cambios de la IA de documentación sin commitear), luego
