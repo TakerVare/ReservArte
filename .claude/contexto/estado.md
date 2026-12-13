@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-13 · Ubuntu (empieza F1a de la fábrica local, `1an3cktfy35`).
+**Última actualización:** 2026-12-13 · Ubuntu (F1a `1an3cktfy35`: PR #133 abierto, espera revisión).
 
 ## Dónde estamos
 
@@ -33,7 +33,12 @@
 ## Tarea en curso
 
 **`1an3cktfy35` Fábrica local F1a** (`verify.sh` y PostgreSQL externo en los tests de integración),
-rama `feature/1an3cktfy35-verify`, empezada el 13-dic en Ubuntu. Después, `1an3cktfy36` (scope-check, mapa
+rama `feature/1an3cktfy35-verify`, empezada el 13-dic en Ubuntu. **PR #133 abierto** el 13-dic;
+espera la revisión y el merge de Guillermo (en Infra la tarea sigue `in progress` hasta el merge).
+Evidencia: `verify.sh all` con código 0 (unit 661/661, integración 202/202, Vitest 238/238); casos
+negativos de lint, test y formato con código ≠ 0; integración 202/202 con `RESERVARTE_TEST_PG` y sin
+Docker, sin que quede ninguna base temporal; `verify.sh e2e` 90/90 en Chromium. El reintento por
+señal del SDK de Ubuntu saltó dos veces más durante la verificación. Después, `1an3cktfy36` (scope-check, mapa
 y `AGENTE.md`) y `1an3cktfy37` (invariantes mecánicas), que esperan a esta.
 
 Último cierre: `1an3cktfy0n` **Fábrica local F0** (PR #131, 13-dic, Ubuntu; H-56): sección
