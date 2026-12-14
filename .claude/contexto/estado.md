@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-14 · Ubuntu (cierra la deuda `1an3cktfy42`; sigue F1c, pendiente de empezar).
+**Última actualización:** 2026-12-14 · Ubuntu (empieza F1c de la fábrica local, `1an3cktfy37`).
 
 ## Dónde estamos
 
@@ -32,11 +32,11 @@
 
 ## Tarea en curso
 
-**Ninguna.** Opción C del 14-dic (OK de Guillermo): `1an3cktfy42` cerrada; **siguiente, ya aprobada:**
-`1an3cktfy37` F1c, con licencias por **script propio** sin `license-checker` (decidido por Guillermo el 14-dic) (invariantes
-mecánicas: regla ESLint de theming, comprobación de `create_ReservArteDB.sql` en el CI, tests de
-arquitectura y licencias). Deuda en backlog: `1an3cktfy42` (SDK de .NET de Microsoft en Ubuntu,
-antes de F2).
+**`1an3cktfy37` Fábrica local F1c** (invariantes mecánicas), rama `feature/1an3cktfy37-invariantes`,
+empezada el 14-dic en Ubuntu (opción C, OK de Guillermo; `1an3cktfy42` cerrada antes). Licencias por
+**script propio**, sin `license-checker` (decidido por Guillermo el 14-dic). Alcance: regla ESLint de
+theming, comprobación de `create_ReservArteDB.sql` en el CI, tests de arquitectura y licencias.
+Con ella se cierra F1.
 
 Último cierre: `1an3cktfy36` **Fábrica local F1b** (PR #134, 14-dic, Ubuntu): `scripts/scope-check.sh`
 (lee las rutas permitidas de la descripción de ClickUp), `scripts/repo-map.sh` (674 líneas, 2,5 s) y
