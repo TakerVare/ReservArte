@@ -230,6 +230,8 @@ Una sola pantalla de reserva y un listado para el personal ([ADR-039](adr/ADR-03
 
 ### 9. MÓDULO DE CONFIGURACIÓN
 
+La configuración del centro existe como pantalla única **`/configuracion`** («Configuración» en el Área de administración de «Mi cuenta»), visible solo para Admin y Manager. Edita la zona horaria, el umbral de cancelación y el máximo de no-shows (volumen 1 §5.1). Las pantallas de esta sección siguen siendo diseño objetivo.
+
 #### 9.1 Configuración de Organización
 
 **Datos de la Organización** (`/settings/organization`)
@@ -514,20 +516,9 @@ reservarte-web/
 │   │   │
 │   │   ├── appointments/              # Citas (CORE)
 │   │   │   ├── components/
-│   │   │   │   ├── Calendar/
-│   │   │   │   │   ├── DayView.vue
-│   │   │   │   │   ├── WeekView.vue
-│   │   │   │   │   ├── MonthView.vue
-│   │   │   │   │   └── AppointmentCard.vue
+│   │   │   │   ├── AppointmentCard.vue
 │   │   │   │   ├── AppointmentList.vue
 │   │   │   │   ├── AppointmentDetail.vue
-│   │   │   │   ├── CreateAppointment/
-│   │   │   │   │   ├── Step1SelectCustomer.vue
-│   │   │   │   │   ├── Step2SelectService.vue
-│   │   │   │   │   ├── Step3SelectEmployee.vue
-│   │   │   │   │   ├── Step4SelectDateTime.vue
-│   │   │   │   │   ├── Step5PaymentMethod.vue
-│   │   │   │   │   └── Step6Confirmation.vue
 │   │   │   │   ├── RescheduleModal.vue
 │   │   │   │   ├── CancelModal.vue
 │   │   │   │   ├── AvailabilityChecker.vue

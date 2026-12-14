@@ -4,6 +4,8 @@
 
 **Estado:** aceptada
 
+**Zona horaria por organización:** implementada por [ADR-044](ADR-044-zona-horaria-por-centro.md); el resto de esta decisión sigue vigente.
+
 ## Contexto
 
 La auditoría listó huecos que no bloquean el desarrollo local y sí un despliegue: el tenant se resuelve en base de datos en cada petición y va antes del rate limiter; el limitador parte por `RemoteIpAddress` y, tras un balanceador, todos compartirían IP; `Europe/Madrid` está fijado en código; `MultiTenantOptions` no se valida al arrancar; el 400 de tenant devuelve al cliente el motivo interno y la estrategia activa.

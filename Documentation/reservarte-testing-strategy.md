@@ -1,8 +1,8 @@
 # RESERVARTE — Estrategia de testing
 
 **Documento:** Estrategia de pruebas automatizadas (backend, frontend y E2E)  
-**Versión:** 1.2  
-**Fecha:** 30 de septiembre de 2026  
+**Versión:** 1.3  
+**Fecha:** 14 de diciembre de 2026  
 **Proyecto:** ReservArte — Sistema multi-tenant de gestión para centros de diseño de cejas  
 **Ubicación:** España  
 **Stack de referencia:** .NET 10, Vue 3 + Vite, AWS, Redsys
@@ -57,6 +57,8 @@ La pirámide tiene **tres capas** con volumen decreciente hacia arriba y coste c
 - **Validadores FluentValidation** (`ReservArte.Application/Validators`): reglas de entrada (fechas, rangos, obligatoriedad) sin levantar el API.
 - **Helpers de firma HMAC / parámetros Redsys** (p. ej. en `ReservArte.Shared` o utilidades de infraestructura dedicadas): vectores conocidos — el orden de campos y el resultado de firma deben coincidir con la especificación Redsys.
 - **`JwtTokenService`** (`ReservArte.Infrastructure/Services/JwtTokenService.cs`, volumen 2 **§9.2.1**): presencia de claims (`organization_id`, rol), expiración y validación con clave simétrica de prueba.
+
+**Tests de arquitectura** (`ArchitectureTests`, por reflexión sobre los ensamblados y las `ProjectReference`): capas permitidas, formato de `ErrorCodes` (prefijo de dominio, `MAYUSCULAS_SNAKE_CASE`, constante en PascalCase) y envelope de los controladores (`ApiControllerBase` + `IActionResult`; el health check es la excepción).
 
 **Herramientas:** xUnit, Moq y AwesomeAssertions 9.6.0 (Apache-2.0), sobre .NET 10. El proyecto es `tests/ReservArte.UnitTests`. Los repositorios se prueban contra SQLite en memoria. SQLite no reproduce PostgreSQL: comparación de texto, `timestamptz` y el `Kind` de `DateTime`, ni los `CHECK`. Lo que dependa del motor va a integración ([ADR-031](adr/ADR-031-tests-integracion-postgres.md), §4), igual que el contrato HTTP (roles, envelope, status). El mapeo entidad → DTO lo genera Mapperly y lo cubre `MappingCharacterizationTests` (vol. 2 §9.5.1; [ADR-029](adr/ADR-029-awesomeassertions.md), [ADR-030](adr/ADR-030-mapeo-mapperly.md)).
 
@@ -164,6 +166,8 @@ public void GenerateAccessToken_incluye_el_claim_organization_id()
 - Lógica de stores, interceptores, composables, esquemas Zod y utilidades.
 - Componentes, con `@vue/test-utils`.
 
+**Reglas de ESLint propias** (`reservarte-web/eslint-rules/`): se prueban con `RuleTester` de ESLint dentro de Vitest, en `eslint-rules/__tests__/` (p. ej. `theming.spec.js` para `reservarte/theming`).
+
 **Herramientas:** Vitest y `@vue/test-utils` en `happy-dom`. La accesibilidad no se prueba aquí: el canal es Playwright + `@axe-core/playwright` ([`accessibility-and-i18n.md`](accessibility-and-i18n.md) §6 y esta estrategia §5.1).
 
 **Convención.** Cada módulo guarda sus tests en `__tests__/` a su lado, como `*.spec.ts` (`src/lib/api/__tests__/client.spec.ts`). `vitest.config.ts` hereda la config de Vite. Script: `npm run test:unit` (desde `reservarte-web/`). Corre en el job `lint-build` (§9).
@@ -178,13 +182,13 @@ Decisión: [ADR-031](adr/ADR-031-tests-integracion-postgres.md) (H-39), que sust
 
 **Cómo corre**
 
-- `WebApplicationFactory<Program>` en Development, contra PostgreSQL 18 (`postgres:18`) con Testcontainers.
+- `WebApplicationFactory<Program>` en Development, contra PostgreSQL 18 (`postgres:18`) con Testcontainers. **Alternativa sin Docker:** la variable `RESERVARTE_TEST_PG` lleva la cadena de conexión de un PostgreSQL 18 externo; los tests crean una base temporal con nombre aleatorio y la borran al terminar.
 - Una colección comparte un contenedor por ejecución. La fixture siembra un centro B.
 - Cada test crea sus datos y no depende de recuentos globales: la base es compartida.
 - La configuración de la fixture se impone a los User Secrets del equipo.
 - Los tokens de rol se emiten con `IJwtTokenService`. El login admite 10 peticiones por hora, así que los tests no pasan por él.
 - Las variantes usan `WithWebHostBuilder` para sustituir servicios o aislar el rate limiter.
-- Docker es requisito, en los equipos y en el CI.
+- Docker es requisito solo si no hay `RESERVARTE_TEST_PG`: con la variable, basta un PostgreSQL 18 accesible (los tests crean y borran su propia base temporal). En los equipos y en el CI se usa Docker/Testcontainers.
 
 **Qué va aquí y qué en unitarios**
 
@@ -325,8 +329,10 @@ Hay dos workflows. Los dos se disparan en cada pull request hacia `develop` o `m
 
 | Workflow | Job | Qué hace |
 | --- | --- | --- |
-| Backend CI | `build-test-format` | Instala el SDK que fija `global.json`. `dotnet restore`, build en Release con avisos como errores (salvo la auditoría de NuGet NU1901–NU1904), dos pasos de `dotnet test` (unitarios e integración), cada uno con su fichero TRX, y `dotnet format --verify-no-changes`. Los de integración se ejecutan aunque fallen los unitarios, si el build fue bien. El nombre del job no cambia: sigue siendo el check obligatorio en `main` |
-| Frontend CI | `lint-build` | En `reservarte-web`: Node 24, `npm ci`, `npm run lint -- --max-warnings 0`, `npm run test:unit` (Vitest) y `npm run build` (`vue-tsc` + Vite) |
+| Backend CI | `build-test-format` | Instala el SDK que fija `global.json`. `dotnet restore`, build en Release con avisos como errores (salvo la auditoría de NuGet NU1901–NU1904), dos pasos de `dotnet test` (unitarios e integración), cada uno con su fichero TRX, `dotnet format --verify-no-changes`, `scripts/check-schema.sh` (el `create` al día con las migraciones) y `scripts/check-licenses.mjs nuget`. Los de integración se ejecutan aunque fallen los unitarios, si el build fue bien. El nombre del job no cambia: sigue siendo el check obligatorio en `main` |
+| Frontend CI | `lint-build` | En `reservarte-web`: Node 24, `npm ci`, `npm run lint -- --max-warnings 0`, `npm run test:unit` (Vitest), `npm run build` (`vue-tsc` + Vite) y `scripts/check-licenses.mjs npm` |
+
+**Mismo paso en local:** `scripts/verify.sh` ejecuta los mismos pasos que estos workflows con una línea por paso y un código de salida fiable; sus objetivos son `backend`, `frontend`, `all` y `e2e` (Chromium; `--all-browsers` para los tres), y `--offline` evita `dotnet restore` y `npm ci`. Los logs quedan en `.verify-logs/`. Detalle en la cabecera del propio script.
 
 Los E2E de Playwright en CI están pendientes. El humo de Redsys contra el entorno de pruebas del banco no forma parte de estos workflows.
 
@@ -340,12 +346,14 @@ Los secretos de Redsys test no se almacenan en el repositorio (volumen 1 **§5.1
 |------|------------------------|-----|
 | Backend unitario | xUnit, Moq, AwesomeAssertions 9.6.0 (Apache-2.0), .NET 10 | Servicios, JWT, validadores, dominio y repositorios. Proyecto `tests/ReservArte.UnitTests`. Repositorios sobre SQLite, no InMemory. Mapeo: Mapperly y `MappingCharacterizationTests` |
 | Formato backend | **`dotnet format --verify-no-changes`** + **`.editorconfig`** (raíz) | Puerta de calidad, línea base **CERO** (vol. 2 **§9.10**). |
-| Backend integración | xUnit, Testcontainers.PostgreSql y Microsoft.AspNetCore.Mvc.Testing (versiones en el vol. 1 §4.1), `WebApplicationFactory`, .NET 10 | Proyecto `tests/ReservArte.IntegrationTests`. PostgreSQL 18 en Docker. [ADR-031](adr/ADR-031-tests-integracion-postgres.md) |
-| Frontend | **Vitest**, **`@vue/test-utils`**, **happy-dom** | Unitarios y de componente en `__tests__/*.spec.ts`. La red se sustituye con el adaptador de Axios |
+| Backend integración | xUnit, Testcontainers.PostgreSql y Microsoft.AspNetCore.Mvc.Testing (versiones en el vol. 1 §4.1), `WebApplicationFactory`, .NET 10 | Proyecto `tests/ReservArte.IntegrationTests`. PostgreSQL 18 en Docker, o un servidor externo con `RESERVARTE_TEST_PG` (base temporal por ejecución, sin Docker). [ADR-031](adr/ADR-031-tests-integracion-postgres.md) |
+| Frontend | **Vitest**, **`@vue/test-utils`**, **happy-dom** | Unitarios y de componente en `__tests__/*.spec.ts`. La red se sustituye con el adaptador de Axios. Reglas de ESLint propias con `RuleTester` en `eslint-rules/__tests__/` |
 | Accesibilidad (front) | **`@axe-core/playwright`**, **axe DevTools** (manual) | Checks en navegador real (WCAG 2.1 AA; base legal en [`accessibility-and-i18n.md`](accessibility-and-i18n.md) §1, [ADR-025](adr/ADR-025-base-legal-accesibilidad.md)). LoginPage **RA-869d7fbpp shipped** con exclusión consciente de `color-contrast` (deuda **RA-869f0v6vm**). Plan vitest-axe **abandonado**. |
 | E2E | **Playwright** (TypeScript) + **`@axe-core/playwright`** | `reservarte-web/playwright.config.ts` y `reservarte-web/e2e/` (tres navegadores) — **RA-869eqxdk3**. Specs actuales: a11y LoginPage, OAuth callback, reset-password (incl. enlace caducado, RA-869f1m12x), session-ending, set-password, **register** (RA-869f1xc2n). Suite **57/57** (reejecutados tras PR #60, 2026-09-15). En Mac: `npm run test:e2e` (no `npx playwright test`). `tests/ReservArte.E2ETests` **abandonado**. Escenarios de producto **pendientes**. Forgot→reset con API real: **RA-869f18uta**. |
 | Redsys | Moq / route mock / entorno test real | Por capa; sin WireMock |
-| CI | PR: unit + integración; post-merge: E2E; pre-deploy: humo Redsys | Ver §9 |
+| Invariantes de arquitectura | `ArchitectureTests` (backend) y regla ESLint `reservarte/theming` (frontend) | Capas, `ErrorCodes`, envelope y theming por tokens; ver volumen 2 **§9.15** |
+| Herramientas del repo | `scripts/verify.sh`, `scope-check.sh`, `repo-map.sh`, `check-schema.sh`, `check-licenses.mjs` | Verificación única, alcance de diff, mapa del repo, esquema SQL al día y licencias; detalle en las cabeceras de cada script |
+| CI | PR: unit + integración + esquema + licencias; post-merge: E2E; pre-deploy: humo Redsys | Ver §9 |
 
 ---
 
