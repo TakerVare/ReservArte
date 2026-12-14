@@ -25,6 +25,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\ReservArte-Infrastructure\ReservArte.Infrastructure.csproj" />
+    <!-- Tests de arquitectura de los controladores (RA-1an3cktfy37). -->
+    <ProjectReference Include="..\..\ReservArte-API\ReservArte-API.csproj" />
   </ItemGroup>
 
 </Project>
