@@ -49,6 +49,7 @@ async function handleSubmit(payload: { email: string; password: string }) {
   try {
     const result = await login({
       ...payload,
+      email: payload.email.trim(),
       // Solo se envía si el usuario ya superó el umbral y resolvió el widget
       captcha: captchaRequired.value ? (captchaToken.value ?? undefined) : undefined,
     });

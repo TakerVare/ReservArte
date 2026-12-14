@@ -10,6 +10,7 @@ export const resetPasswordSchema = z
   .object({
     email: z
       .string()
+      .trim()
       .min(1, 'El email es obligatorio.')
       .email('El email no tiene un formato válido.'),
     newPassword: z
