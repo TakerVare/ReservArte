@@ -240,6 +240,11 @@ de 1-2 h. Por debajo, el modelo local se queda en tareas de 30-60 min y el resto
 - **Mañana:** `/revisar-agente` (skill nueva): Claude resume los PR de la noche, revisa los fallidos,
   propone escalados y actualiza `estado.md`; Guillermo revisa y fusiona.
 - **Semanal:** métricas y ajuste del reparto local / Claude.
+- **F4b** (`1an3cktg62m`): `/revisar-agente` y **medición A/B del índice semántico** (14-dic, a
+  petición de Guillermo): 4 tareas locales × {con índice, `--sin-indice`} × {descripción completa,
+  sin «Leer antes»}, 16 ejecuciones sin entrega; éxito, duración, turnos y uso de `buscador`. Si el
+  índice no mejora el éxito ni recorta ≥ 20 % el tiempo, el reindexado por tarea se apaga y el índice
+  queda opcional (decide Guillermo con los datos).
 
 **Total hasta operar:** ≈ 37 h de trabajo con Claude, ≈ 1,5 semanas a 25 h. Se puede intercalar con
 la Fase 5: F0 y F1 ya mejoran el trabajo con Claude aunque el agente local no llegue a usarse.

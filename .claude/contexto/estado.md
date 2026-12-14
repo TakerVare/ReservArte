@@ -39,7 +39,7 @@
 resumen en `agente/logs/cola-ultima.md` y `agente-programar` (ia-local#6, fusionado). **Cron instalado
 el 14-dic con el OK de Guillermo:** cada día a la 01:00, `agente-cola --perfil-noche --salud`
 (quitarlo: `crontab -l | grep -v '# AgenteCola$' | crontab -`). Falta revisar la primera noche
-(`agente/logs/cola-ultima.md` y `cola-cron.log`) para cerrar F4a. Después, F4b: `/revisar-agente`.
+(`agente/logs/cola-ultima.md` y `cola-cron.log`) para cerrar F4a. Después, F4b `1an3cktg62m`: `/revisar-agente` y medición A/B del índice semántico.
 
 Prompts de documentación F1 y F2 **aplicados** (PR #148 y PR #149, fusionados): `prompts/2026-12-14-fabrica-f1.md`
 y `prompts/2026-12-14-fabrica-f2.md` (incluye el parche 10.0.16 y H-58). Al aplicarlos, revisar con
