@@ -232,7 +232,8 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
   historia de golpe).
 - Falsos positivos ya revisados (no reabrir): `AspNet.Security.OAuth.Apple` 10.0.0 tiene numeración
   propia; ADR-032 cita los 133 € como presupuesto antiguo; ADR-021 sigue «pendiente» porque no se
-  reescribe.
+  reescribe. Del PR #148: ADR-042 sin enlace a ADR-043 (los ADR aceptados no se reescriben; basta el índice);
+  `fabrica-local.md` «fusión manual» (líneas 379 y 394 describen el cambio de regla, no la regla vigente).
 
 ## Equipos
 
