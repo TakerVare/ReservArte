@@ -7,6 +7,53 @@
 
 ## Entradas
 
+### 2026-12-14 — Bloque F2 de la fábrica local cerrado (orquestador)
+
+- Entregado en el repo privado `TakerVare/ia-local`:
+  - F2a: imagen `agente-reservarte`;
+  - F2b: `agente-tarea`, de ClickUp a PR sin secretos ni internet;
+  - F2c: `agente-cola`, métricas, índice y hook.
+- Primer PR de la fábrica: ReservArte#137. Decisión nueva: H-58 (código y aislamiento de la fábrica).
+- Prompt de documentación: `prompts/2026-12-14-fabrica-f2.md`, que incluye el parche 10.0.16. Va
+  **después** del de F1, que sigue pendiente.
+- Métricas: ≈ 12 h de plan en ≈ 1 h 50 min de reloj. Pendiente ≈ 144 h, factor 0,8.
+  - MVP probable a principios de febrero de 2027, sin cambios.
+  - Avance sin cambios: MVP ≈ 74 %, proyecto ≈ 36 %.
+- Sin demo: el bloque no cambia nada visible para el centro.
+
+### 2026-12-14 — `1an3cktg06w` Fábrica local F2c: `agente-cola`, métricas, índice y hook (ia-local#3)
+
+- **`agente-cola`:**
+  - coge tareas en `backlog` con `agente-listo` y dependencias cerradas, por prioridad y por
+    antigüedad;
+  - reindexa antes de cada tarea;
+  - topes `--maximo` (3) y `--max-claude` (1);
+  - escala a Claude cuando falla el modelo local;
+  - tras un fallo, ninguna otra tarea de ese bloque entra en la ejecución;
+  - cerrojo `flock`; opciones `--simular` y `--perfil-noche`;
+  - limpia los clones de más de 7 días.
+
+  **Sin programar en cron: queda para F4.**
+- **Métricas:** `agente/metricas.csv`, una fila por tarea. El agente se para si se declara
+  BLOQUEADO.
+- **Índice:** el MCP `buscador` está disponible para el agente; `agente-indexar-reservarte` trabaja
+  sobre un clon limpio de `develop`. La primera indexación: 694 ficheros en 20 min; las incrementales
+  tardan 2 s.
+- **Hook «Stop»:** solo se ejecuta en el ReservArte principal. Está versionado en `ia-local/hooks` y
+  enlazado desde `~/.claude/hooks`.
+- **Evidencia,** con un bloque de prueba que luego se canceló:
+  - tope: procesa 1 tarea de 3 listas;
+  - cerrojo: una segunda cola sale en 0,02 s;
+  - escalado: la tarea pasa del modelo local a Claude, y Claude, a través del proxy, responde
+    BLOQUEADO, lo correcto;
+  - la hermana de bloque no entra; la tarea de fuera del bloque sí se procesa;
+  - el hook, probado con un HOME falso.
+- **Fallos corregidos:**
+  - separador de campos vacíos;
+  - intentos acumulados entre ejecuciones;
+  - reintentos tras BLOQUEADO;
+  - orden entre tareas del mismo día.
+
 ### 2026-12-14 — `1an3cktg06v` Fábrica local F2b: `agente-tarea` (ia-local#2) y primer PR de la fábrica (#137)
 
 - `agente-tarea <id>` (repo privado `ia-local`): tarea de ClickUp → clon y dependencias en el host →

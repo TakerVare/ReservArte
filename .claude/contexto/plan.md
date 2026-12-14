@@ -179,6 +179,24 @@ Cierre de bloque: demo de la agenda a More Than Brows y prompt de documentación
 
 Registro de cada recálculo (lo añade `/cerrar-bloque`; el más reciente arriba).
 
+**2026-12-14 (cierre de F2 de la fábrica local, `1an3cktg06u`-`06w`, `/cerrar-bloque`):**
+- F2 (orquestador) cerrada en el repo privado `TakerVare/ia-local` (H-58):
+  - F2a: imagen `agente-reservarte` (ia-local#1);
+  - F2b: `agente-tarea` (ia-local#2), con el primer PR de la fábrica, ReservArte#137;
+  - F2c: `agente-cola`, métricas, reindexado y hook (ia-local#3).
+- Antes, fuera de plan: el parche de seguridad `1an3cktfzr7` (10.0.16, PR #136), ≈ 2 h.
+- Tiempo de ciclo (commits `start` → `close`, revisión y merge incluidos):
+  - F2a ≈ 17 min, F2b ≈ 49 min, F2c ≈ 45 min: ≈ 12 h de plan en ≈ 1 h 50 min de reloj;
+  - el parche ≈ 1 h.
+- Throughput el 14-dic: 4 PRs de ReservArte (#134-#137) y 3 de `ia-local`.
+- Pendiente: ≈ 144 h = Fase 5 ≈ 44 h + Fase 6 ≈ 94 h + fábrica F3 ≈ 6 h (F4 es operación, sin
+  desarrollo). **Factor 0,8 sin cambios.**
+- MVP piloto en producción, **sin cambios**: optimista, mediados de enero de 2027; **probable,
+  principios de febrero de 2027**; pesimista, finales de febrero de 2027. Mandan los trámites
+  (dominio, RGPD y EIPD, textos legales) y AWS en producción.
+- Avance **sin cambios**: el bloque es herramienta y no cuenta. **MVP ≈ 74 %; proyecto ≈ 36 %**. Los
+  4 tests de `uiStore` no mueven el modelo.
+
 **2026-12-14 (cierre de F1 de la fábrica local, `1an3cktfy35`-`37`, `/cerrar-bloque`):**
 - F1 (harness en el repo) cerrada: F1a `verify.sh` y PostgreSQL externo (PR #133), F1b scope-check,
   mapa y `AGENTE.md` (PR #134), F1c invariantes mecánicas (PR #135); además, la deuda `1an3cktfy42`

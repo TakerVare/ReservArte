@@ -5,11 +5,11 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-14 · Ubuntu (`1an3cktg06w` F2c: PR ia-local#3 abierto, espera revisión).
+**Última actualización:** 2026-12-14 · Ubuntu (cierra `1an3cktg06w` y el bloque F2 de la fábrica).
 
 ## Dónde estamos
 
-- `develop` tras el PR #136 (`1an3cktfzr7`, ASP.NET Core y EF Core 10.0.16, parche de seguridad), el PR #135 (`1an3cktfy37`, F1c: invariantes mecánicas; **F1 cerrada**), el PR #134 (`1an3cktfy36`, F1b: `scope-check.sh`, `repo-map.sh` y `AGENTE.md`), el PR #133 (`1an3cktfy35`, F1a: `scripts/verify.sh` y PostgreSQL externo en la integración), el PR #132 (ADR-042 de la fábrica local) y el PR #131 (`1an3cktfy0n`, F0 de la fábrica local). ClickUp por API REST con `clickup.mjs` desde el PR #130. Instrucciones de la IA de documentación en `AGENTS.md` desde el PR #129. Programación de recordatorios con Hangfire desde el PR #128. Esquema de recordatorios desde el PR #127. Configuración del centro en la SPA desde el PR #126. Configuración y zona horaria por centro en el backend desde el PR #125. Filtros de tenant cerrados desde el PR #124. Servicios desde el PR #123. Ficha de clienta completa desde el PR #122. Clientes desde el PR #121. Servicios del empleado desde el PR #120. Empleados desde el PR #119. CancelModal desde el PR #118. Listado de citas del personal desde el PR #117. Mis citas filtrada por la cuenta desde el PR #116. Pantalla de reserva desde el PR #115. API de reserva desde el PR #114 (H-44 y H-45). Listado de gestión desde el PR #113. Admin de Google en desarrollo desde el PR #112. Componentes base desde el PR #111. Contacto por anchos desde el PR #110. Mis citas y Contacto desde el PR #109. Navegación plana desde el PR #108. vue-i18n 11 desde el PR #107; Vitest desde el PR #106; rutas relativas y
+- `develop` tras el PR #137 (tests de `uiStore`, **primer PR de la fábrica local**), el PR #136 (`1an3cktfzr7`, ASP.NET Core y EF Core 10.0.16, parche de seguridad), el PR #135 (`1an3cktfy37`, F1c: invariantes mecánicas; **F1 cerrada**), el PR #134 (`1an3cktfy36`, F1b: `scope-check.sh`, `repo-map.sh` y `AGENTE.md`), el PR #133 (`1an3cktfy35`, F1a: `scripts/verify.sh` y PostgreSQL externo en la integración), el PR #132 (ADR-042 de la fábrica local) y el PR #131 (`1an3cktfy0n`, F0 de la fábrica local). ClickUp por API REST con `clickup.mjs` desde el PR #130. Instrucciones de la IA de documentación en `AGENTS.md` desde el PR #129. Programación de recordatorios con Hangfire desde el PR #128. Esquema de recordatorios desde el PR #127. Configuración del centro en la SPA desde el PR #126. Configuración y zona horaria por centro en el backend desde el PR #125. Filtros de tenant cerrados desde el PR #124. Servicios desde el PR #123. Ficha de clienta completa desde el PR #122. Clientes desde el PR #121. Servicios del empleado desde el PR #120. Empleados desde el PR #119. CancelModal desde el PR #118. Listado de citas del personal desde el PR #117. Mis citas filtrada por la cuenta desde el PR #116. Pantalla de reserva desde el PR #115. API de reserva desde el PR #114 (H-44 y H-45). Listado de gestión desde el PR #113. Admin de Google en desarrollo desde el PR #112. Componentes base desde el PR #111. Contacto por anchos desde el PR #110. Mis citas y Contacto desde el PR #109. Navegación plana desde el PR #108. vue-i18n 11 desde el PR #107; Vitest desde el PR #106; rutas relativas y
   proxy de Vite desde el PR #105;
   prueba de alergia desde el PR #104; historial de la clienta desde el PR #103; API de citas desde el PR #101; tests de cancelación y aislamiento desde el #102. Build sin avisos desde el PR #100. Envelope en model binding, 404 y 405
   desde el PR #97; manejador global de excepciones desde el PR #96, mapa único de errores desde el PR #95; contratos HTTP desde el PR #94. Tests de integración
@@ -34,22 +34,28 @@
 
 ## Tarea en curso
 
-**`1an3cktg06w` Fábrica local F2c: `agente-cola`, métricas y hook de progreso** (≈ 3 h), en el repo
-privado `TakerVare/ia-local`; empezada el 14-dic en Ubuntu (OK de F2 entera). Cierra F2; después,
-F3 (piloto medido). Prompt `prompts/2026-12-14-fabrica-f1.md` **pendiente de aplicar** (16:30). **PR `TakerVare/ia-local#3`
-abierto** el 14-dic (cola con tope, escalado, parada por bloque y cerrojo; métricas; reindexado;
-hook solo en ReservArte), probado con tareas de prueba ya canceladas; espera el merge de Guillermo.
+Ninguna. **Bloque F2 cerrado** el 14-dic: la fábrica funciona de punta a punta, en manual
+(`agente-tarea`, `agente-cola`), sin programar en cron. Siguiente según el plan: **F3, piloto medido**
+(≈ 6 h de supervisión; diez tareas atómicas reales, cinco de backend y cinco de frontend, de
+dificultad creciente; criterio: ≥ 70 % de PR fusionables sin retoques). Hay que atomizarlas y
+etiquetarlas antes. Pendiente del OK de Guillermo.
 
-Último cierre: `1an3cktg06v` **F2b** (ia-local#2, 14-dic): `agente-tarea`, de ClickUp a PR sin
-secretos ni internet; primer PR de la fábrica, **#137** (tests de `uiStore`, modelo local, 1
-intento). A documentar con F2: la fábrica operativa (vol. 3 §10.1.3).
+Prompts de documentación **pendientes de aplicar, en este orden**: `prompts/2026-12-14-fabrica-f1.md`
+y `prompts/2026-12-14-fabrica-f2.md` (incluye el parche 10.0.16 y H-58). Al aplicarlos, revisar con
+Guillermo las advertencias de la IA contra el código.
+
+Último cierre: `1an3cktg06w` **F2c** (ia-local#3, 14-dic): `agente-cola` (tope, escalado, parada
+por bloque, cerrojo), métricas, reindexado de Qdrant antes de cada tarea y hook de progreso solo en
+ReservArte.
+
+Anterior: `1an3cktg06v` **F2b** (ia-local#2): `agente-tarea`; primer PR de la fábrica, **#137**.
 
 Anterior: `1an3cktg06u` **F2a** (ia-local#1): repo privado e imagen `agente-reservarte`.
 
 Anterior: `1an3cktfzr7` **ASP.NET Core y EF Core 10.0.16** (PR #136, 14-dic, Ubuntu): quita
 las vulnerabilidades de Identity 10.0.12 y fija `Microsoft.Bcl.Cryptography` 10.0.16 (CVE-2026-128145);
 `--vulnerable` limpio. **En Mac y Windows:** runtime ≥ 10.0.16 (`dotnet --list-runtimes`) y
-`dotnet tool update -g dotnet-ef --version 10.0.16`. A documentar en el próximo prompt: pins de
+`dotnet tool update -g dotnet-ef --version 10.0.16`. Documentación: en `prompts/2026-12-14-fabrica-f2.md` (pins de
 `CLAUDE.md` (10.0.16 y `Bcl.Cryptography`) en el vol. 2.
 
 Anterior: `1an3cktfy37` **Fábrica local F1c** (PR #135, 14-dic, Ubuntu): regla de ESLint de
@@ -196,10 +202,8 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
 
 ## Documentación acumulada para el próximo prompt
 
-- Todo lo acumulado hasta el 14-dic va en `prompts/2026-12-14-fabrica-f1.md` (entregado). Al
-  aplicarlo, revisar con Guillermo las advertencias de la IA contra el código.
-- Después del prompt: `1an3cktfzr7` (PR #136), versiones 10.0.16, pin de `Microsoft.Bcl.Cryptography`
-  y la comprobación `--vulnerable` (vol. 2, stack y versiones).
+- Todo lo acumulado hasta el 14-dic va en `prompts/2026-12-14-fabrica-f1.md` y
+  `prompts/2026-12-14-fabrica-f2.md` (entregados, por aplicar en ese orden). Nada más acumulado.
 - `appsettings.Production.json` fija `Serilog:Region` en `eu-west-1`; con D-29 es `eu-south-2`. Se
   corrige al montar la infraestructura (Fase 6).
 - Vol. 3, meses 1-2 y checklist §12.2 con PRs y recuentos: se limpian al tocarlos (no reescribir
