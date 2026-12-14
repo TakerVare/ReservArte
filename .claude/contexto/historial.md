@@ -7,6 +7,41 @@
 
 ## Entradas
 
+### 2026-12-14 — `1an3cktg1cu` Fábrica local F3: piloto medido
+
+- **Tareas:** diez atómicas reales, cinco de backend y cinco de frontend, de 30 a 90 minutos. Siete
+  son tests de validadores y de APIs de la SPA, dos son la deuda `869f8t7h0` del email y la última es
+  `LoginForm`.
+- **Ejecución:** `agente-tarea` con `qwen3-coder:30b` y `--sin-fusion`. Guillermo revisó y fusionó
+  cada PR.
+- **Resultado:**
+  - primera pasada: 6 de 10;
+  - con los arreglos: **9 de 10 PR fusionables sin retoques** (#138 a #146). El #146 lleva una
+    desviación menor del test.
+  - **Criterio cumplido.**
+  - Cada tarea que sale bien tarda unos 7 minutos.
+  - 1hk (`LoginForm` con VeeValidate, 90 min) falló dos veces y pasa a `ejecutor-claude`.
+- **Fallos ajenos al modelo y su arreglo:**
+  - el agente dejaba `MEMORY.md` en el repo;
+  - `npm install` sin red vaciaba `node_modules`;
+  - el test de fxva chocaba con el límite de login que comparten los tests de integración; lo
+    resuelve una instancia propia con `WithWebHostBuilder`, y la lección va a la atomización.
+
+  Los arreglos de la fábrica están en ia-local#4:
+  - un freno a `npm`;
+  - el agente ya no deja notas propias en el repo;
+  - el revisor propone el mensaje de commit;
+  - el registro dice cuándo falla el alcance;
+  - agotar los intentos sale como un fallo normal.
+
+  En ia-local#5, la opción `--modelo`.
+- **`devstral:24b`:** no maneja las herramientas de Claude Code a través de Ollama; describe el plan y
+  termina sin editar. Descartado y borrado.
+- **Incidente:** Ollama perdió las GPU (NVML), cargó el modelo en la memoria del sistema y el kernel
+  lo mató por falta de memoria. Se arregló con `docker restart ollama`, con el OK de Guillermo. Para
+  F4, la cola comprobará las GPU antes de empezar.
+- **Decisión:** H-59, el reparto entre el modelo local y Claude. Deuda `869f8t7h0` cerrada.
+
 ### 2026-12-14 — Bloque F2 de la fábrica local cerrado (orquestador)
 
 - Entregado en el repo privado `TakerVare/ia-local`:

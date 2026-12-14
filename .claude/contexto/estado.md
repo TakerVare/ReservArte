@@ -5,11 +5,11 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-14 · Ubuntu (empieza `1an3cktg1cu`, F3 de la fábrica).
+**Última actualización:** 2026-12-14 · Ubuntu (cierra `1an3cktg1cu`, F3 de la fábrica).
 
 ## Dónde estamos
 
-- `develop` tras el PR #137 (tests de `uiStore`, **primer PR de la fábrica local**), el PR #136 (`1an3cktfzr7`, ASP.NET Core y EF Core 10.0.16, parche de seguridad), el PR #135 (`1an3cktfy37`, F1c: invariantes mecánicas; **F1 cerrada**), el PR #134 (`1an3cktfy36`, F1b: `scope-check.sh`, `repo-map.sh` y `AGENTE.md`), el PR #133 (`1an3cktfy35`, F1a: `scripts/verify.sh` y PostgreSQL externo en la integración), el PR #132 (ADR-042 de la fábrica local) y el PR #131 (`1an3cktfy0n`, F0 de la fábrica local). ClickUp por API REST con `clickup.mjs` desde el PR #130. Instrucciones de la IA de documentación en `AGENTS.md` desde el PR #129. Programación de recordatorios con Hangfire desde el PR #128. Esquema de recordatorios desde el PR #127. Configuración del centro en la SPA desde el PR #126. Configuración y zona horaria por centro en el backend desde el PR #125. Filtros de tenant cerrados desde el PR #124. Servicios desde el PR #123. Ficha de clienta completa desde el PR #122. Clientes desde el PR #121. Servicios del empleado desde el PR #120. Empleados desde el PR #119. CancelModal desde el PR #118. Listado de citas del personal desde el PR #117. Mis citas filtrada por la cuenta desde el PR #116. Pantalla de reserva desde el PR #115. API de reserva desde el PR #114 (H-44 y H-45). Listado de gestión desde el PR #113. Admin de Google en desarrollo desde el PR #112. Componentes base desde el PR #111. Contacto por anchos desde el PR #110. Mis citas y Contacto desde el PR #109. Navegación plana desde el PR #108. vue-i18n 11 desde el PR #107; Vitest desde el PR #106; rutas relativas y
+- `develop` tras el PR #146 (PR #138 a #146: piloto F3 de la fábrica), el PR #137 (tests de `uiStore`, **primer PR de la fábrica local**), el PR #136 (`1an3cktfzr7`, ASP.NET Core y EF Core 10.0.16, parche de seguridad), el PR #135 (`1an3cktfy37`, F1c: invariantes mecánicas; **F1 cerrada**), el PR #134 (`1an3cktfy36`, F1b: `scope-check.sh`, `repo-map.sh` y `AGENTE.md`), el PR #133 (`1an3cktfy35`, F1a: `scripts/verify.sh` y PostgreSQL externo en la integración), el PR #132 (ADR-042 de la fábrica local) y el PR #131 (`1an3cktfy0n`, F0 de la fábrica local). ClickUp por API REST con `clickup.mjs` desde el PR #130. Instrucciones de la IA de documentación en `AGENTS.md` desde el PR #129. Programación de recordatorios con Hangfire desde el PR #128. Esquema de recordatorios desde el PR #127. Configuración del centro en la SPA desde el PR #126. Configuración y zona horaria por centro en el backend desde el PR #125. Filtros de tenant cerrados desde el PR #124. Servicios desde el PR #123. Ficha de clienta completa desde el PR #122. Clientes desde el PR #121. Servicios del empleado desde el PR #120. Empleados desde el PR #119. CancelModal desde el PR #118. Listado de citas del personal desde el PR #117. Mis citas filtrada por la cuenta desde el PR #116. Pantalla de reserva desde el PR #115. API de reserva desde el PR #114 (H-44 y H-45). Listado de gestión desde el PR #113. Admin de Google en desarrollo desde el PR #112. Componentes base desde el PR #111. Contacto por anchos desde el PR #110. Mis citas y Contacto desde el PR #109. Navegación plana desde el PR #108. vue-i18n 11 desde el PR #107; Vitest desde el PR #106; rutas relativas y
   proxy de Vite desde el PR #105;
   prueba de alergia desde el PR #104; historial de la clienta desde el PR #103; API de citas desde el PR #101; tests de cancelación y aislamiento desde el #102. Build sin avisos desde el PR #100. Envelope en model binding, 404 y 405
   desde el PR #97; manejador global de excepciones desde el PR #96, mapa único de errores desde el PR #95; contratos HTTP desde el PR #94. Tests de integración
@@ -34,17 +34,23 @@
 
 ## Tarea en curso
 
-**`1an3cktg1cu` Fábrica local F3: piloto medido** (Infra, `in progress`, 14-dic, Ubuntu; sin rama:
-el trabajo son tareas de ClickUp y los PR de la fábrica). Diez tareas atómicas reales de bajo riesgo
-(cinco de backend y cinco de frontend, de menos a más difíciles) por `agente-cola --sin-fusion`, para
-que Guillermo juzgue cada PR. Criterio: ≥ 70 % fusionables sin retoques. Informe al final en
-`fabrica-local.md` §6.
+Ninguna. **F3 de la fábrica cerrada** el 14-dic (`1an3cktg1cu`): 9/10 PR fusionables sin retoques
+con `qwen3-coder:30b` (criterio ≥ 70 % cumplido); reparto local / Claude en **H-59**; informe en
+`fabrica-local.md` §6. Siguiente según el plan: **F4, operación** (cola nocturna en cron, que
+necesita el OK de Guillermo, y la skill `/revisar-agente`), con la comprobación previa de que Ollama
+ve las GPU. Pendiente del OK de Guillermo.
 
 Prompts de documentación **pendientes de aplicar, en este orden**: `prompts/2026-12-14-fabrica-f1.md`
 y `prompts/2026-12-14-fabrica-f2.md` (incluye el parche 10.0.16 y H-58). Al aplicarlos, revisar con
 Guillermo las advertencias de la IA contra el código.
 
-Último cierre: `1an3cktg06w` **F2c** (ia-local#3, 14-dic): `agente-cola` (tope, escalado, parada
+Último cierre: `1an3cktg1cu` **F3, piloto medido** (14-dic): diez tareas reales por la fábrica,
+PR #138 a #146 fusionados por Guillermo (tests de validadores y de APIs de la SPA, y la deuda
+`869f8t7h0` del email, cerrada). Arreglos de la fábrica en ia-local#4 (guarda de `npm`, sin notas
+del agente, mensaje de commit del revisor) y #5 (`--modelo`). `devstral:24b` descartado (no usa las
+herramientas). La batería creció con esos tests: sin recontar.
+
+Anterior: `1an3cktg06w` **F2c** (ia-local#3, 14-dic): `agente-cola` (tope, escalado, parada
 por bloque, cerrojo), métricas, reindexado de Qdrant antes de cada tarea y hook de progreso solo en
 ReservArte.
 
@@ -203,7 +209,9 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
 ## Documentación acumulada para el próximo prompt
 
 - Todo lo acumulado hasta el 14-dic va en `prompts/2026-12-14-fabrica-f1.md` y
-  `prompts/2026-12-14-fabrica-f2.md` (entregados, por aplicar en ese orden). Nada más acumulado.
+  `prompts/2026-12-14-fabrica-f2.md` (entregados, por aplicar en ese orden).
+- Para el prompt del bloque de la fábrica (al cerrar F4): resultado del piloto F3 y reparto H-59
+  (vol. 3 §10.1.3, método, sin recuentos); la comprobación de GPU antes de la cola.
 - `appsettings.Production.json` fija `Serilog:Region` en `eu-west-1`; con D-29 es `eu-south-2`. Se
   corrige al montar la infraestructura (Fase 6).
 - Vol. 3, meses 1-2 y checklist §12.2 con PRs y recuentos: se limpian al tocarlos (no reescribir
