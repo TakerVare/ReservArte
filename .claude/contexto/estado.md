@@ -56,7 +56,7 @@ Anterior: `1an3cktfzr7` **ASP.NET Core y EF Core 10.0.16** (PR #136, 14-dic, Ubu
 las vulnerabilidades de Identity 10.0.12 y fija `Microsoft.Bcl.Cryptography` 10.0.16 (CVE-2026-128145);
 `--vulnerable` limpio. **En Mac y Windows:** runtime ≥ 10.0.16 (`dotnet --list-runtimes`) y
 `dotnet tool update -g dotnet-ef --version 10.0.16`. Documentación: en `prompts/2026-12-14-fabrica-f2.md` (pins de
-`CLAUDE.md` (10.0.16 y `Bcl.Cryptography`) en el vol. 2.
+`CLAUDE.md`, 10.0.16 y `Bcl.Cryptography`, para el vol. 2).
 
 Anterior: `1an3cktfy37` **Fábrica local F1c** (PR #135, 14-dic, Ubuntu): regla de ESLint de
 theming, `check-schema.sh`, `ArchitectureTests` y licencias con script propio; todo en `verify.sh`
