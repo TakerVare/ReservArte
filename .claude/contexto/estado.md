@@ -152,7 +152,7 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
 - **Atomización del 14-dic** (37 subtareas nuevas; `agente-listo` en las 23 de fábrica con su OK del 14-dic): 5.7 (`1an3cktg5x4`-`5x6`),
   5.8 (`5x7`-`5xc`), `869fc1a48` (`5xd`, `5xe`), 5.9 (`5xf`-`5xu`), 5.10 y 5.11 (`5xv`-`5xz`); Fase 6: 6.7
   (`5y8`, `5y9`), `869en8a17` (`5ya`-`5yc`), `869f1mqah` (`5yd`, `5ye`), E2E en CI (`5yg`, `5yh`) y DP-04 (`5yj`).
-  Decisiones abiertas: técnicas `5x7`, `5x8`, `5xf`, `5yg`, `5yj` (la A se aplica el 17-dic sin respuesta);
+  Decisiones técnicas resueltas el 14-dic (A en las cinco: H-60 a H-64; H-64 resuelve DP-04, así que 6.1-6.3 ya se pueden atomizar); pendientes
   de producto `5x4` y `5xv`. Con paquete nuevo, en sesión: `5x6` (SES), `5xc` (dashboard), `5xg` (Data
   Protection), `5xu` (WAHA). `1an3cktfxwn` ahora usa `ReminderEmailLayout` (`5x5`) y espera a esa tarea.
   Sin atomizar: 6.1-6.3 (tras DP-04), lo que depende de la infraestructura (CSP, IP tras proxy, 6.10).
@@ -211,6 +211,7 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
   la arquitectura del vol. 1 (Fargate + ALB) queda como vía de escalado.
 - DP-06 resuelta el 2026-09-29 (H-37): mayúsculas en la aplicación, PascalCase, PostgreSQL 18,
   Hangfire en la Fase 5. Tareas de ClickUp que nombraban SQL Server, ya ajustadas.
+- DP-04 resuelta el 2026-12-14 (H-64): `SameSite=Strict` y cabecera obligatoria.
 - DP-02 Librería de gráficas (propuesta: vue-chartjs) → al llegar al dashboard.
 - (DP-03 resuelta el 2026-09-28: AwesomeAssertions, H-35.)
 - Resto en `decisiones.md` → «Pendientes».
