@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-14 · Ubuntu (cierra `1an3cktg06u` F2a; empieza `1an3cktg06v` F2b).
+**Última actualización:** 2026-12-14 · Ubuntu (`1an3cktg06v` F2b: PR ia-local#2 y PR #137 de la fábrica, esperan revisión).
 
 ## Dónde estamos
 
@@ -36,7 +36,12 @@
 
 **`1an3cktg06v` Fábrica local F2b: `agente-tarea`** (≈ 6 h), en el repo privado
 `TakerVare/ia-local`; empezada el 14-dic en Ubuntu (OK de F2 entera, «opción C»). Después, F2c
-`1an3cktg06w`. Ese repo no tiene `estado.md`: el estado de F2 se lleva aquí. Prompt
+`1an3cktg06w`. Ese repo no tiene `estado.md`: el estado de F2 se lleva aquí. **PR `TakerVare/ia-local#2` abierto** el 14-dic
+(`agente-tarea`, red interna sin internet, proxy solo a `api.anthropic.com`, reglas de fusión con 20
+tests). Su prueba real es el **PR #137** de ReservArte, el primero de la fábrica (tests de `uiStore`,
+tarea `1an3cktg0e2`, `qwen3-coder:30b`, 1 intento, CI verde), abierto con `--sin-fusion` para que lo
+revise Guillermo. Prueba negativa `1an3cktg0e4`: `agente-fallido` sin PR, cancelada. Esperan los dos
+la revisión y el merge de Guillermo. Prompt
 `prompts/2026-12-14-fabrica-f1.md` entregado y **pendiente de aplicar** por Guillermo (16:30).
 
 Último cierre: `1an3cktg06u` **F2a** (ia-local#1, 14-dic, Ubuntu): repo privado `TakerVare/ia-local`
