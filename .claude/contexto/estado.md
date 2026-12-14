@@ -5,17 +5,17 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-14 · Ubuntu (F1c `1an3cktfy37`: PR #135 abierto, espera revisión).
+**Última actualización:** 2026-12-14 · Ubuntu (cierra F1c `1an3cktfy37` y con ella F1 de la fábrica local).
 
 ## Dónde estamos
 
-- `develop` tras el PR #134 (`1an3cktfy36`, F1b: `scope-check.sh`, `repo-map.sh` y `AGENTE.md`), el PR #133 (`1an3cktfy35`, F1a: `scripts/verify.sh` y PostgreSQL externo en la integración), el PR #132 (ADR-042 de la fábrica local) y el PR #131 (`1an3cktfy0n`, F0 de la fábrica local). ClickUp por API REST con `clickup.mjs` desde el PR #130. Instrucciones de la IA de documentación en `AGENTS.md` desde el PR #129. Programación de recordatorios con Hangfire desde el PR #128. Esquema de recordatorios desde el PR #127. Configuración del centro en la SPA desde el PR #126. Configuración y zona horaria por centro en el backend desde el PR #125. Filtros de tenant cerrados desde el PR #124. Servicios desde el PR #123. Ficha de clienta completa desde el PR #122. Clientes desde el PR #121. Servicios del empleado desde el PR #120. Empleados desde el PR #119. CancelModal desde el PR #118. Listado de citas del personal desde el PR #117. Mis citas filtrada por la cuenta desde el PR #116. Pantalla de reserva desde el PR #115. API de reserva desde el PR #114 (H-44 y H-45). Listado de gestión desde el PR #113. Admin de Google en desarrollo desde el PR #112. Componentes base desde el PR #111. Contacto por anchos desde el PR #110. Mis citas y Contacto desde el PR #109. Navegación plana desde el PR #108. vue-i18n 11 desde el PR #107; Vitest desde el PR #106; rutas relativas y
+- `develop` tras el PR #135 (`1an3cktfy37`, F1c: invariantes mecánicas; **F1 cerrada**), el PR #134 (`1an3cktfy36`, F1b: `scope-check.sh`, `repo-map.sh` y `AGENTE.md`), el PR #133 (`1an3cktfy35`, F1a: `scripts/verify.sh` y PostgreSQL externo en la integración), el PR #132 (ADR-042 de la fábrica local) y el PR #131 (`1an3cktfy0n`, F0 de la fábrica local). ClickUp por API REST con `clickup.mjs` desde el PR #130. Instrucciones de la IA de documentación en `AGENTS.md` desde el PR #129. Programación de recordatorios con Hangfire desde el PR #128. Esquema de recordatorios desde el PR #127. Configuración del centro en la SPA desde el PR #126. Configuración y zona horaria por centro en el backend desde el PR #125. Filtros de tenant cerrados desde el PR #124. Servicios desde el PR #123. Ficha de clienta completa desde el PR #122. Clientes desde el PR #121. Servicios del empleado desde el PR #120. Empleados desde el PR #119. CancelModal desde el PR #118. Listado de citas del personal desde el PR #117. Mis citas filtrada por la cuenta desde el PR #116. Pantalla de reserva desde el PR #115. API de reserva desde el PR #114 (H-44 y H-45). Listado de gestión desde el PR #113. Admin de Google en desarrollo desde el PR #112. Componentes base desde el PR #111. Contacto por anchos desde el PR #110. Mis citas y Contacto desde el PR #109. Navegación plana desde el PR #108. vue-i18n 11 desde el PR #107; Vitest desde el PR #106; rutas relativas y
   proxy de Vite desde el PR #105;
   prueba de alergia desde el PR #104; historial de la clienta desde el PR #103; API de citas desde el PR #101; tests de cancelación y aislamiento desde el #102. Build sin avisos desde el PR #100. Envelope en model binding, 404 y 405
   desde el PR #97; manejador global de excepciones desde el PR #96, mapa único de errores desde el PR #95; contratos HTTP desde el PR #94. Tests de integración
   con PostgreSQL real desde el PR #93; base de datos en PostgreSQL 18 desde el PR #92. Sin ramas de
   trabajo abiertas.
-- Batería: unit backend **661/661**; unit frontend **238/238** (Vitest, en el CI); integración **202/202** (Testcontainers, en el CI desde el PR #93; necesitan
+- Batería: unit backend **669/669**; unit frontend **254/254** (Vitest, en el CI); integración **202/202** (Testcontainers, en el CI desde el PR #93; necesitan
   Docker en marcha); E2E **270/270** (5-oct, PR #126). Reejecutada íntegra en **los dos equipos** contra PostgreSQL el
   2026-09-29; unit e integración, de nuevo en el Mac el 30-sep y en Ubuntu el 13-dic (E2E sin reejecutar: la SPA no ha
   cambiado).
@@ -32,16 +32,15 @@
 
 ## Tarea en curso
 
-**`1an3cktfy37` Fábrica local F1c** (invariantes mecánicas), rama `feature/1an3cktfy37-invariantes`,
-empezada el 14-dic en Ubuntu (opción C, OK de Guillermo; `1an3cktfy42` cerrada antes). Licencias por
-**script propio**, sin `license-checker` (decidido por Guillermo el 14-dic). Alcance: regla ESLint de
-theming, comprobación de `create_ReservArteDB.sql` en el CI, tests de arquitectura y licencias.
-Con ella se cierra F1. **PR #135 abierto** el 14-dic; espera la revisión y el merge de Guillermo (toca
-`.github/`: fusión manual). Batería: unit backend 669/669, integración 202/202, Vitest 254/254.
-A plantear al cerrar: vulnerabilidades nuevas en `Microsoft.AspNetCore.Identity.EntityFrameworkCore`
-y `Microsoft.Extensions.Identity.Core` 10.0.12 (GHSA-47j5-f64q-w7xc moderada, GHSA-fq9x-gv3c-8fxr alta).
+**Ninguna.** F1 de la fábrica local **cerrada** el 14-dic; pendiente el cierre de fase (prompt de
+documentación de F1) y elegir la siguiente con Guillermo.
 
-Último cierre: `1an3cktfy36` **Fábrica local F1b** (PR #134, 14-dic, Ubuntu): `scripts/scope-check.sh`
+Último cierre: `1an3cktfy37` **Fábrica local F1c** (PR #135, 14-dic, Ubuntu): regla de ESLint de
+theming, `check-schema.sh`, `ArchitectureTests` y licencias con script propio; todo en `verify.sh`
+(12 pasos) y en el CI. Batería: unit backend 669/669, integración 202/202, Vitest 254/254.
+**Decisión pendiente:** vulnerabilidades nuevas de Identity 10.0.12 (GHSA-fq9x-gv3c-8fxr, alta).
+
+Anterior: `1an3cktfy36` **Fábrica local F1b** (PR #134, 14-dic, Ubuntu): `scripts/scope-check.sh`
 (lee las rutas permitidas de la descripción de ClickUp), `scripts/repo-map.sh` (674 líneas, 2,5 s) y
 `.claude/agente/AGENTE.md`, que en modo agente manda sobre `CLAUDE.md`.
 
@@ -211,6 +210,8 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
 - De `1an3cktfy35` (F1a): vol. 2 o estrategia de testing (`scripts/verify.sh` como verificación
   única y `RESERVARTE_TEST_PG` como alternativa a Testcontainers). Va en el prompt de la fábrica, al
   cerrar F1.
+- De `1an3cktfy37` (F1c): estrategia de testing y vol. 2 (regla de theming, tests de arquitectura,
+  comprobación del esquema y de licencias en el CI; `licenses-allowed.json` como política). Mismo prompt.
 - De `1an3cktfy36` (F1b): vol. 3 §10.1.3 o ADR-042 (`scope-check.sh` y sus reglas de tests,
   `repo-map.sh` y el modo agente con `AGENTE.md`). Mismo prompt, al cerrar F1.
 - De `869d7f5zq` (5.5): vol. 2 (cola de trabajos con Hangfire, programación de recordatorios y por

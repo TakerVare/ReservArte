@@ -7,6 +7,32 @@
 
 ## Entradas
 
+### 2026-12-14 — `1an3cktfy37` Fábrica local F1c: invariantes mecánicas (PR #135)
+
+- Theming: regla local de ESLint `reservarte/theming` (`reservarte-web/eslint-rules/theming.js`,
+  sin dependencias) en `src/**/*.{vue,ts}` menos los tests. Paleta de Tailwind, blanco y negro, hex,
+  funciones de color numéricas y fuentes literales, en script y plantilla (sin comentarios). El
+  mensaje propone el token. 16 tests con `RuleTester` en Vitest (`eslint-rules/__tests__/`).
+- Esquema: `scripts/check-schema.sh` regenera en un temporal y compara; `regenerate-create.sh`
+  admite `EF_CONFIGURATION` y `SCHEMA_OUT`. En `verify.sh` (`backend-schema`) y en el Backend CI.
+- Arquitectura: `ArchitectureTests` (8 tests): capas por ensamblado **y** por `ProjectReference`
+  (una constante se copia en línea y no deja referencia: el primer caso negativo no falló por eso),
+  `ErrorCodes` con prefijo de dominio, valores únicos y nombre = valor en PascalCase, y controladores
+  sobre `ApiControllerBase` con acciones `IActionResult` (excepción: `HealthController`). Los tests
+  unitarios referencian ahora el proyecto de la API.
+- Licencias: script propio `scripts/check-licenses.mjs` en lugar de `license-checker` (decisión de
+  Guillermo del 14-dic): npm desde el lockfile y NuGet desde los `.nuspec` de la caché, sin red.
+  `scripts/licenses-allowed.json`: producción solo permisivas; MPL-2.0 y CC-BY-4.0 solo en
+  desarrollo; excepciones por `paquete@versión` con motivo (Hangfire LGPL-3.0, H-50). En los dos CI
+  y en `verify.sh`.
+- Evidencia: cada comprobación falla con un caso introducido y revertido (tabla en el PR #135);
+  `verify.sh all` con 12 pasos OK; CI en verde con los pasos nuevos ejecutados (418 npm + 147 NuGet).
+- Batería: unit backend 669/669 (+8), integración 202/202, Vitest 254/254 (+16).
+- Hallado: vulnerabilidades nuevas en `Microsoft.AspNetCore.Identity.EntityFrameworkCore` y
+  `Microsoft.Extensions.Identity.Core` 10.0.12 (GHSA-47j5-f64q-w7xc moderada, GHSA-fq9x-gv3c-8fxr
+  alta), pendientes de decisión.
+- Ciclo: `empieza`, PR #135 y merge el 14-dic. Cierra F1 de la fábrica local.
+
 ### 2026-12-14 — `1an3cktfy42` Deuda Ubuntu: SDK de .NET de Microsoft en lugar del de apt
 
 - El SDK de apt (`10.0.116`, compilado por Ubuntu) abortaba con `Internal CLR error (0x80131506)`:
