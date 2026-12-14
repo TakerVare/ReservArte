@@ -82,7 +82,7 @@ jobs:
       - name: Esquema SQL al día con las migraciones
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         run: |
-          dotnet tool install --global dotnet-ef --version 10.0.12
+          dotnet tool install --global dotnet-ef --version 10.0.16
           bash scripts/check-schema.sh Release
 
       # Licencias de NuGet contra scripts/licenses-allowed.json, desde la caché ya

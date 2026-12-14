@@ -101,7 +101,7 @@ backend() {
   elif dotnet ef --version >/dev/null 2>&1; then
     step backend-schema "$ROOT" bash scripts/check-schema.sh Release
   else
-    skip backend-schema "falta dotnet-ef (dotnet tool install -g dotnet-ef --version 10.0.12)"
+    skip backend-schema "falta dotnet-ef (dotnet tool install -g dotnet-ef --version 10.0.16)"
   fi
   step backend-licenses "$ROOT" node scripts/check-licenses.mjs nuget
 }

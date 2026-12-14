@@ -7,11 +7,11 @@
   <ItemGroup>
     <PackageReference Include="Hangfire.Core" Version="1.8.25" />
     <PackageReference Include="Hangfire.PostgreSql" Version="1.21.1" />
-    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.12" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.12" />
+    <PackageReference Include="Microsoft.AspNetCore.Identity.EntityFrameworkCore" Version="10.0.16" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.16" />
     <!-- Proveedor de PostgreSQL (licencia PostgreSQL). D-28, RA-869f8pmpa. -->
     <PackageReference Include="Npgsql.EntityFrameworkCore.PostgreSQL" Version="10.0.3" />
-    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.12">
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools" Version="10.0.16">
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
       <PrivateAssets>all</PrivateAssets>
     </PackageReference>
@@ -19,6 +19,9 @@
          Protocols.OpenIdConnect ya no se fija aquí: solo hacía falta por Microsoft.Data.SqlClient,
          que se fue con SQL Server (RA-869f8pmpa). -->
     <PackageReference Include="Microsoft.IdentityModel.Tokens" Version="8.19.2" />
+    <!-- Fijado por seguridad: Microsoft.IdentityModel.Tokens 8.19.2 trae la 10.0.2, vulnerable
+         (CVE-2026-128145, GHSA-jhxf-6qff-p2jg; corregida en 10.0.16). Quitar cuando IdentityModel la suba. -->
+    <PackageReference Include="Microsoft.Bcl.Cryptography" Version="10.0.16" />
     <PackageReference Include="System.IdentityModel.Tokens.Jwt" Version="8.19.2" />
   </ItemGroup>
   <ItemGroup>
