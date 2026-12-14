@@ -41,7 +41,7 @@ el 14-dic con el OK de Guillermo:** cada día a la 01:00, `agente-cola --perfil-
 (quitarlo: `crontab -l | grep -v '# AgenteCola$' | crontab -`). Falta revisar la primera noche
 (`agente/logs/cola-ultima.md` y `cola-cron.log`) para cerrar F4a. Después, F4b: `/revisar-agente`.
 
-Prompts de documentación **pendientes de aplicar, en este orden**: `prompts/2026-12-14-fabrica-f1.md`
+Prompts de documentación F1 y F2 **aplicados** (PR #148 fusionado; PR #149 por fusionar): `prompts/2026-12-14-fabrica-f1.md`
 y `prompts/2026-12-14-fabrica-f2.md` (incluye el parche 10.0.16 y H-58). Al aplicarlos, revisar con
 Guillermo las advertencias de la IA contra el código.
 
@@ -218,8 +218,9 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
 
 ## Documentación acumulada para el próximo prompt
 
-- Todo lo acumulado hasta el 14-dic va en `prompts/2026-12-14-fabrica-f1.md` y
-  `prompts/2026-12-14-fabrica-f2.md` (entregados, por aplicar en ese orden).
+- `prompts/2026-12-14-fabrica-f1.md` **aplicado** (PR #148, fusionado: ADR-043 a ADR-046) y
+  `prompts/2026-12-14-fabrica-f2.md` **aplicado** en el PR #149 (ADR-047, pins 10.0.16), pendiente
+  de que Guillermo lo fusione. Advertencias de los dos revisadas contra el código el 14-dic.
 - Para el prompt del bloque de la fábrica (al cerrar F4): resultado del piloto F3 y reparto H-59
   (vol. 3 §10.1.3, método, sin recuentos); la comprobación de GPU antes de la cola.
 - Decisiones H-60 a H-64 (14-dic) para sus ADR: API de configuración de recordatorios, dashboard de
@@ -234,6 +235,8 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
   propia; ADR-032 cita los 133 € como presupuesto antiguo; ADR-021 sigue «pendiente» porque no se
   reescribe. Del PR #148: ADR-042 sin enlace a ADR-043 (los ADR aceptados no se reescriben; basta el índice);
   `fabrica-local.md` «fusión manual» (líneas 379 y 394 describen el cambio de regla, no la regla vigente).
+  Del PR #149: las dos menciones a 10.0.12 (vol. 1 §4.1.2 y vol. 2 §9.2.1, nota v4) son registros
+  fechados y se quedan; ADR-042 sin enlace a ADR-047, mismo criterio.
 
 ## Equipos
 
