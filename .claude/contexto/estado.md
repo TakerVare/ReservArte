@@ -149,6 +149,14 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
 
 ## Espera a Guillermo
 
+- **Atomización del 14-dic** (37 subtareas nuevas, sin `agente-listo` hasta su OK): 5.7 (`1an3cktg5x4`-`5x6`),
+  5.8 (`5x7`-`5xc`), `869fc1a48` (`5xd`, `5xe`), 5.9 (`5xf`-`5xu`), 5.10 y 5.11 (`5xv`-`5xz`); Fase 6: 6.7
+  (`5y8`, `5y9`), `869en8a17` (`5ya`-`5yc`), `869f1mqah` (`5yd`, `5ye`), E2E en CI (`5yg`, `5yh`) y DP-04 (`5yj`).
+  Decisiones abiertas: técnicas `5x7`, `5x8`, `5xf`, `5yg`, `5yj` (la A se aplica el 17-dic sin respuesta);
+  de producto `5x4` y `5xv`. Con paquete nuevo, en sesión: `5x6` (SES), `5xc` (dashboard), `5xg` (Data
+  Protection), `5xu` (WAHA). `1an3cktfxwn` ahora usa `ReminderEmailLayout` (`5x5`) y espera a esa tarea.
+  Sin atomizar: 6.1-6.3 (tras DP-04), lo que depende de la infraestructura (CSP, IP tras proxy, 6.10).
+
 - **Token de ClickUp:** en el equipo Linux (Ubuntu, 13-dic) ya está en
   `~/.config/reservarte/clickup-token` (permisos 600), con Node 24 por nvm; `clickup.mjs lists`
   responde. Falta guardarlo en los otros dos equipos: `setx CLICKUP_TOKEN "pk_..."` en Windows
