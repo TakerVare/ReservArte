@@ -179,6 +179,26 @@ Cierre de bloque: demo de la agenda a More Than Brows y prompt de documentación
 
 Registro de cada recálculo (lo añade `/cerrar-bloque`; el más reciente arriba).
 
+**2026-12-14 (cierre de F1 de la fábrica local, `1an3cktfy35`-`37`, `/cerrar-bloque`):**
+- F1 (harness en el repo) cerrada: F1a `verify.sh` y PostgreSQL externo (PR #133), F1b scope-check,
+  mapa y `AGENTE.md` (PR #134), F1c invariantes mecánicas (PR #135); además, la deuda `1an3cktfy42`
+  (SDK de .NET de Microsoft en Ubuntu). Decisión nueva: H-57 (licencias).
+- Tiempo de ciclo (commits `start` → `close`, revisión y merge incluidos): F1a ≈ 35 min (con el corte
+  de la sesión), F1b ≈ 9 min, deuda ≈ 8 min, F1c ≈ 59 min. ≈ 16 h de plan en ≈ 2 h de reloj.
+- Throughput: 3 PRs de código del 13 al 14-dic (más el #132 de documentación).
+- Pendiente: ≈ 156 h = Fase 5 ≈ 44 h (5.6-5.11, con WhatsApp de H-51) + Fase 6 ≈ 94 h + fábrica
+  F2-F3 ≈ 18 h. **Factor 0,8 sin cambios**: la implementación va muy por delante; lo que manda son
+  los trámites (dominio, RGPD y EIPD, textos legales), AWS en producción y la validación con el centro.
+- La previsión del 2-oct (probable, 20-nov) **no se cumplió**: pausa del desarrollo del 11-nov (cuenta
+  de AWS) y decisión H-56 de montar la fábrica antes de la Fase 5 (orden B). No es desvío de
+  velocidad.
+- MVP piloto en producción, desde el 14-dic a 25 h/semana: **optimista, mediados de enero de 2027
+  (factor 1,6); probable, principios de febrero de 2027 (factor 0,8); pesimista, finales de febrero de
+  2027 (factor 0,6)**, siempre que el dominio y los trámites no bloqueen la Fase 6.
+- Avance (modelo de `gestion.md` §7, ±5 puntos; la fábrica es herramienta y no cuenta): backend del MVP
+  de ≈ 66 % a ≈ 72 % (5.1-5.5: filtros cerrados, configuración y zona por centro, recordatorios y
+  Hangfire); frontend de ≈ 75 % a ≈ 77 % (configuración del centro) → **MVP ≈ 74 %**, **proyecto ≈ 36 %**.
+
 **2026-10-02 (cierre de la Fase 4, bloque `869d7edt7`, `/cerrar-bloque`):**
 - Fase 4 cerrada en un día: 4.1 empleados (PR #119), 4.1b servicios del empleado (PR #120), 4.2
   clientes (PR #121), 4.2b ficha de clienta completa (PR #122) y 4.3 servicios (PR #123). 4.1b y 4.2b

@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-14 · Ubuntu (cierra F1c `1an3cktfy37` y con ella F1 de la fábrica local).
+**Última actualización:** 2026-12-14 · Ubuntu (cierra el bloque F1 de la fábrica local; prompt de documentación entregado).
 
 ## Dónde estamos
 
@@ -24,16 +24,19 @@
   En `main` los dos son obligatorios, también para admins (`869f6r4t8`); `develop`, sin protección.
 - Bloque **Sistema de Citas** `869d7edau` **cerrado el 30-sep** (9 subtareas en `shipped`; prompt
   `prompts/2026-09-30-citas.md` entregado). **CRUD Servicios** `869d7ed7v`, cerrado el 25-sep.
-- Avance estimado (recalculado el 2-oct, `plan.md` → «Previsión»): MVP ≈ 70 % (backend ≈ 66 %,
-  frontend ≈ 75 %); proyecto completo (fases 1-3) ≈ 35 %. **Fases 3 y 4 cerradas** (1 y 2-oct).
+- Avance estimado (recalculado el 14-dic al cerrar F1, `plan.md` → «Previsión»): MVP ≈ 74 % (backend ≈ 72 %,
+  frontend ≈ 77 %); proyecto ≈ 36 %. MVP piloto: probable **principios de febrero de 2027** (optimista
+  mediados de enero, pesimista finales de febrero); la previsión del 2-oct se perdió por la pausa del
+  11-nov y la fábrica (H-56).
 - Guillermo aprobó el 2026-09-24 todas las recomendaciones de la auditoría. El 2026-09-25 se crearon
   45 tareas y subtareas en ClickUp con 21 dependencias, y el orden propuesto está en `plan.md`
   (se confirma en la re-planificación, `869f6r4ec`).
 
 ## Tarea en curso
 
-**Ninguna.** F1 de la fábrica local **cerrada** el 14-dic; pendiente el cierre de fase (prompt de
-documentación de F1) y elegir la siguiente con Guillermo.
+**Ninguna.** Bloque F1 de la fábrica local **cerrado** el 14-dic: prompt
+`prompts/2026-12-14-fabrica-f1.md` entregado (incluye todo lo acumulado de la Fase 5), H-57
+registrada. Siguiente, pendiente del OK de Guillermo (`/siguiente`).
 
 Último cierre: `1an3cktfy37` **Fábrica local F1c** (PR #135, 14-dic, Ubuntu): regla de ESLint de
 theming, `check-schema.sh`, `ArchitectureTests` y licencias con script propio; todo en `verify.sh`
@@ -180,43 +183,8 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
 
 ## Documentación acumulada para el próximo prompt
 
-- Prompt de la Fase 4 **aplicado** el 2-oct (commit `420b20c`, ADR-041 enlazado desde H-47).
-  Advertencias revisadas con el código (todas válidas); para el próximo prompt:
-  - Vol. 1 §3.1.4 y vol. 2 §9.8: el precio de la cita es `BasePrice` + ajuste de la variación
-    (`AppointmentBookingService`); las tarifas por nivel (`ServicePricing`) están diseñadas pero **no se
-    aplican** hasta que la empleada tenga nivel. Quitar «Precio para empleados junior/senior/experto» y
-    «las tarifas por nivel lo sustituyen» como comportamiento actual.
-  - Vol. 1 §3.1.3: tarjetas guardadas, fidelización y lista blanca, marcarlas como post-piloto (Fase 7).
-  - Vol. 2 §9.7: dice que falta `GET /customers/{id}/history`; existe desde `869f2gn91` (vol. 1 §5.1).
-  - Vol. 1 §5.2: al quitar el DDL se perdió el **diseño objetivo de `organization_settings`** (umbral de
-    cancelación, zona horaria, moneda, no-shows, reserva pública…). Recuperarlo como lista de campos,
-    sin DDL, marcado «diseño objetivo» (llega con `869f74u7y`, paso 5.2). Está en
-    `git show 420b20c^:Documentation/reservarte-memoria-1-analisis.md`.
-  - Análisis de pantallas, árbol: quedan vistas de calendario y pasos del wizard que no existen.
-    `Project-Init/Scripts de instalación.md` sigue creando `AppointmentWizard` (líneas 132 y 167).
-  - Vol. 3: menciones a SQL Server en los PR #36 y #53.
-  - Registros de estado en §3.1.2-§3.1.4 y en el mes 2 del vol. 3: se limpian al tocarlos.
-- De `869f74u7y` (5.2): vol. 1 §5.1 (`GET|PUT /api/v1/organization/settings`) y §5.2 (tabla real
-  `OrganizationSettings`; el resto de campos, como diseño objetivo); vol. 2 (zona horaria por centro
-  con `IBusinessClock`; sin fila, valores por defecto); ADR-019 (D-19) y H-18: la zona fija ya no
-  existe en el backend; H-48 sin ADR todavía. También lo de `869f6r5vy` (vol. 2: filtros cerrados y
-  ámbito de sistema, y el ADR de los query filters).
-- De `869f6r71x` (5.3): vol. 1 §5.1 (la lectura de la configuración es de cualquier rol autenticado),
-  análisis de pantallas (Configuración del centro: `/configuracion`, solo Admin y Manager en el menú)
-  y vol. 2 (la SPA toma la zona de `organizationStore`; ya no hay zona fija).
-- De `869d7f5wx` (5.4): vol. 1 §5.2 (las cuatro tablas reales de recordatorios y su ERD; claves
-  `int`, un envío por canal) y vol. 2 (esquema de recordatorios e idempotencia del envío); H-49 sin
-  ADR todavía.
-- De `1an3cktfy35` (F1a): vol. 2 o estrategia de testing (`scripts/verify.sh` como verificación
-  única y `RESERVARTE_TEST_PG` como alternativa a Testcontainers). Va en el prompt de la fábrica, al
-  cerrar F1.
-- De `1an3cktfy37` (F1c): estrategia de testing y vol. 2 (regla de theming, tests de arquitectura,
-  comprobación del esquema y de licencias en el CI; `licenses-allowed.json` como política). Mismo prompt.
-- De `1an3cktfy36` (F1b): vol. 3 §10.1.3 o ADR-042 (`scope-check.sh` y sus reglas de tests,
-  `repo-map.sh` y el modo agente con `AGENTE.md`). Mismo prompt, al cerrar F1.
-- De `869d7f5zq` (5.5): vol. 2 (cola de trabajos con Hangfire, programación de recordatorios y por
-  qué el job vuelve a comprobar la cita; esquema `hangfire` fuera de las migraciones), vol. 1 §5.1
-  (sección `Hangfire` de la configuración) y ADR para H-50 (ADR-033 dejaba Hangfire para la Fase 5).
+- Todo lo acumulado hasta el 14-dic va en `prompts/2026-12-14-fabrica-f1.md` (entregado). Al
+  aplicarlo, revisar con Guillermo las advertencias de la IA contra el código.
 - `appsettings.Production.json` fija `Serilog:Region` en `eu-west-1`; con D-29 es `eu-south-2`. Se
   corrige al montar la infraestructura (Fase 6).
 - Vol. 3, meses 1-2 y checklist §12.2 con PRs y recuentos: se limpian al tocarlos (no reescribir

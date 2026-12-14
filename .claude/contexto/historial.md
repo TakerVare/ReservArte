@@ -7,6 +7,18 @@
 
 ## Entradas
 
+### 2026-12-14 — Bloque F1 de la fábrica local cerrado (harness en el repo)
+
+- Entregado: `scripts/verify.sh` (12 pasos, lo mismo que el CI), `RESERVARTE_TEST_PG`,
+  `scope-check.sh`, `repo-map.sh`, `.claude/agente/AGENTE.md`, regla de ESLint de theming,
+  `check-schema.sh`, `ArchitectureTests` y licencias con script propio. PRs #133, #134 y #135; deuda
+  `1an3cktfy42` (SDK de Microsoft en Ubuntu).
+- Decisiones: H-57 (licencias). Prompt de documentación `prompts/2026-12-14-fabrica-f1.md`, con todo
+  lo acumulado de la Fase 5 (5.1-5.5) y ADR nuevos para H-48, H-49, H-50 y H-57.
+- Métricas: ≈ 16 h de plan en ≈ 2 h de reloj. Pendiente ≈ 156 h, factor 0,8; MVP probable a
+  principios de febrero de 2027. Avance: MVP ≈ 74 %, proyecto ≈ 36 % (detalle en `plan.md`).
+- Sin demo: el bloque no cambia nada visible para el centro.
+
 ### 2026-12-14 — `1an3cktfy37` Fábrica local F1c: invariantes mecánicas (PR #135)
 
 - Theming: regla local de ESLint `reservarte/theming` (`reservarte-web/eslint-rules/theming.js`,
