@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-14 · Ubuntu (cierra `1an3cktg06w` y el bloque F2 de la fábrica).
+**Última actualización:** 2026-12-14 · Ubuntu (empieza `1an3cktg1cu`, F3 de la fábrica).
 
 ## Dónde estamos
 
@@ -34,11 +34,11 @@
 
 ## Tarea en curso
 
-Ninguna. **Bloque F2 cerrado** el 14-dic: la fábrica funciona de punta a punta, en manual
-(`agente-tarea`, `agente-cola`), sin programar en cron. Siguiente según el plan: **F3, piloto medido**
-(≈ 6 h de supervisión; diez tareas atómicas reales, cinco de backend y cinco de frontend, de
-dificultad creciente; criterio: ≥ 70 % de PR fusionables sin retoques). Hay que atomizarlas y
-etiquetarlas antes. Pendiente del OK de Guillermo.
+**`1an3cktg1cu` Fábrica local F3: piloto medido** (Infra, `in progress`, 14-dic, Ubuntu; sin rama:
+el trabajo son tareas de ClickUp y los PR de la fábrica). Diez tareas atómicas reales de bajo riesgo
+(cinco de backend y cinco de frontend, de menos a más difíciles) por `agente-cola --sin-fusion`, para
+que Guillermo juzgue cada PR. Criterio: ≥ 70 % fusionables sin retoques. Informe al final en
+`fabrica-local.md` §6.
 
 Prompts de documentación **pendientes de aplicar, en este orden**: `prompts/2026-12-14-fabrica-f1.md`
 y `prompts/2026-12-14-fabrica-f2.md` (incluye el parche 10.0.16 y H-58). Al aplicarlos, revisar con
