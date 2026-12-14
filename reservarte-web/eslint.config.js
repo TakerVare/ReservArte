@@ -2,6 +2,7 @@ import js from '@eslint/js';
 import pluginVue from 'eslint-plugin-vue';
 import { defineConfigWithVueTs, vueTsConfigs } from '@vue/eslint-config-typescript';
 import prettierRecommended from 'eslint-plugin-prettier/recommended';
+import reservarte from './eslint-rules/theming.js';
 
 export default defineConfigWithVueTs(
   {
@@ -27,5 +28,14 @@ export default defineConfigWithVueTs(
       '@typescript-eslint/no-explicit-any': 'warn',
       'vue/multi-word-component-names': 'off',
     },
+  },
+
+  // Theming por tokens (CLAUDE.md, «Theming»; RA-1an3cktfy37): ni colores ni fuentes literales en la
+  // app. Los tests quedan fuera: pueden comprobar clases o colores calculados.
+  {
+    files: ['src/**/*.{vue,ts}'],
+    ignores: ['src/**/__tests__/**'],
+    plugins: { reservarte },
+    rules: { 'reservarte/theming': 'error' },
   }
 );

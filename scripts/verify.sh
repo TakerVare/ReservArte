@@ -4,8 +4,10 @@
 # La usan la fábrica local (H-56), Claude y cualquiera antes de abrir un PR.
 #
 # Uso: scripts/verify.sh <backend|frontend|all|e2e> [--offline] [--all-browsers]
-#   backend    restore, build Release con avisos como errores, unitarios, integración, formato
-#   frontend   npm ci, lint sin avisos, Vitest, build
+#   backend    restore, build Release con avisos como errores, unitarios, integración, formato y
+#              script del esquema al día con las migraciones (necesita dotnet-ef 10.0.x) y licencias
+#              de NuGet
+#   frontend   npm ci, lint sin avisos, Vitest, build y licencias de npm
 #   all        backend y frontend
 #   e2e        Playwright (Chromium; --all-browsers para los tres). La mayoría de los specs
 #              simulan la API; si la API no responde en :5555, se avisa y se sigue.
@@ -94,6 +96,14 @@ backend() {
     fi
   fi
   step backend-format "$ROOT" dotnet format ReservArte.sln --verify-no-changes --no-restore
+  if [[ " ${failed[*]} " == *" backend-build "* ]]; then
+    skip backend-schema "sin ejecutar: la build falló"
+  elif dotnet ef --version >/dev/null 2>&1; then
+    step backend-schema "$ROOT" bash scripts/check-schema.sh Release
+  else
+    skip backend-schema "falta dotnet-ef (dotnet tool install -g dotnet-ef --version 10.0.12)"
+  fi
+  step backend-licenses "$ROOT" node scripts/check-licenses.mjs nuget
 }
 
 frontend() {
@@ -102,6 +112,7 @@ frontend() {
   step frontend-lint "$web" npm run lint -- --max-warnings 0
   step frontend-unit "$web" npm run test:unit
   step frontend-build "$web" npm run build
+  step frontend-licenses "$ROOT" node scripts/check-licenses.mjs npm
 }
 
 e2e() {
