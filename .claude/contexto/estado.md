@@ -36,8 +36,10 @@
 
 **`1an3cktg5qe` Fábrica local F4a: cola nocturna** (Infra, `in progress`, 14-dic, Ubuntu; rama
 `feat/cola-nocturna` en `ia-local`). Comprobación de GPU antes de la cola, `--salud` sobre `develop`,
-resumen en `agente/logs/cola-ultima.md` y `agente-programar`. **El cron se instala solo con el OK
-de Guillermo.** Después, F4b: la skill `/revisar-agente`.
+resumen en `agente/logs/cola-ultima.md` y `agente-programar` (ia-local#6, fusionado). **Cron instalado
+el 14-dic con el OK de Guillermo:** cada día a la 01:00, `agente-cola --perfil-noche --salud`
+(quitarlo: `crontab -l | grep -v '# AgenteCola$' | crontab -`). Falta revisar la primera noche
+(`agente/logs/cola-ultima.md` y `cola-cron.log`) para cerrar F4a. Después, F4b: `/revisar-agente`.
 
 Prompts de documentación **pendientes de aplicar, en este orden**: `prompts/2026-12-14-fabrica-f1.md`
 y `prompts/2026-12-14-fabrica-f2.md` (incluye el parche 10.0.16 y H-58). Al aplicarlos, revisar con
