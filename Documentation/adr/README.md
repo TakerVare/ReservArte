@@ -79,3 +79,4 @@ El texto de un ADR aceptado queda congelado. Si la decisión cambia, se crea otr
 | ADR-044 | Zona horaria por centro | aceptada | 2026-10-05 |
 | ADR-045 | Esquema de recordatorios | aceptada | 2026-10-05 |
 | ADR-046 | Cola de trabajos con Hangfire | aceptada | 2026-10-05 |
+| ADR-047 | Código y aislamiento de la fábrica local | aceptada | 2026-12-14 |

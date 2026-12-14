@@ -5,7 +5,7 @@
 
 ---
 
-**Versión:** 1.4  
+**Versión:** 1.5  
 **Fecha:** 14 de diciembre de 2026  
 **Cliente:** More Than Brows  
 **Ubicación:** España  
@@ -835,19 +835,19 @@ Las decisiones de arquitectura registradas viven en [`adr/`](adr/README.md). Un 
 
 #### 4.1.1 Backend
 
-**Plataforma:** .NET 10 LTS (soporte hasta noviembre de 2028). `global.json` fija la banda del SDK en 10.0.x; los equipos y el CI instalan ese SDK. La herramienta `dotnet-ef` va en **10.0.12**. Decisión: [ADR-009](adr/ADR-009-migracion-dotnet-10.md).
+**Plataforma:** .NET 10 LTS (soporte hasta noviembre de 2028). `global.json` fija la banda del SDK en 10.0.x; los equipos y el CI instalan ese SDK. La herramienta `dotnet-ef` va en **10.0.16**, y el runtime de .NET de cada equipo y del entorno de producción es **≥ 10.0.16**. Decisión: [ADR-009](adr/ADR-009-migracion-dotnet-10.md).
 
 - **Lenguaje:** C# 14, el lenguaje por defecto del SDK 10 (el proyecto no fija `LangVersion`)
 - **API:** ASP.NET Core
-- **ORM:** Entity Framework Core 10.0.12, proveedor PostgreSQL en **§4.1.4**
-- **Autenticación:** ASP.NET Core Identity 10.0.12. Credenciales locales y login social (Google, Apple con `AspNet.Security.OAuth.Apple` 10.0.0, Instagram vía OAuth de Meta). JWT Bearer 10.0.12. 2FA opcional (TOTP)
+- **ORM:** Entity Framework Core 10.0.16, proveedor PostgreSQL en **§4.1.4**
+- **Autenticación:** ASP.NET Core Identity 10.0.16. Credenciales locales y login social (Google, Apple con `AspNet.Security.OAuth.Apple` 10.0.0, Instagram vía OAuth de Meta). JWT Bearer 10.0.16. 2FA opcional (TOTP)
 - **Familia `Microsoft.IdentityModel.*`:** 8.19.2, una sola versión para toda la familia (numeración independiente de .NET)
 - **Validación:** FluentValidation 12.1.1
 - **Mapeo entidad → DTO:** Mapperly 4.3.1, generador en compilación. No hay AutoMapper ni MediatR. [ADR-010](adr/ADR-010-licencias-permisivas.md), [ADR-030](adr/ADR-030-mapeo-mapperly.md)
 - **Logging:** Serilog.AspNetCore 10.0.0
 - **OpenAPI:** Swashbuckle.AspNetCore 10.2.3
 - **Trabajos en segundo plano:** Hangfire 1.8.25 (Core y AspNetCore) con jobs en PostgreSQL (`Hangfire.PostgreSql` 1.21.1, esquema `hangfire`), fuera de las migraciones EF Core ([ADR-046](adr/ADR-046-cola-trabajos-hangfire.md))
-- **Tests:** xUnit, Moq y AwesomeAssertions 9.6.0. [ADR-029](adr/ADR-029-awesomeassertions.md). Integración: Testcontainers.PostgreSql **4.15.0** (MIT) y Microsoft.AspNetCore.Mvc.Testing **10.0.12** (MIT). La estrategia de testing §10 enlaza estas dos versiones; no las repite
+- **Tests:** xUnit, Moq y AwesomeAssertions 9.6.0. [ADR-029](adr/ADR-029-awesomeassertions.md). Integración: Testcontainers.PostgreSql **4.15.0** (MIT) y Microsoft.AspNetCore.Mvc.Testing **10.0.16** (MIT). La estrategia de testing §10 enlaza estas dos versiones; no las repite
 
 **Dónde vive cada cosa.** Los casos de uso están en `ReservArte-Infrastructure`. `ReservArte-Application` tiene contratos, DTOs, validadores y mappers. No es una Clean Architecture con los casos de uso en Application: es una decisión consciente ([ADR-015](adr/ADR-015-casos-de-uso-en-infrastructure.md)).
 
@@ -868,7 +868,7 @@ reservarte-web/
 
 E2E y accesibilidad del frontend: `reservarte-web/e2e/` (Playwright).
 
-**Política de versiones.** Los paquetes de ASP.NET Core, EF Core e Identity van fijados en 10.0.12, atados al target. Sin versión explícita, NuGet puede resolver una mayor incompatible. Toda dependencia entra con versión fijada y licencia revisada para uso comercial ([ADR-010](adr/ADR-010-licencias-permisivas.md)).
+**Política de versiones.** Los paquetes de ASP.NET Core, EF Core e Identity van fijados en 10.0.16, atados al target. Sin versión explícita, NuGet puede resolver una mayor incompatible. `Microsoft.Bcl.Cryptography` va fijado a 10.0.16 porque `Microsoft.IdentityModel.Tokens` 8.19.2 arrastra la 10.0.2, vulnerable (CVE-2026-128145). Los paquetes vulnerables se comprueban con `dotnet list package --vulnerable --include-transitive`, que debe salir limpio. Toda dependencia entra con versión fijada y licencia revisada para uso comercial ([ADR-010](adr/ADR-010-licencias-permisivas.md)).
 
 ---
 

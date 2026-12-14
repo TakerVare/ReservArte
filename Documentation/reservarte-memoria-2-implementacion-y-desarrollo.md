@@ -5,7 +5,7 @@
 
 ---
 
-**Versión:** 1.4  
+**Versión:** 1.5  
 **Fecha:** 14 de diciembre de 2026  
 **Cliente:** More Than Brows  
 **Ubicación:** España  
@@ -1830,8 +1830,8 @@ var result = await _userManager.CreateAsync(user, password);
 > **v5 (2026-08-20, RA-869d7ezgy):** Login local con `TwoFactorEnabled` emite ticket MFA (`GenerateMfaTicket`: 5 min, claim `mfa_pending`, sin `role`). `OnTokenValidated` rechaza ese ticket en cualquier `[Authorize]`. Canje en `POST /api/v1/auth/mfa/verify`. `JwtTokenService.ValidateToken` fija **`MapInboundClaims = false`** en el `JwtSecurityTokenHandler` (imprescindible para leer `sub` del ticket; coherente con el JwtBearer). `AuthResponse` admite rama MFA (`MfaRequired` / `MfaTicket`, `User` nullable).
 
 > **Política de versiones de paquetes de autenticación** (fuente única: vol. 1 §4.1):
-> - Familia ASP.NET Core (JwtBearer, Google, Facebook, `AspNet.Security.OAuth.Apple`, EF Core, Identity): **10.0.12**, atada al target .NET 10. Sin versión explícita, NuGet puede instalar una mayor incompatible.
-> - Familia `Microsoft.IdentityModel.*` (`Microsoft.IdentityModel.Tokens`, `System.IdentityModel.Tokens.Jwt`, `Protocols.OpenIdConnect`): **8.19.2**, una sola versión, numeración independiente de .NET. No hay MediatR ni AutoMapper en el proyecto.
+> - Familia ASP.NET Core (JwtBearer, Google, Facebook, `AspNet.Security.OAuth.Apple`, EF Core, Identity): **10.0.16**, atada al target .NET 10. Sin versión explícita, NuGet puede instalar una mayor incompatible.
+> - Familia `Microsoft.IdentityModel.*` (`Microsoft.IdentityModel.Tokens`, `System.IdentityModel.Tokens.Jwt`, `Protocols.OpenIdConnect`): **8.19.2**, la que exige JwtBearer 10.0.16, una sola versión, numeración independiente de .NET. `Microsoft.Bcl.Cryptography` va fijado a 10.0.16 (la 10.0.2 que arrastra `Microsoft.IdentityModel.Tokens` es vulnerable, CVE-2026-128145). Los paquetes vulnerables se comprueban con `dotnet list package --vulnerable --include-transitive`. No hay MediatR ni AutoMapper en el proyecto.
 
 ```csharp
 // ReservArte.Application/Interfaces/IJwtTokenService.cs
@@ -2041,7 +2041,7 @@ services
 > **Nota operativa — consola Meta (desarrollo local, RA-869d7ezbm):** app en modo desarrollo con (a) «Dominios de la aplicación» = `localhost` y plataforma «Sitio web» con `http://localhost:5555/` (HTTP de `launchSettings.json`; **no usar 5000**, colisiona con AirPlay en macOS); (b) permiso **`email` añadido al caso de uso** (sin él Meta responde `Invalid Scopes: email` — el handler lo solicita por defecto y la lógica de vinculación lo exige); (c) la URI `http://localhost:5555/signin-facebook` **no** necesita registrarse (localhost permitido por defecto en desarrollo).
 
 **Detalles de implementación (RA-869d7ez7e, 2026-07-18; Instagram RA-869d7ezbm, 2026-07-19):**
-- **Registro condicional de proveedores:** sin credenciales, el handler OAuth aborta el arranque; con registro condicional la API arranca en cualquier máquina (solo se añaden los esquemas cuya configuración esté completa). `google` activo; `apple` implementado y latente; `instagram` **implementado y verificado** (esquema `"Instagram"` vía `AddFacebook`, paquete `Microsoft.AspNetCore.Authentication.Facebook` 10.0.12; `LoginProvider = "Instagram"`).
+- **Registro condicional de proveedores:** sin credenciales, el handler OAuth aborta el arranque; con registro condicional la API arranca en cualquier máquina (solo se añaden los esquemas cuya configuración esté completa). `google` activo; `apple` implementado y latente; `instagram` **implementado y verificado** (esquema `"Instagram"` vía `AddFacebook`, paquete `Microsoft.AspNetCore.Authentication.Facebook` 10.0.16; `LoginProvider = "Instagram"`).
 - Cookie externa `IdentityConstants.ExternalScheme` de **un solo uso** (se consume en el callback).
 - **PKCE:** los handlers de Google **y Facebook** de ASP.NET Core 10 emiten `code_challenge` S256 automáticamente; no requiere implementación propia.
 - `CorrelationCookie.SameSite = Lax` para Google/Instagram (desarrollo HTTP; flujo redirect GET).
