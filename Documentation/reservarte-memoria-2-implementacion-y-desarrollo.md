@@ -5,8 +5,8 @@
 
 ---
 
-**Versión:** 1.3  
-**Fecha:** 2 de octubre de 2026  
+**Versión:** 1.4  
+**Fecha:** 14 de diciembre de 2026  
 **Cliente:** More Than Brows  
 **Ubicación:** España  
 **Desarrollo:** Guillermo Algárate del Arco
@@ -17,7 +17,7 @@
 
 7. [PASARELAS DE PAGO Y SISTEMA FINANCIERO](#7-pasarelas-de-pago-y-sistema-financiero)
 8. [SISTEMA DE NOTIFICACIONES](#8-sistema-de-notificaciones)
-9. [SEGURIDAD Y PROTECCIÓN DE DATOS](#9-seguridad-y-protección-de-datos) (incl. **§9.2.3** patrón páginas auth SPA, **§9.2.4** BottomNav global, **§9.3.4** CORS SPA→API, **§9.5** referencia a estrategia de testing en [`reservarte-testing-strategy.md`](reservarte-testing-strategy.md), **§9.6** dominio y persistencia módulo Empleados, **§9.7** dominio módulo Clientes, **§9.8** dominio, persistencia, servicio y API módulo Servicios — cinco subtareas, **§9.9** dominio, mapeo, repositorio, disponibilidad, máquina de estados y API del módulo de Citas, **§9.10** convenciones de formato / `.editorconfig`, **§9.11** contrato de errores en código)
+9. [SEGURIDAD Y PROTECCIÓN DE DATOS](#9-seguridad-y-protección-de-datos) (incl. **§9.2.3** patrón páginas auth SPA, **§9.2.4** BottomNav global, **§9.3.4** CORS SPA→API, **§9.5** referencia a estrategia de testing en [`reservarte-testing-strategy.md`](reservarte-testing-strategy.md), **§9.6** dominio y persistencia módulo Empleados, **§9.7** dominio módulo Clientes, **§9.8** dominio, persistencia, servicio y API módulo Servicios — cinco subtareas, **§9.9** dominio, mapeo, repositorio, disponibilidad, máquina de estados y API del módulo de Citas, **§9.10** convenciones de formato / `.editorconfig`, **§9.11** contrato de errores en código, **§9.12** zona horaria por centro, **§9.13** query filters y ámbito de sistema, **§9.14** recordatorios y cola de trabajos, **§9.15** invariantes comprobadas por máquina)
 
 ---
 
@@ -2195,7 +2195,7 @@ Las rutas legales `/legal/terminos` y `/legal/privacidad` son públicas porque s
 
 **`currentUserId`.** Getter de `authStore`: el `id` del usuario cargado o, tras recargar, el `sub` del token (`jwt.utils.ts`, sin verificar la firma). Solo sirve para filtrar la vista. Mis citas y la búsqueda de la cita activa propia piden `customerId` = `currentUserId` también para el personal, porque la API, al personal, le devuelve el centro entero.
 
-**Fichas de gestión.** Las pestañas van en la URL (`?tab=`). Los listados usan `DataList` y `Avatar` (foto o iniciales). La baja pide confirmación con `ConfirmDialog`. Las listas paginadas pasan por `apiPagedRequest`, que lee `meta.pagination`. Ausencias y pruebas de alergia se convierten a UTC con `CENTER_TIME_ZONE` (`Europe/Madrid`, `src/config/center.ts`). Las páginas de empleados, clientes y servicios se cargan en diferido desde el router. En los formularios de servicio, un `<input type="number">` vacío cuenta como dato que falta, no como 0 (`service.schema.ts`). Pantallas: [Análisis de pantallas y estructura.md](Análisis%20de%20pantallas%20y%20estructura.md) §3, §4 y §5.
+**Fichas de gestión.** Las pestañas van en la URL (`?tab=`). Los listados usan `DataList` y `Avatar` (foto o iniciales). La baja pide confirmación con `ConfirmDialog`. Las listas paginadas pasan por `apiPagedRequest`, que lee `meta.pagination`. Ausencias y pruebas de alergia se convierten a UTC con la zona del centro (`organizationStore.timeZone`, §9.12). Las páginas de empleados, clientes y servicios se cargan en diferido desde el router. En los formularios de servicio, un `<input type="number">` vacío cuenta como dato que falta, no como 0 (`service.schema.ts`). Pantallas: [Análisis de pantallas y estructura.md](Análisis%20de%20pantallas%20y%20estructura.md) §3, §4 y §5.
 
 ---
 
@@ -2434,7 +2434,7 @@ Mapperly 4.3.1 genera el mapeo en compilación. Hay cuatro mappers estáticos en
 
 Primera subtarea del bloque **RA-869d7ed2j** (CRUD Empleados): dominio. Las tres entidades ya existían desde `InitialCreate`; RA-869d7ezrr **completa y documenta** el dominio, no lo crea de cero. Persistencia: migración `AddEmployeeAvailabilityAndExceptions` (PR #36). Modelo de datos y convención de semana: vol. 1 **§3.1.2**.
 
-**Contrato de disponibilidad:** `Employee` expone `Availabilities` y `Exceptions`. La disponibilidad **real** (horario menos ausencias y citas vivas) la calcula `AvailabilityService` (**RA-869d7f4rd**, shipped). Estos endpoints (RA-869d7f01b) **persisten y exponen** tramos y ausencias; no restan. Horas de horario = `TimeOnly` **sin zona** y se devuelven tal cual. Ausencias = `DateTime` UTC. **`AvailabilityService` convierte las ausencias a `Europe/Madrid`** antes de recortarlas, y con esa misma zona descarta los huecos ya pasados de hoy. La zona del centro sigue fija hasta `869f74u7y` (`869f2gtyv` es la tarea de no-shows).
+**Contrato de disponibilidad:** `Employee` expone `Availabilities` y `Exceptions`. La disponibilidad **real** (horario menos ausencias y citas vivas) la calcula `AvailabilityService` (**RA-869d7f4rd**, shipped). Estos endpoints (RA-869d7f01b) **persisten y exponen** tramos y ausencias; no restan. Horas de horario = `TimeOnly` **sin zona** y se devuelven tal cual. Ausencias = `DateTime` UTC. **`AvailabilityService` convierte las ausencias a la zona del centro** (vía `IBusinessClock`, §9.12) antes de recortarlas, y con esa misma zona descarta los huecos ya pasados de hoy.
 
 **Helper `WeekDay`** (`ReservArte-Domain/Entities`, en el mismo fichero que `EmployeeAvailability`): constantes `Monday`…`Sunday` (`0`…`6`) y conversiones `FromDate(DateTime)`, `FromDate(DateOnly)`, `FromDayOfWeek(DayOfWeek)` y `ToDayOfWeek(int)`. El desfase de un día respecto a `System.DayOfWeek` se resuelve **en un único punto**. Cubierto por `WeekDayTests` (17 casos: semana completa, round-trip, paridad `DateOnly`/`DateTime`).
 
@@ -2475,7 +2475,7 @@ Primera subtarea del bloque **RA-869d7ed2j** (CRUD Empleados): dominio. Las tres
 - **Disponibilidad (RA-869d7f01b, 2026-09-14):** mismo controlador y `[Authorize]`. GET `…/availability?from&to` (UTC; solo acota ausencias; default hoy→+90 días; rango aplicado en `exceptionsFrom`/`exceptionsTo`; `to < from` → 400 `field=to`). PUT reemplaza la semana (vacío = sin horario). POST `…/exceptions` 201, `Location` al GET de disponibilidad. DELETE ausencia: baja lógica idempotente; ausencia de otro empleado → 404. **Lectura:** Admin o Manager ven también a un Admin. **Escritura:** Manager no toca Admin (403). DTOs: `EmployeeAvailabilityResponse`, `EmployeeExceptionDto`, `UpdateAvailabilityRequest` / `AvailabilitySlotRequest`, `CreateEmployeeExceptionRequest` — sin org ni empleado en el payload. Validación (el frontend debe replicar): `dayOfWeek` 0–6; fin > inicio **solo en código** (el horario no tiene CHECK de intervalo); sin solapes el mismo día, varios tramos/día; máx. 50 tramos; ausencias fin > inicio + `type` ∈ `EmployeeExceptionTypes` + `reason` ≤ 500 (trim). `ToCamelCase` por tramo de ruta (`weeklySchedule[0].dayOfWeek`). Entonces `AuthController` tenía su propia copia; hoy `ValidateAsync` está en `ApiControllerBase` (§9.11). Límites: rango de ausencias **sin tope**; Ids de tramo cambian en cada PUT.
 - **Servicios que presta.** `GET` y `PUT /api/v1/employees/{id}/services` (contrato en el volumen 1 §5.1). El `PUT` reemplaza la tabla `EmployeeServices` entera: lo que sale se da de baja lógica y conserva su nivel; lo que vuelve se reactiva con ese nivel; lo nuevo nace con nivel 1. En desarrollo, `DevSeeder` asegura la ficha de empleado del admin del piloto (`guille@svalero.com`), sin horario ni servicios.
 
-**Pantalla.** La ficha replica la validación del horario (varios tramos por día, sin solapes, 0 = lunes) y trata `GEN_FORBIDDEN` como «sin permiso», no como fin de sesión. Los Id de tramo cambian en cada `PUT`: no sirven de clave estable entre guardados. `AvailabilityService` resta ausencias y citas vivas y convierte las ausencias a `Europe/Madrid` (la zona sigue fija hasta la configuración del centro). Las horas de horario siguen siendo `TimeOnly`. Estos endpoints de Empleados no restan. La SPA pide las ausencias en esa misma zona (§9.2.5).
+**Pantalla.** La ficha replica la validación del horario (varios tramos por día, sin solapes, 0 = lunes) y trata `GEN_FORBIDDEN` como «sin permiso», no como fin de sesión. Los Id de tramo cambian en cada `PUT`: no sirven de clave estable entre guardados. `AvailabilityService` resta ausencias y citas vivas y convierte las ausencias a la zona del centro (§9.12). Las horas de horario siguen siendo `TimeOnly`. Estos endpoints de Empleados no restan. La SPA pide las ausencias en esa misma zona (§9.2.5).
 - **Límite conocido (sigue vigente):** un cambio de rol o una baja **no** revoca el access token ya emitido del afectado; vale hasta caducar.
 
 **Criterio de trabajo (2026-09-13):** contrastar cada cambio con el código ya desarrollado y verificar que no rompe lo existente. Aquí: `LoginAsync` no exige consentimiento RGPD y ya trata cuentas sin contraseña local; el alta de empleado reutiliza ese camino.
@@ -2529,7 +2529,7 @@ Los CHECK de catálogo se generan desde esas constantes (`CatalogCheck` en Infra
 - `GetByIdAsync`, `GetByEmailAsync` (email único en la organización), `GetProfileAsync` (solo lectura: notas más recientes primero, alergias y consentimientos **vigentes**, split query; pensado para el perfil completo de RA-869d7f3bt).
 - `Add` / `Update` (sella `UpdatedAt`) **síncronos** + `SaveChangesAsync` (mismo patrón que `EmployeeRepository`).
 - Filtra explícitamente por el tenant del holder: **sin organización resuelta no devuelve nada**.
-- **Sin `GetHistoryAsync` en este repositorio:** el historial de citas **no** falta por mapeo — `Appointment` está mapeado desde RA-869d7f4j8 y el acceso a datos es `IAppointmentRepository` filtrando con `AppointmentFilter.CustomerId`. Lo que falta es el endpoint `GET /api/v1/customers/{id}/history` (**RA-869f2gn91**).
+- **Sin `GetHistoryAsync` en este repositorio:** el historial de citas **no** falta por mapeo — `Appointment` está mapeado desde RA-869d7f4j8 y el acceso a datos es `IAppointmentRepository` filtrando con `AppointmentFilter.CustomerId`. El endpoint `GET /api/v1/customers/{id}/history` ya existe (volumen 1 §5.1).
 - **Notas (`GetNoteAsync` / `AddNote` / `UpdateNote`):** `GetNoteAsync(customerId, noteId)` acota tenant y cliente; devuelve vigentes y retiradas. `AddNote` y `UpdateNote` (sella `UpdatedAt`). Escritura HTTP: **RA-869d7f3fw** (PR #62).
 
 **Datos demo** (`DevSeeder` y `data/demo/seed_demo_ReservArteDB.sql`, alineados; **una sola organización**):
@@ -2594,7 +2594,7 @@ El catálogo tiene capa de acceso a datos completa. El dashboard de métricas no
 
 **RA-869d7f3wa (PR #64, merge `deb39ba`, 2026-09-16) — solo dominio.** Primera subtarea del bloque **RA-869d7ed7v** («CRUD Servicios + endpoint Dashboard»). Recuento del padre entonces: **1/5**. Las clases existían en el repo y en `Ignore` de `AppDbContext`. Ese PR las alineó al producto **sin** migración (mismo criterio que RA-869d7f2z5 / Clientes). `dotnet ef migrations has-pending-model-changes`: «No changes have been made to the model since the last migration». Scripts de `data/` **no cambian** en ese PR. **Sin verificación en runtime, a propósito:** sin mapeo no había nada que ejercitar por HTTP ni en BD. El mapeo llegó en **RA-869d7f3z0**.
 
-**Orden:** el bloque de Servicios se **adelanta al de Citas** (RA-869d7edau). Motivo verificado en código: `AppointmentServiceItem` (`ServiceId`, `ServiceVariationId`) y `WaitingList` (`ServiceId`) tienen FK a tablas que estaban en `Ignore`, y la duración y el importe de una cita salen de `Service.DurationMinutes` / `BasePrice`. El roadmap ya ponía Servicios en Sprint 3-4 y Citas en Sprint 5-6; el bloque se había saltado.
+**Orden:** el bloque de Servicios se **adelanta al de Citas** (RA-869d7edau). Motivo verificado en código: `AppointmentServiceItem` (`ServiceId`, `ServiceVariationId`) y `WaitingList` (`ServiceId`) tienen FK a tablas que estaban en `Ignore`, y la duración y el importe de una cita salen de `Service.DurationMinutes` / `BasePrice` más el ajuste de la variación (`DurationModifier` / `PriceModifier`); las tarifas por nivel (`ServicePricing`) están diseñadas pero no se aplican hasta que la empleada tenga nivel. El roadmap ya ponía Servicios en Sprint 3-4 y Citas en Sprint 5-6; el bloque se había saltado.
 
 **Alcance real: 7 entidades**, no las 4 del título de ClickUp (faltaban `ServiceCategory`, `ServicePricing` y `EmployeeServiceAssignment`).
 
@@ -2751,7 +2751,7 @@ Reglas de negocio: volumen 1 §3.1.5. Contrato HTTP: volumen 1 §5.1. Decisiones
 
 **Repositorio.** `IAppointmentRepository` no recibe la organización por parámetro. `GetByIdAsync` y `GetByRedsysOrderAsync` van con seguimiento; las listas, `AsNoTracking`. `GetByDateRangeAsync` no filtra por estado y sí excluye la baja lógica: quién ocupa el hueco lo decide `AppointmentStatuses.Blocking`. `IsActive` no es «cancelada». Sin organización resuelta, el repositorio no devuelve nada. `GetUpcomingForCustomerAsync` devuelve la cita activa de una clienta: pendiente o confirmada, no dada de baja y que aún no ha empezado; si hubiera varias, la más próxima.
 
-**Disponibilidad de un empleado.** `IAvailabilityService` / `AvailabilityService`. `GetAvailableSlotsAsync` recorre el horario menos ausencias y citas que ocupan, con rejilla de 15 minutos anclada al inicio de cada tramo. `EnsureSlotAvailableAsync` responde 409 `APT_SLOT_UNAVAILABLE` si el tramo se sale del horario, pisa una ausencia o pisa una cita que retiene hueco; `excludeAppointmentId` permite editar sin chocar con la propia cita y no mira el reloj (el personal registra fechas pasadas). Intervalos semiabiertos `[inicio, fin)`. El día de la semana sale de `WeekDay.FromDate` (0 = lunes). La zona de las ausencias frente a la hora local del centro está fija en `Europe/Madrid`. `GET /api/v1/appointments/availability` vive en `AvailabilityController`, con Customer incluido. Esta ruta no aplica la ventana de reserva.
+**Disponibilidad de un empleado.** `IAvailabilityService` / `AvailabilityService`. `GetAvailableSlotsAsync` recorre el horario menos ausencias y citas que ocupan, con rejilla de 15 minutos anclada al inicio de cada tramo. `EnsureSlotAvailableAsync` responde 409 `APT_SLOT_UNAVAILABLE` si el tramo se sale del horario, pisa una ausencia o pisa una cita que retiene hueco; `excludeAppointmentId` permite editar sin chocar con la propia cita y no mira el reloj (el personal registra fechas pasadas). Intervalos semiabiertos `[inicio, fin)`. El día de la semana sale de `WeekDay.FromDate` (0 = lunes). La zona de las ausencias frente a la hora local del centro sale de `OrganizationSettings` vía `IBusinessClock` (§9.12). `GET /api/v1/appointments/availability` vive en `AvailabilityController`, con Customer incluido. Esta ruta no aplica la ventana de reserva.
 
 **Disponibilidad por servicio.** `IServiceAvailabilityService` / `ServiceAvailabilityService`, para la pantalla de reserva. Mismo cálculo, en la rejilla compartida `SlotGrid` (`ReservArte-Infrastructure/Services/SlotGrid.cs`): horario, ausencias y citas se leen una vez por empleada para todo el intervalo, no una vez por día. `GetSlotsAsync` agrupa los huecos por las empleadas que prestan el servicio (`GET …/availability/by-service`). `GetAvailableDaysAsync` marca los días con hueco (`GET …/availability/days`), con tope de 62 días (`MaxRangeDays`). Las dos se recortan a la ventana de quien consulta: `CustomerBookingWindowWeeks` o `StaffBookingWindowWeeks`, desde hoy. Fuera de la ventana la lista va vacía y la respuesta trae `bookableFrom` y `bookableUntil`. Contrato: volumen 1 §5.1.
 
@@ -2800,6 +2800,42 @@ El catálogo y el status de cada código están en el volumen 1 **§5.1.1** y **
 `GlobalExceptionHandler` responde 500 `GEN_INTERNAL_ERROR` ante una excepción no controlada. `InvalidModelStateResponse` cubre el 400 de model binding. `ApiStatusCodePages` cubre el 404 de ruta inexistente y el 405, solo bajo `/api` y solo si la respuesta iba vacía.
 
 En el pipeline, `UseExceptionHandler` y `UseStatusCodePages` van justo detrás de `UseSerilogRequestLogging`.
+
+### 9.12 Zona horaria por centro
+
+La hora del negocio no está fijada en código ([ADR-044](adr/ADR-044-zona-horaria-por-centro.md), que implementa el punto «zona horaria por organización» de [ADR-019](adr/ADR-019-endurecimiento-produccion.md); este sigue aceptada y vigente en el resto de sus medidas).
+
+- **Backend:** `IBusinessClock` (`BusinessClock`, Infrastructure) resuelve la zona de `OrganizationSettings` del tenant y la recuerda mientras no cambie el centro dentro del mismo scope (un job puede cambiar de centro). Sin fila, valen las constantes por defecto de la entidad (`Europe/Madrid`, 24 h, 3 no-shows). Los servicios que comparan horas locales —disponibilidad, reserva, citas y recordatorios— la piden a `IBusinessClock`; si la máquina no resuelve la zona, devuelve `null` y el servicio decide (lo habitual, trabajar en UTC).
+- **SPA:** `organizationStore.timeZone` sale de `GET /api/v1/organization/settings` y, si la carga falla o aún no llegó, usa `Europe/Madrid` (`DEFAULT_TIME_ZONE` en `features/organization/types/settings.types.ts`). Las conversiones de ausencias y pruebas de alergia la usan (`features/employees/utils/absence-dates.ts`).
+
+### 9.13 Query filters cerrados y ámbito de sistema
+
+Toda entidad con `OrganizationId` lleva query filter global en `AppDbContext`, y `TenantQueryFilterTests` (test de metadatos) falla si una entidad mapeada con esa columna no lo tiene. El predicado deja pasar todo cuando no hay tenant resuelto — migraciones, seeders, `dotnet ef` —, así que el filtro solo protege la ruta de petición.
+
+Fuera de ella no hay tenant: `AppDbContext.ForSystem(options, reason)` y `context.EnterSystemScope(reason)` abren el ámbito de sistema, con motivo obligatorio. En producción solo lo usa el seeder (`DevSeeder`); los tests lo usan para preparar y comprobar datos de varios centros. `ReminderJob` no lo necesita: fija el centro en `ICurrentOrganizationService` y todo lo que lee pasa por los filtros normales.
+
+### 9.14 Recordatorios y cola de trabajos
+
+**Esquema** ([ADR-045](adr/ADR-045-esquema-recordatorios.md); vol. 1 §5.2): `MessageTemplates`, `ReminderConfigurations`, `ReminderLogs` y `ConfirmationTokens`. Un `ReminderLog` es un envío por canal — la configuración admite `both` y genera uno por canal — y el índice único por organización, cita, configuración y canal es lo que hace idempotente el envío.
+
+**Programación** (`ReminderService`, `IReminderService`): al confirmar una cita (`AppointmentService`) o al editarla (`AppointmentBookingService`), `ScheduleForAppointmentAsync` crea o reutiliza el `ReminderLog` `pending` de cada combinación cita × recordatorio activo × canal y programa un job con `IReminderJobScheduler`. La hora sale de `ReminderSchedule.SendAtUtc`: hora local de la cita menos la antelación, ajustada a la franja de envío si el centro la configuró, y pasada a UTC con la zona de `IBusinessClock`. Un fallo de la cola no deshace la operación de la cita (se registra y se sigue).
+
+**Ejecución** (`ReminderJob` + `HangfireReminderJobScheduler` sobre Hangfire): el job lleva argumentos sencillos (`organizationId`, `appointmentId`, `reminderConfigurationId`, `channel`) porque la cola los guarda serializados. Al dispararse, fija el centro y `ProcessDueAsync` **vuelve a comprobar la cita**: si ya no está `confirmed` y activa, si el recordatorio se desactivó o dejó de usar ese canal, o si el `ReminderLog` ya no está `pending`, el aviso se descarta. Si la cita se movió a más tarde, el job antiguo responde `NotYet` — hay otro programado para la hora nueva; si se adelantó, el nuevo llega antes y el antiguo encuentra el registro ya tratado. **No se cancelan jobs**: la comprobación al disparar es la que manda. El envío por canal todavía no existe: el registro se queda `pending`, que es exactamente lo que es.
+
+**Hangfire** ([ADR-046](adr/ADR-046-cola-trabajos-hangfire.md)): `Hangfire.PostgreSql` 1.21.1 guarda los jobs en PostgreSQL, en el esquema `hangfire` de la misma base, que crea el propio Hangfire y queda **fuera de las migraciones** y del `create` generado. `HangfireOptions` (`Hangfire` en configuración) admite `Storage:Provider` = `PostgreSql` o `None` — `None` solo en Development —, `Storage:ConnectionString` (vacía = `DefaultConnection`) y `WorkerCount` (0 = el valor por defecto de Hangfire). Se valida al arrancar (`ValidateOnStart`): un proveedor inválido o `None` fuera de Development impiden el arranque, igual que `MultiTenant`.
+
+### 9.15 Invariantes comprobadas por máquina
+
+Varias reglas del proyecto no dependen de la revisión: las comprueba una herramienta y rompen la verificación si se incumplen. Todas se ejecutan con `scripts/verify.sh` (ver cabecera del script para objetivos y opciones; en el contenedor del agente, `--offline`).
+
+| Invariante | Comprobación |
+|---|---|
+| Theming por tokens (nada de colores ni fuentes literales en `src/**/*.{vue,ts}`) | Regla local de ESLint `reservarte/theming`, en `reservarte-web/eslint-rules/`; sugiere el token adecuado |
+| Capas (cada proyecto solo depende de las permitidas, por ensamblado y por `ProjectReference`) | `ArchitectureTests` (tests/ReservArte.UnitTests) |
+| Envelope de la API (controladores que heredan de `ApiControllerBase` y acciones que devuelven `IActionResult`; el health check es la excepción) | `ArchitectureTests` |
+| `ErrorCodes` (prefijo de dominio, `MAYUSCULAS_SNAKE_CASE`, unicidad y nombre de la constante en PascalCase) | `ArchitectureTests` |
+| `data/schema/create_ReservArteDB.sql` al día con las migraciones | `scripts/check-schema.sh`, en `verify.sh` y en el Backend CI |
+| Licencias de las dependencias contra la lista permitida | `scripts/check-licenses.mjs` + `scripts/licenses-allowed.json` ([ADR-043](adr/ADR-043-comprobacion-licencias-dependencias.md)), en los dos CI |
 
 ---
 

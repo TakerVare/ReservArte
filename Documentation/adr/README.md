@@ -75,3 +75,7 @@ El texto de un ADR aceptado queda congelado. Si la decisión cambia, se crea otr
 | ADR-040 | App móvil nativa en React Native | aceptada | 2026-10-01 |
 | ADR-041 | Retirada del consentimiento de tratamiento de datos | aceptada | 2026-10-02 |
 | ADR-042 | Fábrica de software local con agentes | aceptada | 2026-12-13 |
+| ADR-043 | Comprobación de licencias de las dependencias | aceptada | 2026-12-14 |
+| ADR-044 | Zona horaria por centro | aceptada | 2026-10-05 |
+| ADR-045 | Esquema de recordatorios | aceptada | 2026-10-05 |
+| ADR-046 | Cola de trabajos con Hangfire | aceptada | 2026-10-05 |

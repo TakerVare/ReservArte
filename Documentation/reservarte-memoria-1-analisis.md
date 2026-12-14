@@ -5,8 +5,8 @@
 
 ---
 
-**Versión:** 1.3  
-**Fecha:** 2 de octubre de 2026  
+**Versión:** 1.4  
+**Fecha:** 14 de diciembre de 2026  
 **Cliente:** More Than Brows  
 **Ubicación:** España  
 **Desarrollo:** Guillermo Algárate del Arco
@@ -199,7 +199,7 @@ EmployeeServiceAssignment (clase; tabla SQL `EmployeeServices` — desajuste del
   - Preferencias de contacto
   - Historial médico/alergias relevantes
   - Fotografías antes/después (con consentimiento)
-- **Gestión de tarjetas de crédito guardadas:**
+- **Gestión de tarjetas de crédito guardadas (post-piloto, Fase 7):**
   - Guardar múltiples tarjetas por cliente mediante tokenización de Redsys
   - Visualizar últimos 4 dígitos y marca de tarjeta
   - Marcar tarjeta por defecto
@@ -210,7 +210,7 @@ EmployeeServiceAssignment (clase; tabla SQL `EmployeeServices` — desajuste del
   - Promoción `new` → `regular` tras citas completadas: **RA-869f2g02q** (subtarea del bloque de Citas **RA-869d7edau**)
   - El bloqueo **no** es categoría: `IsBlocked` + `BlockedReason` (un VIP bloqueado conserva el segmento)
 - Control de acceso a reservas:
-  - Lista blanca: solo clientes aprobados pueden reservar
+  - Lista blanca (post-piloto, Fase 7): solo clientes aprobados pueden reservar
   - Restricción por categoría
   - Requerir aprobación manual para nuevos clientes
 - Historial completo:
@@ -218,7 +218,7 @@ EmployeeServiceAssignment (clase; tabla SQL `EmployeeServices` — desajuste del
   - Empleados que le atendieron
   - Pagos realizados
   - Cancelaciones y no-shows
-- Programa de fidelización:
+- Programa de fidelización (post-piloto, Fase 7):
   - Puntos por servicios
   - Descuentos personalizados
   - Cupones y promociones
@@ -299,7 +299,7 @@ CustomerPaymentMethod
   - Nombre y descripción
   - Duración estimada
   - Precio base
-  - Precio para empleados junior/senior/experto
+  - Tarifa por nivel de empleada (`ServicePricing`: junior/senior/experto): diseñada, **no se aplica** hasta que la empleada tenga nivel (ver §3.1.5)
   - Categoría del servicio
   - Imagen representativa
   - Productos utilizados
@@ -323,7 +323,7 @@ Service
 - OrganizationId (Guid)
 - Name (varchar 200), Description (varchar 1000)
 - DurationMinutes (int) — fuente de la hora de fin de la cita; CHECK > 0
-- BasePrice (numeric(10,2)) — fuente del importe; las tarifas por nivel lo sustituyen, las variaciones lo ajustan; CHECK ≥ 0
+- BasePrice (numeric(10,2)) — fuente del importe; las variaciones lo ajustan; las tarifas por nivel (`ServicePricing`) están diseñadas pero no se aplican hasta que la empleada tenga nivel; CHECK ≥ 0
 - CategoryId (int, nullable) → ServiceCategory
 - ImageUrl (varchar 500), IsActive (default true; baja lógica; sin DEFAULT en BD)
 - RequiresAllergyTest, AllergyTestHoursBefore (default 48; NOT NULL en tabla)
@@ -846,7 +846,7 @@ Las decisiones de arquitectura registradas viven en [`adr/`](adr/README.md). Un 
 - **Mapeo entidad → DTO:** Mapperly 4.3.1, generador en compilación. No hay AutoMapper ni MediatR. [ADR-010](adr/ADR-010-licencias-permisivas.md), [ADR-030](adr/ADR-030-mapeo-mapperly.md)
 - **Logging:** Serilog.AspNetCore 10.0.0
 - **OpenAPI:** Swashbuckle.AspNetCore 10.2.3
-- **Trabajos en segundo plano:** Hangfire 1.8.25 (Core y AspNetCore). El almacenamiento se decide en la Fase 5 ([ADR-033](adr/ADR-033-motor-base-de-datos-postgresql.md))
+- **Trabajos en segundo plano:** Hangfire 1.8.25 (Core y AspNetCore) con jobs en PostgreSQL (`Hangfire.PostgreSql` 1.21.1, esquema `hangfire`), fuera de las migraciones EF Core ([ADR-046](adr/ADR-046-cola-trabajos-hangfire.md))
 - **Tests:** xUnit, Moq y AwesomeAssertions 9.6.0. [ADR-029](adr/ADR-029-awesomeassertions.md). Integración: Testcontainers.PostgreSql **4.15.0** (MIT) y Microsoft.AspNetCore.Mvc.Testing **10.0.12** (MIT). La estrategia de testing §10 enlaza estas dos versiones; no las repite
 
 **Dónde vive cada cosa.** Los casos de uso están en `ReservArte-Infrastructure`. `ReservArte-Application` tiene contratos, DTOs, validadores y mappers. No es una Clean Architecture con los casos de uso en Application: es una decisión consciente ([ADR-015](adr/ADR-015-casos-de-uso-en-infrastructure.md)).
@@ -1505,7 +1505,7 @@ Las únicas respuestas **sin** envelope son los webhooks de Redsys, los health c
 
 #### 5.1.2 Catálogo de códigos de error de aplicación (`error.code`)
 
-Prefijo por dominio; códigos en **MAYÚSCULAS_SNAKE_CASE**. La lista es **extensible**: nuevos códigos se añaden aquí y en `ErrorStatusCodes` (`ReservArte-Shared/Api`) antes de usarlos. Esta tabla es la de ese mapa. Un test exige que cada código tenga status; un código fuera del catálogo sale como 500. La decisión es [ADR-013](adr/ADR-013-mapa-errores-http.md); el código no se copia aquí.
+Prefijo por dominio; códigos en **MAYÚSCULAS_SNAKE_CASE**. El formato lo vigila `ArchitectureTests` (volumen 2 §9.15): cada código lleva prefijo de dominio y formato `MAYUSCULAS_SNAKE_CASE`, y el nombre de la constante es el código en PascalCase. Prefijos admitidos: `GEN`, `AUTH`, `ORG`, `APT`, `CUST`, `EMP`, `SVC`, `PAY` y `REM`; un dominio nuevo se añade al test y a esta tabla. La lista es **extensible**: nuevos códigos se añaden aquí y en `ErrorStatusCodes` (`ReservArte-Shared/Api`) antes de usarlos. Esta tabla es la de ese mapa. Un test exige que cada código tenga status; un código fuera del catálogo sale como 500. La decisión es [ADR-013](adr/ADR-013-mapa-errores-http.md); el código no se copia aquí.
 
 | Código | HTTP típico | Uso |
 |--------|-------------|-----|
@@ -1566,6 +1566,10 @@ GET    /api/v1/legal/versions   # data: { termsVersion, privacyVersion }; públi
 GET    /api/v1/organizations/{id}
 PUT    /api/v1/organizations/{id}
 PATCH  /api/v1/organizations/{id}/settings
+
+# Configuración del centro — shipped (RA-869f74u7y + RA-869f6r71x)
+GET    /api/v1/organization/settings        # cualquier rol autenticado; 200 OrganizationSettingsDto { timeZone, cancellationHoursThreshold, maxNoShowsBeforeBlock, updatedAt }; sin fila → valores por defecto (Europe/Madrid, 24 h, 3) con updatedAt null
+PUT    /api/v1/organization/settings        # Admin|Manager; reemplaza la configuración entera; crea la fila si no existe; zona IANA que el servidor no resuelve → 400 field=timeZone code=UnknownTimeZone; umbral 0-720 h; no-shows 1-99
 
 # Empleados ([Authorize(Roles = Admin,Manager)]; 403 GEN_FORBIDDEN si Employee/Customer)
 GET    /api/v1/employees?search&rol&isActive&page&pageSize  # data.items + meta.pagination; sin isActive = solo activos; pageSize 1..100; page < 1 → 1
@@ -1655,7 +1659,7 @@ GET    /api/v1/appointments/availability/days?serviceId&from&to=  # días con hu
 # warnings (ficha, alta, edición y GET de una cita): lista de { code, message, serviceId }, vacía si no hay avisos. Códigos: AllergyTestMissing y AllergyTestTooLate. Informativos: nunca cambian el status HTTP. El historial de la clienta no los calcula.
 # OutsideBookingWindow no es un error.code del catálogo: es el code de un detalle de GEN_VALIDATION_FAILED.
 
-> **Contrato HTTP de la disponibilidad por empleado:** `AvailabilityController` propio. Lectura: cualquier autenticado, Customer incluido. Query: `employeeId` (int), `date` (`DateOnly`), `durationMinutes` (int). Falta alguno → **400 `GEN_VALIDATION_FAILED`** (`details[].field` = `employeeId` / `date` / `durationMinutes`). Duración fuera de `1..720` → 400, `field = durationMinutes`, `code = INVALID_DURATION`. Empleado inexistente **o de baja** → **404 `GEN_NOT_FOUND`** (se responden igual a propósito). Día sin horario, cubierto por ausencia, lleno o ya pasado → **200** con `slots: []` (no tener huecos no es error). `data`: `employeeId`, `date`, `durationMinutes`, `slotStepMinutes` (15), `slots` (`startTime` / `endTime` como `TimeOnly`; nombres del DTO `TimeSlotDto`, **no** `start`/`end`). Rejilla de 15 min anclada al tramo; hoy descarta pasados con zona fija `Europe/Madrid`. La comprobación de hueco al reservar (409 `APT_SLOT_UNAVAILABLE`) la hacen el alta y la edición, no esta ruta. Esta ruta no aplica la ventana de reserva.
+> **Contrato HTTP de la disponibilidad por empleado:** `AvailabilityController` propio. Lectura: cualquier autenticado, Customer incluido. Query: `employeeId` (int), `date` (`DateOnly`), `durationMinutes` (int). Falta alguno → **400 `GEN_VALIDATION_FAILED`** (`details[].field` = `employeeId` / `date` / `durationMinutes`). Duración fuera de `1..720` → 400, `field = durationMinutes`, `code = INVALID_DURATION`. Empleado inexistente **o de baja** → **404 `GEN_NOT_FOUND`** (se responden igual a propósito). Día sin horario, cubierto por ausencia, lleno o ya pasado → **200** con `slots: []` (no tener huecos no es error). `data`: `employeeId`, `date`, `durationMinutes`, `slotStepMinutes` (15), `slots` (`startTime` / `endTime` como `TimeOnly`; nombres del DTO `TimeSlotDto`, **no** `start`/`end`). Rejilla de 15 min anclada al tramo; los huecos ya pasados de hoy se descartan con la hora del centro (`IBusinessClock`, volumen 2 §9.12; [ADR-044](adr/ADR-044-zona-horaria-por-centro.md)). La comprobación de hueco al reservar (409 `APT_SLOT_UNAVAILABLE`) la hacen el alta y la edición, no esta ruta. Esta ruta no aplica la ventana de reserva.
 
 > **Contrato HTTP de la disponibilidad por servicio** (misma controladora; la usa la pantalla de reserva). Lectura: cualquier autenticado. Las dos respuestas incluyen la ventana de quien consulta (`bookableFrom`, `bookableUntil`: de hoy a hoy más las semanas de su rol, ambas incluidas). Fuera de esa ventana la lista va vacía y el status sigue siendo 200. Servicio inexistente o de baja → 404. Falta un query → 400 `GEN_VALIDATION_FAILED`, detalle `REQUIRED` en el campo.
 > - `by-service`: query `serviceId`, `date`. `data`: `serviceId`, `date`, `durationMinutes` (la del servicio), `slotStepMinutes` (15), `bookableFrom`, `bookableUntil`, `employees[]` de `EmployeeSlotsDto` (`employeeId`, `employeeName`, `slots`). Una empleada sin el servicio o sin huecos no sale. Nombres de hueco: `TimeSlotDto`.
@@ -1716,7 +1720,7 @@ La configuración del API ASP.NET Core sigue una **jerarquía fija**; los valore
 | **Cloudinary** | `CloudName`, `ApiKey`, `ApiSecret` | Dashboard Cloudinary. | `ApiSecret` secreto. |
 | **Aws:Ses** (o **Email:Ses**) | `Region`, `FromAddress`, `FromName`, `AccessKey`, `SecretKey` (si no se usa rol IAM) | AWS SES. En el piloto, rol de instancia de la EC2; en ECS, rol de tarea. Sin claves en fichero en ningún caso. | Claves IAM secretas si aplica. |
 | **Email** | `Provider` (`File` \| `Ses`), `DefaultFrom` | `Provider` elige el proveedor de correo. Sin `File` o `Ses`, la API no arranca. | No secreto. |
-| **Hangfire** | `DashboardPath`, `Storage:Provider`, `Storage:ConnectionString` (o usar `DefaultConnection`), `WorkerCount`, `Queues` | Sin almacenamiento decidido hasta la Fase 5 ([ADR-033](adr/ADR-033-motor-base-de-datos-postgresql.md)). | ConnectionString puede ser secreto, cuando exista. |
+| **Hangfire** | `Storage:Provider` (`PostgreSql` \| `None`), `Storage:ConnectionString` (vacía = `DefaultConnection`), `WorkerCount` | Los jobs viven en PostgreSQL, esquema `hangfire`, fuera de las migraciones EF; `None` solo en Development ([ADR-046](adr/ADR-046-cola-trabajos-hangfire.md)). | ConnectionString puede ser secreto, cuando exista. |
 | **Redsys** | `WebhookBaseUrl` (URL pública de la API para validaciones internas), `DefaultEnvironment` (`test`/`production`), `SecretsProvider` (`UserSecrets`/`SecretsManager`), prefijo o patrón para claves por organización | FUC/Terminal en BD por organización; **clave de firma** por org en Secrets Manager (coherente con código tipo `Redsys:{organizationId}:SecretKey`). | Claves de firma siempre secretas. |
 | **DataProtection** | `ApplicationName`, `KeyRing` (ruta o blob) | Claves de cifrado de cookies/DataProtection en farm. | Secreto / almacén seguro en prod. |
 | **Encryption** | `AppDataKey` (opcional, para campos cifrados en aplicación) | Generar y rotar según política. | Secreto. |
@@ -1895,6 +1899,26 @@ Los diagramas **§5.2.1** y **§5.2.2** describen el **diseño de producto** (cl
 
 > **DDL.** La fuente única del esquema físico es [`data/schema/create_ReservArteDB.sql`](../data/schema/create_ReservArteDB.sql) (PostgreSQL 18). Cubre solo lo que ya tiene migración. La tabla de equivalencias de esta sección sirve para leer notas antiguas.
 
+**Tablas reales de configuración del centro y de recordatorios.** Además de las tablas de negocio del ERD, el esquema vigente incluye la configuración del centro y el módulo de recordatorios ([ADR-044](adr/ADR-044-zona-horaria-por-centro.md), [ADR-045](adr/ADR-045-esquema-recordatorios.md)):
+
+- `OrganizationSettings` — una fila por organización (`OrganizationId` `uuid` con índice único, FK a `Organizations` en `Restrict`): `TimeZone` `varchar(64)` (por defecto `Europe/Madrid`), `CancellationHoursThreshold` `integer` (0-720, 24 por defecto), `MaxNoShowsBeforeBlock` `integer` (1-99, 3 por defecto), `CreatedAt`/`UpdatedAt` `timestamptz`. Contrato en §5.1. Sin fila, la API sirve los valores por defecto.
+- `MessageTemplates`, `ReminderConfigurations`, `ReminderLogs` y `ConfirmationTokens` — las cuatro tablas del módulo de recordatorios. Claves `int` en las tres primeras; la PK de `ConfirmationTokens` es el propio token (`varchar(64)`). `ReminderConfiguration.Channel` admite `both`, pero cada `ReminderLog` es un envío por un único canal: el índice único por organización, cita, configuración y canal hace el envío idempotente. `SentAt` queda nulo hasta el envío. Los envíos y los tokens caen en cascada con la cita; la plantilla y la configuración se protegen con `Restrict`. Reglas de programación: volumen 2 §9.14.
+
+El resto de campos previstos para `organization_settings` sigue siendo **diseño objetivo**, sin tabla ni DDL. Lista de campos recuperada del DDL anterior a la migración a PostgreSQL: `public_booking_enabled`, `booking_requires_approval`, `cancellation_penalty_percentage`, `currency`, `enable_saved_cards`, `enable_bizum`, `enable_cash`, `settings_json`.
+
+```mermaid
+erDiagram
+    Organizations ||--o| OrganizationSettings : "OrganizationId"
+    Organizations ||--o{ MessageTemplates : "OrganizationId"
+    MessageTemplates ||--o{ ReminderConfigurations : "MessageTemplateId"
+    Organizations ||--o{ ReminderConfigurations : "OrganizationId"
+    Appointments ||--o{ ReminderLogs : "AppointmentId"
+    ReminderConfigurations ||--o{ ReminderLogs : "ReminderConfigurationId"
+    Organizations ||--o{ ReminderLogs : "OrganizationId"
+    Appointments ||--o{ ConfirmationTokens : "AppointmentId"
+    Organizations ||--o{ ConfirmationTokens : "OrganizationId"
+```
+
 #### 5.2.1 Diagrama entidad-relación (ERD) — diseño de producto (no el `create` generado)
 
 *Vista 1 — núcleo de usuarios, citas, servicios y pagos.*
@@ -1953,6 +1977,8 @@ erDiagram
     ReminderConfigurations ||--o{ ReminderLogs : "ReminderConfigurationId"
     Appointments ||--o{ ConfirmationTokens : "AppointmentId"
 ```
+
+> `MessageTemplates`, `ReminderConfigurations`, `ReminderLogs` y `ConfirmationTokens` ya están migradas (bloque anterior); el resto de la vista sigue siendo diseño de producto.
 
 *Tablas sin FK en el script (configuración global):* `CancellationPolicies`, `Configuration`.
 

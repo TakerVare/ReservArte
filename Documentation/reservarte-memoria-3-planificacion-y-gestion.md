@@ -6,8 +6,8 @@
 
 ---
 
-**Versión:** 1.4  
-**Fecha:** 13 de diciembre de 2026  
+**Versión:** 1.5  
+**Fecha:** 14 de diciembre de 2026  
 **Cliente:** More Than Brows  
 **Ubicación:** España  
 **Desarrollo:** Guillermo Algárate del Arco
@@ -116,6 +116,8 @@ ClickUp distingue el tipo de ejecución con etiquetas:
 
 Guillermo sigue decidiendo el producto, atiende las tareas humanas y revisa los pull requests que no cumplan las condiciones de fusión automática. La automatización acotada solo afecta a `develop`; `main` sigue siendo manual.
 
+El harness del repositorio que hace ejecutables esas definiciones de hecho está en el propio repo: `scripts/verify.sh` ejecuta en local los mismos pasos que el CI (con `--offline` para un entorno sin red), `scripts/scope-check.sh` comprueba que el diff solo toca las rutas permitidas de la tarea, `scripts/repo-map.sh` genera el mapa del repositorio y `.claude/agente/AGENTE.md` recoge las instrucciones del modo agente. Varias invariantes del proyecto las vigila además una comprobación mecánica: theming por tokens, capas y envelope de la API, formato de `ErrorCodes`, esquema SQL al día y licencias de las dependencias (volumen 2 §9.15). La definición de hecho de una tarea atómica se verifica con `verify.sh` y `scope-check.sh`.
+
 ---
 
 
@@ -207,7 +209,7 @@ El vertical de gestión (lo que el plan de trabajo llama Fase 4) cubre empleados
   - Lista con búsqueda y paginación
   - Gestión de roles
   - **Entidades Domain (`Employee` + `EmployeeAvailability` + `EmployeeException`, RA-869d7ezrr, 2026-09-12)** — **shipped** (PR #34 `57a3077`; ajuste PR #35 `2126f75`). Completa y documenta entidades que ya existían desde `InitialCreate` (no las crea). Convención de semana `0 = lunes` + helper `WeekDay`. Detalle: vol. 1 **§3.1.2**, vol. 2 **§9.6**.
-  - **Repositorio + migración (`IEmployeeRepository` / `EmployeeRepository`, RA-869d7ezv0, 2026-09-13)** — **shipped** (PR #36 `26196e1`). Primer repositorio del proyecto (`AddRepositories()`). `PagedResult<T>`, `EmployeeFilter` (`IsActive` null = solo activos; página máx. 100). Migración `AddEmployeeAvailabilityAndExceptions` aplicada a la BD de desarrollo; esquema verificado en SQL Server (2 tablas, 3 CHECK, 6 índices).
+  - **Repositorio + migración (`IEmployeeRepository` / `EmployeeRepository`, RA-869d7ezv0, 2026-09-13)** — **shipped** (PR #36 `26196e1`). Primer repositorio del proyecto (`AddRepositories()`). `PagedResult<T>`, `EmployeeFilter` (`IsActive` null = solo activos; página máx. 100). Migración `AddEmployeeAvailabilityAndExceptions` aplicada a la BD de desarrollo; esquema verificado en la base de datos de entonces (SQL Server; hoy PostgreSQL, [ADR-033](adr/ADR-033-motor-base-de-datos-postgresql.md)).
   - **`OrganizationId` en disponibilidades y excepciones (RA-869f17myx, 2026-09-13)** — **shipped** en el **mismo** PR/migración que RA-869d7ezv0 (decisión de usuario): la columna **nace con las tablas** y **se evitó el backfill**. Query filter global; escritura impone tenant/empleado desde la petición. El hueco de aislamiento de estas dos tablas **queda cerrado**.
   - **Servicio + validadores + Mapperly (RA-869d7ezwy, 2026-09-13)** — **shipped** (PR #37 `cf64817`). `IEmployeeService` / `EmployeeService`, `Result<T>`, `EmployeeDto` (sin `organizationId`), alta sin contraseña, sincronización ficha↔Identity, baja lógica idempotente. Validadores Create/Update alineados (`profileImageUrl` máx. 500). Registro `AddApplicationServices()`. El mapeo entidad → DTO es Mapperly ([ADR-030](adr/ADR-030-mapeo-mapperly.md)).
   - **Tests del módulo (RA-869d7f043)** — **shipped** y **cuenta en el numerador** (RA-869f18nq5).
@@ -222,7 +224,7 @@ El vertical de gestión (lo que el plan de trabajo llama Fase 4) cubre empleados
 
 > **Módulo Empleados — RA-869d7ed2j (2026-09-14, PR #53):** **10/10, cerrado.** Tarea padre en **shipped**. Numerador: ezrr, ezv0, myx, ezwy, 180e5, f043, ezz4, f01b, y68, **1811u**. Colaterales (no cuentan): **RA-869f17y7n**, **RA-869f1anz3**, **RA-869f1m12x**.
 >
-> Evidencia (2026-09-14, PR #53): unit **182/182** (172 tras #51; +10: 5 `EmployeeServiceTests` con `FakeUnitOfWork` + 5 `EmployeeAtomicityTests` SQLite). E2E **51/51**. Runtime SQL Server: PUT email del admin → **409** y datos intactos; edición legítima en ficha y cuenta; alta 201 + invitación post-commit; baja `IsActive=0` + `LockoutEnd=9999-12-31`; reactivar `IsActive=1` + `LockoutEnd=NULL`; alta con email del admin → 409 sin crear cuenta.
+> Evidencia (2026-09-14, PR #53): unit **182/182** (172 tras #51; +10: 5 `EmployeeServiceTests` con `FakeUnitOfWork` + 5 `EmployeeAtomicityTests` SQLite). E2E **51/51**. Runtime en la base de entonces (SQL Server; hoy PostgreSQL): PUT email del admin → **409** y datos intactos; edición legítima en ficha y cuenta; alta 201 + invitación post-commit; baja `IsActive=0` + `LockoutEnd=9999-12-31`; reactivar `IsActive=1` + `LockoutEnd=NULL`; alta con email del admin → 409 sin crear cuenta.
 >
 > **Criterio de trabajo (2026-09-13, usuario):** todo cambio se contrasta con el código ya desarrollado y se verifica que no rompe lo existente. Aplicado: `LoginAsync` no exige consentimiento RGPD y ya admite cuentas sin contraseña local.
 >
