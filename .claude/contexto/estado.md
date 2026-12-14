@@ -152,7 +152,7 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
 - **Atomización del 14-dic** (37 subtareas nuevas; `agente-listo` en las 23 de fábrica con su OK del 14-dic): 5.7 (`1an3cktg5x4`-`5x6`),
   5.8 (`5x7`-`5xc`), `869fc1a48` (`5xd`, `5xe`), 5.9 (`5xf`-`5xu`), 5.10 y 5.11 (`5xv`-`5xz`); Fase 6: 6.7
   (`5y8`, `5y9`), `869en8a17` (`5ya`-`5yc`), `869f1mqah` (`5yd`, `5ye`), E2E en CI (`5yg`, `5yh`) y DP-04 (`5yj`).
-  Decisiones técnicas resueltas el 14-dic (A en las cinco: H-60 a H-64; H-64 resuelve DP-04, y 6.1-6.3 atomizadas el 14-dic: `1an3cktg5zd`-`5zm`, ocho subtareas sin `agente-listo` a la espera del OK); pendientes
+  Decisiones técnicas resueltas el 14-dic (A en las cinco: H-60 a H-64; H-64 resuelve DP-04, y 6.1-6.3 atomizadas el 14-dic: `1an3cktg5zd`-`5zm`, ocho subtareas con `agente-listo` desde el 14-dic); pendientes
   de producto `5x4` y `5xv`. Con paquete nuevo, en sesión: `5x6` (SES), `5xc` (dashboard), `5xg` (Data
   Protection), `5xu` (WAHA). `1an3cktfxwn` ahora usa `ReminderEmailLayout` (`5x5`) y espera a esa tarea.
   Sin atomizar: lo que depende de la infraestructura (CSP, IP tras proxy, 6.10).
@@ -222,6 +222,10 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
   `prompts/2026-12-14-fabrica-f2.md` (entregados, por aplicar en ese orden).
 - Para el prompt del bloque de la fábrica (al cerrar F4): resultado del piloto F3 y reparto H-59
   (vol. 3 §10.1.3, método, sin recuentos); la comprobación de GPU antes de la cola.
+- Decisiones H-60 a H-64 (14-dic) para sus ADR: API de configuración de recordatorios, dashboard de
+  Hangfire solo en desarrollo, WhatsApp por centro con Data Protection, E2E en CI en dos suites y
+  cookie de refresh con `SameSite=Strict` + cabecera (resuelve DP-04). Van con el bloque de la
+  Fase 5 o al implementarse; DP-04 sale de las pendientes del vol. 3.
 - `appsettings.Production.json` fija `Serilog:Region` en `eu-west-1`; con D-29 es `eu-south-2`. Se
   corrige al montar la infraestructura (Fase 6).
 - Vol. 3, meses 1-2 y checklist §12.2 con PRs y recuentos: se limpian al tocarlos (no reescribir
