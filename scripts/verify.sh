@@ -4,7 +4,8 @@
 # La usan la fábrica local (H-56), Claude y cualquiera antes de abrir un PR.
 #
 # Uso: scripts/verify.sh <backend|frontend|all|e2e> [--offline] [--all-browsers]
-#   backend    restore, build Release con avisos como errores, unitarios, integración, formato
+#   backend    restore, build Release con avisos como errores, unitarios, integración, formato y
+#              script del esquema al día con las migraciones (necesita dotnet-ef 10.0.x)
 #   frontend   npm ci, lint sin avisos, Vitest, build
 #   all        backend y frontend
 #   e2e        Playwright (Chromium; --all-browsers para los tres). La mayoría de los specs
@@ -94,6 +95,13 @@ backend() {
     fi
   fi
   step backend-format "$ROOT" dotnet format ReservArte.sln --verify-no-changes --no-restore
+  if [[ " ${failed[*]} " == *" backend-build "* ]]; then
+    skip backend-schema "sin ejecutar: la build falló"
+  elif dotnet ef --version >/dev/null 2>&1; then
+    step backend-schema "$ROOT" bash scripts/check-schema.sh Release
+  else
+    skip backend-schema "falta dotnet-ef (dotnet tool install -g dotnet-ef --version 10.0.12)"
+  fi
 }
 
 frontend() {

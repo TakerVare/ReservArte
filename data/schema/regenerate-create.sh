@@ -8,11 +8,15 @@
 # Motor: PostgreSQL (D-28). El script resultante se ejecuta con psql (ver su cabecera).
 # Uso (desde cualquier carpeta; en Windows, desde Git Bash):
 #   bash data/schema/regenerate-create.sh
+# Opcional: EF_CONFIGURATION=Release (la build que se usa; por defecto, Debug) y SCHEMA_OUT=<fichero>
+# (dónde escribir; lo usa scripts/check-schema.sh para comparar sin tocar el repo).
 # =============================================================================
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-OUT="$ROOT/data/schema/create_ReservArteDB.sql"
+OUT="${SCHEMA_OUT:-$ROOT/data/schema/create_ReservArteDB.sql}"
+EF_ARGS=(--no-build)
+[[ -n "${EF_CONFIGURATION:-}" ]] && EF_ARGS+=(--configuration "$EF_CONFIGURATION")
 # OJO con el nombre: en Windows, TMP y TEMP son variables de entorno YA
 # exportadas, así que asignarlas aquí se las pasa a `dotnet ef`, que resuelve
 # Path.GetTempFileName() contra un fichero en vez de un directorio y falla con
@@ -26,11 +30,11 @@ cd "$ROOT"
 # Script IDEMPOTENTE: cada migración va protegida por su fila en
 # __EFMigrationsHistory, así que se puede ejecutar varias veces y la API
 # reconoce después la base de datos como migrada (no reaplica nada).
-dotnet ef migrations script --idempotent --no-build \
+dotnet ef migrations script --idempotent "${EF_ARGS[@]}" \
   --project ReservArte-Infrastructure --startup-project ReservArte-API \
   -o "$SCRIPT_TMP" > /dev/null
 
-LAST_MIGRATION=$(dotnet ef migrations list --no-build \
+LAST_MIGRATION=$(dotnet ef migrations list "${EF_ARGS[@]}" \
   --project ReservArte-Infrastructure --startup-project ReservArte-API 2>/dev/null \
   | grep -E '^[0-9]{14}_' | tail -1 | sed 's/ (Pending)//')
 
@@ -69,4 +73,4 @@ EOF
   LC_ALL=C sed $'1s/^\xef\xbb\xbf//' "$SCRIPT_TMP"
 } > "$OUT"
 
-echo "Generado data/schema/create_ReservArteDB.sql (última migración: ${LAST_MIGRATION})"
+echo "Generado ${OUT#"$ROOT"/} (última migración: ${LAST_MIGRATION})"
