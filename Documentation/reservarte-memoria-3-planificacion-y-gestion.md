@@ -6,7 +6,7 @@
 
 ---
 
-**Versión:** 1.5  
+**Versión:** 1.6  
 **Fecha:** 14 de diciembre de 2026  
 **Cliente:** More Than Brows  
 **Ubicación:** España  
@@ -117,6 +117,17 @@ ClickUp distingue el tipo de ejecución con etiquetas:
 Guillermo sigue decidiendo el producto, atiende las tareas humanas y revisa los pull requests que no cumplan las condiciones de fusión automática. La automatización acotada solo afecta a `develop`; `main` sigue siendo manual.
 
 El harness del repositorio que hace ejecutables esas definiciones de hecho está en el propio repo: `scripts/verify.sh` ejecuta en local los mismos pasos que el CI (con `--offline` para un entorno sin red), `scripts/scope-check.sh` comprueba que el diff solo toca las rutas permitidas de la tarea, `scripts/repo-map.sh` genera el mapa del repositorio y `.claude/agente/AGENTE.md` recoge las instrucciones del modo agente. Varias invariantes del proyecto las vigila además una comprobación mecánica: theming por tokens, capas y envelope de la API, formato de `ErrorCodes`, esquema SQL al día y licencias de las dependencias (volumen 2 §9.15). La definición de hecho de una tarea atómica se verifica con `verify.sh` y `scope-check.sh`.
+
+El orquestador de la fábrica vive en un repo privado aparte, `TakerVare/ia-local`, fuera de ReservArte; los secretos, fuera del repo. El ciclo de una tarea es:
+
+1. **Implementación:** el agente trabaja en un contenedor dentro de una red Docker interna, sin internet ni secretos, con un PostgreSQL desechable por tarea y las dependencias restauradas por el host.
+2. **Verificación y entrega:** el host verifica en limpio, comprueba que el diff solo toca las rutas permitidas, hace el commit y el push y abre el PR. Claude revisa en solo lectura.
+3. **Fusión:** automática solo a `develop` y solo cuando se cumplen las condiciones de `.claude/rules/fabrica.md`; el resto espera a Guillermo. `main` sigue siendo manual.
+4. **Salida a internet:** el contenedor solo alcanza un proxy con lista blanca, que únicamente permite el API de Anthropic.
+
+La cola procesa las tareas listas en serie: topes por ejecución y de tareas con Claude, escalado del modelo local a Claude, parada del bloque tras un fallo y una sola cola a la vez (cerrojo). Cada tarea deja una fila de métricas (ejecutor, intentos, minutos y resultado) que servirá para medir el piloto de la fase siguiente, y el índice semántico se reindexa de forma incremental antes de cada tarea; el agente lo consulta como herramienta.
+
+La fase siguiente es **F3, el piloto medido**.
 
 ---
 
@@ -1524,7 +1535,7 @@ Detalle de herramientas, umbrales de cobertura y jobs de CI: `[reservarte-testin
 
 #### Backend (.NET 10)
 
-SDK 10.0.x (`global.json`), `dotnet-ef` 10.0.12 y Docker en marcha. Versiones de paquetes: vol. 1 §4.1. [ADR-009](adr/ADR-009-migracion-dotnet-10.md).
+SDK 10.0.x (`global.json`), `dotnet-ef` 10.0.16 y Docker en marcha. Versiones de paquetes: vol. 1 §4.1. [ADR-009](adr/ADR-009-migracion-dotnet-10.md).
 
 - [x] Crear solución (casos de uso en Infrastructure; contratos, DTOs, validadores y mappers en Application — [ADR-015](adr/ADR-015-casos-de-uso-en-infrastructure.md))
 - [x] Instalar paquetes NuGet necesarios

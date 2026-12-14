@@ -1,7 +1,7 @@
 # Scripts de instalación — ReservArte
 
-**Versión:** 1.1  
-**Fecha:** Octubre 2026
+**Versión:** 1.2  
+**Fecha:** Diciembre 2026
 
 Guía para generar el frontend **Vue 3 + Vite**. Node **24** (el del CI). Los comandos **`npm`**, **`npx`** y **`docker`** funcionan igual en PowerShell y en Bash. Lo que **no** es intercambiable son los bloques que crean carpetas y escriben ficheros: en Windows se usa **PowerShell** (`Out-File`, here-strings `@"..."@`); en **macOS / Linux / Git Bash** usa los bloques **Bash** de cada paso.
 
@@ -43,7 +43,7 @@ Quedará creada la base **Vue 3 + TypeScript + Vite** en la carpeta `reservarte-
 
 ## 🐳 Paso 1b — PostgreSQL en Docker (desarrollo)
 
-Requisitos: SDK de .NET 10 (banda de `global.json`), `dotnet-ef` 10.0.12 y Docker Desktop. Versiones de paquetes: vol. 1 §4.1.
+Requisitos: SDK de .NET 10 (banda de `global.json`), `dotnet-ef` 10.0.16 y Docker Desktop. Versiones de paquetes: vol. 1 §4.1.
 
 Contenedor `reservarte-pg`, imagen `postgres:18`, publicado solo en `127.0.0.1:5432`, volumen `reservarte_pgdata`, base `reservarte`. `<pwd>` es un marcador: no es una contraseña del proyecto.
 

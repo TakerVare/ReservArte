@@ -1,7 +1,7 @@
 # RESERVARTE — Estrategia de testing
 
 **Documento:** Estrategia de pruebas automatizadas (backend, frontend y E2E)  
-**Versión:** 1.3  
+**Versión:** 1.4  
 **Fecha:** 14 de diciembre de 2026  
 **Proyecto:** ReservArte — Sistema multi-tenant de gestión para centros de diseño de cejas  
 **Ubicación:** España  
@@ -333,6 +333,8 @@ Hay dos workflows. Los dos se disparan en cada pull request hacia `develop` o `m
 | Frontend CI | `lint-build` | En `reservarte-web`: Node 24, `npm ci`, `npm run lint -- --max-warnings 0`, `npm run test:unit` (Vitest), `npm run build` (`vue-tsc` + Vite) y `scripts/check-licenses.mjs npm` |
 
 **Mismo paso en local:** `scripts/verify.sh` ejecuta los mismos pasos que estos workflows con una línea por paso y un código de salida fiable; sus objetivos son `backend`, `frontend`, `all` y `e2e` (Chromium; `--all-browsers` para los tres), y `--offline` evita `dotnet restore` y `npm ci`. Los logs quedan en `.verify-logs/`. Detalle en la cabecera del propio script.
+
+**Dependencias vulnerables:** `dotnet list package --vulnerable --include-transitive` debe salir limpio; se ejecuta al revisar actualizaciones de paquetes, no es un paso de CI.
 
 Los E2E de Playwright en CI están pendientes. El humo de Redsys contra el entorno de pruebas del banco no forma parte de estos workflows.
 
