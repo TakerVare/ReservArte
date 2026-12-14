@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { useField, useForm } from 'vee-validate';
+import { toTypedSchema } from '@vee-validate/zod';
+import { loginSchema } from '@features/auth/validation/login.schema';
 import { RouterLink, type RouteLocationRaw } from 'vue-router';
 import { Button } from '@components/ui/button';
 import { Text } from '@components/ui/text';
@@ -29,26 +31,40 @@ const emit = defineEmits<{
   captchaVerified: [token: string];
 }>();
 
-const email = ref('');
-const password = ref('');
+const { handleSubmit } = useForm({
+  validationSchema: toTypedSchema(loginSchema),
+  initialValues: { email: '', password: '' },
+});
+const { value: email, errorMessage: emailError } = useField<string>('email');
+const { value: password, errorMessage: passwordError } = useField<string>('password');
 
 const inputClasses =
   'w-full border border-input bg-background px-4 py-3 font-sans text-foreground outline-none focus:border-primary focus:shadow-[0_0_0_3px_hsl(var(--primary)/20%)]';
 
-function handleSubmit() {
+const onSubmit = handleSubmit((values) => {
   if (props.loading) return;
-  emit('submit', { email: email.value, password: password.value });
-}
+  emit('submit', { email: values.email, password: values.password });
+});
 </script>
 
 <template>
   <form
     class="mx-auto flex w-full max-w-[600px] flex-col gap-4 md:gap-6"
-    @submit.prevent="handleSubmit"
+    novalidate
+    @submit.prevent="onSubmit"
   >
     <div class="flex flex-col gap-2">
       <label for="login-email" class="font-sans text-foreground">Usuario</label>
-      <input id="login-email" v-model="email" type="email" required :class="inputClasses" />
+      <input
+        id="login-email"
+        v-model="email"
+        type="email"
+        :aria-invalid="emailError ? 'true' : undefined"
+        :class="inputClasses"
+      />
+      <Text v-if="emailError" size="notes" role="alert" class="text-destructive">{{
+        emailError
+      }}</Text>
     </div>
 
     <div class="flex flex-col gap-2">
@@ -57,9 +73,12 @@ function handleSubmit() {
         id="login-password"
         v-model="password"
         type="password"
-        required
+        :aria-invalid="passwordError ? 'true' : undefined"
         :class="inputClasses"
       />
+      <Text v-if="passwordError" size="notes" role="alert" class="text-destructive">{{
+        passwordError
+      }}</Text>
       <RouterLink
         :to="forgotPasswordTo"
         class="self-end font-sans text-sm text-muted-foreground underline-offset-2 hover:text-primary hover:underline"
