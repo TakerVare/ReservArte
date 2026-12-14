@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-14 · Ubuntu (cierra `1an3cktg06v` F2b; empieza `1an3cktg06w` F2c).
+**Última actualización:** 2026-12-14 · Ubuntu (`1an3cktg06w` F2c: PR ia-local#3 abierto, espera revisión).
 
 ## Dónde estamos
 
@@ -36,7 +36,9 @@
 
 **`1an3cktg06w` Fábrica local F2c: `agente-cola`, métricas y hook de progreso** (≈ 3 h), en el repo
 privado `TakerVare/ia-local`; empezada el 14-dic en Ubuntu (OK de F2 entera). Cierra F2; después,
-F3 (piloto medido). Prompt `prompts/2026-12-14-fabrica-f1.md` **pendiente de aplicar** (16:30).
+F3 (piloto medido). Prompt `prompts/2026-12-14-fabrica-f1.md` **pendiente de aplicar** (16:30). **PR `TakerVare/ia-local#3`
+abierto** el 14-dic (cola con tope, escalado, parada por bloque y cerrojo; métricas; reindexado;
+hook solo en ReservArte), probado con tareas de prueba ya canceladas; espera el merge de Guillermo.
 
 Último cierre: `1an3cktg06v` **F2b** (ia-local#2, 14-dic): `agente-tarea`, de ClickUp a PR sin
 secretos ni internet; primer PR de la fábrica, **#137** (tests de `uiStore`, modelo local, 1
