@@ -225,7 +225,14 @@ de 1-2 h. Por debajo, el modelo local se queda en tareas de 30-60 min y el resto
   login: instancia propia con `WithWebHostBuilder`); el patrón a copiar, con ruta y nombre de test.
 - **Reparto propuesto para F4:** `ejecutor-local` para tests y cambios mecánicos de 30-60 min con
   patrón existente; `ejecutor-claude` para componentes Vue con formulario, varias capas y todo lo
-  de 1-2 h. Escalado a Claude activo en la cola. `devstral:24b` no se probó (sin descargar).
+  de 1-2 h. Escalado a Claude activo en la cola (H-59).
+- **`devstral:24b`** (opción B, 1hk, `--modelo`, ia-local#5): **no sirve con este harness.** En
+  los tres intentos escribe el plan en texto y termina en 1-4 turnos sin editar ningún fichero
+  (consulta `buscador` y poco más). 1hk pasa a `ejecutor-claude`.
+- **Incidente:** el contenedor `ollama` perdió las GPU a media tarde («Failed to initialize NVML»,
+  fallo conocido de Docker tras recargar systemd); el modelo cargó en RAM y el kernel lo mató por
+  memoria. Se arregla con `docker restart ollama`. **Para F4:** la cola comprueba antes de la
+  primera tarea que Ollama ve las GPU y, si no, se para y avisa.
 
 ### Fase F4 — Operación
 
