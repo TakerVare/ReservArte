@@ -41,7 +41,7 @@ el 14-dic con el OK de Guillermo:** cada día a la 01:00, `agente-cola --perfil-
 (quitarlo: `crontab -l | grep -v '# AgenteCola$' | crontab -`). Falta revisar la primera noche
 (`agente/logs/cola-ultima.md` y `cola-cron.log`) para cerrar F4a. Después, F4b: `/revisar-agente`.
 
-Prompts de documentación F1 y F2 **aplicados** (PR #148 fusionado; PR #149 por fusionar): `prompts/2026-12-14-fabrica-f1.md`
+Prompts de documentación F1 y F2 **aplicados** (PR #148 y PR #149, fusionados): `prompts/2026-12-14-fabrica-f1.md`
 y `prompts/2026-12-14-fabrica-f2.md` (incluye el parche 10.0.16 y H-58). Al aplicarlos, revisar con
 Guillermo las advertencias de la IA contra el código.
 
@@ -219,8 +219,7 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
 ## Documentación acumulada para el próximo prompt
 
 - `prompts/2026-12-14-fabrica-f1.md` **aplicado** (PR #148, fusionado: ADR-043 a ADR-046) y
-  `prompts/2026-12-14-fabrica-f2.md` **aplicado** en el PR #149 (ADR-047, pins 10.0.16), pendiente
-  de que Guillermo lo fusione. Advertencias de los dos revisadas contra el código el 14-dic.
+  `prompts/2026-12-14-fabrica-f2.md` **aplicado** (PR #149, fusionado: ADR-047, pins 10.0.16). Advertencias de los dos revisadas contra el código el 14-dic.
 - Para el prompt del bloque de la fábrica (al cerrar F4): resultado del piloto F3 y reparto H-59
   (vol. 3 §10.1.3, método, sin recuentos); la comprobación de GPU antes de la cola.
 - Decisiones H-60 a H-64 (14-dic) para sus ADR: API de configuración de recordatorios, dashboard de
