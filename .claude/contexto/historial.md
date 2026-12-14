@@ -7,6 +7,23 @@
 
 ## Entradas
 
+### 2026-12-14 — `1an3cktg06v` Fábrica local F2b: `agente-tarea` (ia-local#2) y primer PR de la fábrica (#137)
+
+- `agente-tarea <id>` (repo privado `ia-local`): tarea de ClickUp → clon y dependencias en el host →
+  PostgreSQL desechable → implementación en `agente-reservarte` en la red `agente-interna`
+  (`--internal`: sin internet ni tokens) → verificación en limpio y `scope-check` en el host →
+  revisión de Claude en solo lectura → commit, push y PR con la plantilla → fusión a `develop` solo
+  si se cumple `.claude/rules/fabrica.md` (`fusion.sh`, 20 tests). Única salida: `agente-proxy`
+  (tinyproxy), solo `api.anthropic.com`. Fallo o interrupción: `agente-fallido` y comentario.
+- Lecciones del modelo local (`qwen3-coder:30b`, 64k): Claude Code reserva 32k para la respuesta y
+  compactaba cada pocos turnos hasta olvidar que había terminado → `CLAUDE_CODE_MAX_OUTPUT_TOKENS=8192`;
+  `CLAUDE.md` + `estado.md` (≈ 10k tokens) se tapan en el contenedor (manda `AGENTE.md`).
+- Prueba real: tarea `1an3cktg0e2` (tests de `uiStore`) → **PR #137, el primero de la fábrica**: 1
+  intento, 3 min, revisión aprobada, CI verde; fusionado por Guillermo (`--sin-fusion` a propósito).
+  Prueba negativa `1an3cktg0e4`: `scope-check` lo cazó; el modelo intentó esquivarlo escribiendo en
+  la ruta permitida y rompió `node_modules` del clon; `agente-fallido` sin PR; cancelada.
+- Batería: Vitest 258 (254 + 4 de `uiStore`); backend sin cambios.
+
 ### 2026-12-14 — `1an3cktg06u` Fábrica local F2a: repo privado e imagen `agente-reservarte` (ia-local#1)
 
 - `~/ia-local` versionado en el repo **privado** `TakerVare/ia-local` (decisión de Guillermo del

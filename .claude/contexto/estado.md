@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-14 · Ubuntu (`1an3cktg06v` F2b: PR ia-local#2 y PR #137 de la fábrica, esperan revisión).
+**Última actualización:** 2026-12-14 · Ubuntu (cierra `1an3cktg06v` F2b; empieza `1an3cktg06w` F2c).
 
 ## Dónde estamos
 
@@ -15,7 +15,7 @@
   desde el PR #97; manejador global de excepciones desde el PR #96, mapa único de errores desde el PR #95; contratos HTTP desde el PR #94. Tests de integración
   con PostgreSQL real desde el PR #93; base de datos en PostgreSQL 18 desde el PR #92. Sin ramas de
   trabajo abiertas.
-- Batería: unit backend **669/669**; unit frontend **254/254** (Vitest, en el CI); integración **202/202** (Testcontainers, en el CI desde el PR #93; necesitan
+- Batería: unit backend **669/669**; unit frontend **258/258** (Vitest, en el CI); integración **202/202** (Testcontainers, en el CI desde el PR #93; necesitan
   Docker en marcha); E2E **270/270** (5-oct, PR #126). Reejecutada íntegra en **los dos equipos** contra PostgreSQL el
   2026-09-29; unit e integración, de nuevo en el Mac el 30-sep y en Ubuntu el 13-dic (E2E sin reejecutar: la SPA no ha
   cambiado).
@@ -34,19 +34,15 @@
 
 ## Tarea en curso
 
-**`1an3cktg06v` Fábrica local F2b: `agente-tarea`** (≈ 6 h), en el repo privado
-`TakerVare/ia-local`; empezada el 14-dic en Ubuntu (OK de F2 entera, «opción C»). Después, F2c
-`1an3cktg06w`. Ese repo no tiene `estado.md`: el estado de F2 se lleva aquí. **PR `TakerVare/ia-local#2` abierto** el 14-dic
-(`agente-tarea`, red interna sin internet, proxy solo a `api.anthropic.com`, reglas de fusión con 20
-tests). Su prueba real es el **PR #137** de ReservArte, el primero de la fábrica (tests de `uiStore`,
-tarea `1an3cktg0e2`, `qwen3-coder:30b`, 1 intento, CI verde), abierto con `--sin-fusion` para que lo
-revise Guillermo. Prueba negativa `1an3cktg0e4`: `agente-fallido` sin PR, cancelada. Esperan los dos
-la revisión y el merge de Guillermo. Prompt
-`prompts/2026-12-14-fabrica-f1.md` entregado y **pendiente de aplicar** por Guillermo (16:30).
+**`1an3cktg06w` Fábrica local F2c: `agente-cola`, métricas y hook de progreso** (≈ 3 h), en el repo
+privado `TakerVare/ia-local`; empezada el 14-dic en Ubuntu (OK de F2 entera). Cierra F2; después,
+F3 (piloto medido). Prompt `prompts/2026-12-14-fabrica-f1.md` **pendiente de aplicar** (16:30).
 
-Último cierre: `1an3cktg06u` **F2a** (ia-local#1, 14-dic, Ubuntu): repo privado `TakerVare/ia-local`
-e imagen `agente-reservarte` (Node 24, runtime 10.0.16, `dotnet-ef` 10.0.16, Chromium), probada sin
-red. A documentar: el repo privado de la fábrica y la imagen (vol. 3 §10.1.3).
+Último cierre: `1an3cktg06v` **F2b** (ia-local#2, 14-dic): `agente-tarea`, de ClickUp a PR sin
+secretos ni internet; primer PR de la fábrica, **#137** (tests de `uiStore`, modelo local, 1
+intento). A documentar con F2: la fábrica operativa (vol. 3 §10.1.3).
+
+Anterior: `1an3cktg06u` **F2a** (ia-local#1): repo privado e imagen `agente-reservarte`.
 
 Anterior: `1an3cktfzr7` **ASP.NET Core y EF Core 10.0.16** (PR #136, 14-dic, Ubuntu): quita
 las vulnerabilidades de Identity 10.0.12 y fija `Microsoft.Bcl.Cryptography` 10.0.16 (CVE-2026-128145);
