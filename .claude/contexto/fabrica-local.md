@@ -184,7 +184,7 @@ cuando apruebes el plan.
 
 ### Fase F2 — Orquestador (≈ 12 h, en `~/ia-local`, Claude)
 
-1. Imagen `agente-reservarte` (Node 24, .NET 10.0.x, `dotnet-ef` 10.0.12, Chromium).
+1. Imagen `agente-reservarte` (Node 24, .NET 10.0.x ≥ 10.0.16, `dotnet-ef` 10.0.16, Chromium).
 2. `agente-tarea <id-clickup>`: el flujo de la sección 4, con red interna y sin secretos en el
    contenedor de implementación; push y PR desde el host.
 3. `agente-cola`: siguiente tarea desbloqueada; tope por noche; parada al primer fallo de un bloque.

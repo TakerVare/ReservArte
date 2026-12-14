@@ -7,6 +7,24 @@
 
 ## Entradas
 
+### 2026-12-14 — `1an3cktfzr7` ASP.NET Core y EF Core 10.0.16 (PR #136, parche de seguridad)
+
+- Toda la familia de ASP.NET Core, EF Core e Identity, de 10.0.12 a **10.0.16**: quita
+  GHSA-fq9x-gv3c-8fxr (alta) y GHSA-47j5-f64q-w7xc (moderada) de Identity.
+- Por el camino apareció CVE-2026-128145 (GHSA-jhxf-6qff-p2jg, DoS, alta) en
+  `Microsoft.Bcl.Cryptography` 10.0.2, que trae `Microsoft.IdentityModel.Tokens` 8.19.2 (ni la 8.25.0
+  la sube): fijado a 10.0.16 en Infrastructure con comentario. IdentityModel sigue en 8.19.2.
+- `dotnet-ef` 10.0.16 en el CI, en `verify.sh` y en Ubuntu; `CLAUDE.md` con los pins nuevos y la
+  comprobación `--vulnerable --include-transitive`.
+- `check-schema` cazó su primer caso real: EF 10.0.16 escribe otro `ProductVersion` en
+  `__EFMigrationsHistory`; `create_ReservArteDB.sql` regenerado (solo esas 6 líneas). Ojo:
+  `regenerate-create.sh` usa la build Debug; hay que compilar antes.
+- Evidencia: `--vulnerable` limpio en los 7 proyectos; 0 avisos NU190x (antes 6); `verify.sh all` 12
+  pasos OK; login real en Development 200 con JWT, llamada autenticada 200, contraseña mala 401;
+  esquema en base desechable (29 tablas, 6 migraciones) y borrada; CI verde.
+- Pendiente en Mac y Windows: runtime ≥ 10.0.16 y `dotnet tool update -g dotnet-ef --version 10.0.16`.
+- Batería: unit backend 669/669, integración 202/202, Vitest 254/254.
+
 ### 2026-12-14 — Bloque F1 de la fábrica local cerrado (harness en el repo)
 
 - Entregado: `scripts/verify.sh` (12 pasos, lo mismo que el CI), `RESERVARTE_TEST_PG`,
