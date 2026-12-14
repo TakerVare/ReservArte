@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-14 · Ubuntu (cierra `1an3cktfzr7`, PR #136; siguiente: F2 de la fábrica).
+**Última actualización:** 2026-12-14 · Ubuntu (empieza `1an3cktg06u`, F2a de la fábrica).
 
 ## Dónde estamos
 
@@ -34,8 +34,12 @@
 
 ## Tarea en curso
 
-Ninguna. Siguiente acordado: **F2 de la fábrica** (orquestador en `~/ia-local`, ≈ 12 h,
-`fabrica-local.md` §6), pendiente de crear su tarea en ClickUp y del OK final. Prompt
+**`1an3cktg06u` Fábrica local F2a: repo privado de `ia-local` e imagen `agente-reservarte`**
+(≈ 3 h), empezada el 14-dic en Ubuntu con el OK de Guillermo («opción C», 14-dic). F2 partida en tres tareas de Infra:
+F2a `1an3cktg06u` → F2b `1an3cktg06v` (`agente-tarea`, ≈ 6 h) → F2c `1an3cktg06w` (`agente-cola`,
+métricas y hook, ≈ 3 h), encadenadas. **Decisión de Guillermo (14-dic):** el código de la fábrica
+va en el repo **privado** `TakerVare/ia-local` (no en ReservArte, que es público), con ramas y PR
+que fusiona él; ese repo no tiene `estado.md`: el estado de F2 se lleva aquí. Prompt
 `prompts/2026-12-14-fabrica-f1.md` entregado y **pendiente de aplicar** por Guillermo (16:30).
 
 Último cierre: `1an3cktfzr7` **ASP.NET Core y EF Core 10.0.16** (PR #136, 14-dic, Ubuntu): quita
