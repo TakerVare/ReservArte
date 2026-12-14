@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-14 · Ubuntu (empieza `1an3cktg06u`, F2a de la fábrica).
+**Última actualización:** 2026-12-14 · Ubuntu (`1an3cktg06u`: PR ia-local#1 abierto, espera revisión).
 
 ## Dónde estamos
 
@@ -39,7 +39,9 @@
 F2a `1an3cktg06u` → F2b `1an3cktg06v` (`agente-tarea`, ≈ 6 h) → F2c `1an3cktg06w` (`agente-cola`,
 métricas y hook, ≈ 3 h), encadenadas. **Decisión de Guillermo (14-dic):** el código de la fábrica
 va en el repo **privado** `TakerVare/ia-local` (no en ReservArte, que es público), con ramas y PR
-que fusiona él; ese repo no tiene `estado.md`: el estado de F2 se lleva aquí. Prompt
+que fusiona él; ese repo no tiene `estado.md`: el estado de F2 se lleva aquí. **PR `TakerVare/ia-local#1` abierto** el
+14-dic (imagen `agente-reservarte` probada sin red: frontend, build, 669 unit, esquema y formato);
+espera la revisión y el merge de Guillermo. Prompt
 `prompts/2026-12-14-fabrica-f1.md` entregado y **pendiente de aplicar** por Guillermo (16:30).
 
 Último cierre: `1an3cktfzr7` **ASP.NET Core y EF Core 10.0.16** (PR #136, 14-dic, Ubuntu): quita
