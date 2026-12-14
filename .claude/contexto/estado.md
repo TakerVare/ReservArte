@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-14 · Ubuntu (cierra `1an3cktg1cu`, F3 de la fábrica).
+**Última actualización:** 2026-12-14 · Ubuntu (empieza `1an3cktg5qe`, F4a de la fábrica).
 
 ## Dónde estamos
 
@@ -34,11 +34,10 @@
 
 ## Tarea en curso
 
-Ninguna. **F3 de la fábrica cerrada** el 14-dic (`1an3cktg1cu`): 9/10 PR fusionables sin retoques
-con `qwen3-coder:30b` (criterio ≥ 70 % cumplido); reparto local / Claude en **H-59**; informe en
-`fabrica-local.md` §6. Siguiente según el plan: **F4, operación** (cola nocturna en cron, que
-necesita el OK de Guillermo, y la skill `/revisar-agente`), con la comprobación previa de que Ollama
-ve las GPU. Pendiente del OK de Guillermo.
+**`1an3cktg5qe` Fábrica local F4a: cola nocturna** (Infra, `in progress`, 14-dic, Ubuntu; rama
+`feat/cola-nocturna` en `ia-local`). Comprobación de GPU antes de la cola, `--salud` sobre `develop`,
+resumen en `agente/logs/cola-ultima.md` y `agente-programar`. **El cron se instala solo con el OK
+de Guillermo.** Después, F4b: la skill `/revisar-agente`.
 
 Prompts de documentación **pendientes de aplicar, en este orden**: `prompts/2026-12-14-fabrica-f1.md`
 y `prompts/2026-12-14-fabrica-f2.md` (incluye el parche 10.0.16 y H-58). Al aplicarlos, revisar con
