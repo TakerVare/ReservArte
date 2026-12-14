@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-14 · Ubuntu (empieza F1c de la fábrica local, `1an3cktfy37`).
+**Última actualización:** 2026-12-14 · Ubuntu (F1c `1an3cktfy37`: PR #135 abierto, espera revisión).
 
 ## Dónde estamos
 
@@ -36,7 +36,10 @@
 empezada el 14-dic en Ubuntu (opción C, OK de Guillermo; `1an3cktfy42` cerrada antes). Licencias por
 **script propio**, sin `license-checker` (decidido por Guillermo el 14-dic). Alcance: regla ESLint de
 theming, comprobación de `create_ReservArteDB.sql` en el CI, tests de arquitectura y licencias.
-Con ella se cierra F1.
+Con ella se cierra F1. **PR #135 abierto** el 14-dic; espera la revisión y el merge de Guillermo (toca
+`.github/`: fusión manual). Batería: unit backend 669/669, integración 202/202, Vitest 254/254.
+A plantear al cerrar: vulnerabilidades nuevas en `Microsoft.AspNetCore.Identity.EntityFrameworkCore`
+y `Microsoft.Extensions.Identity.Core` 10.0.12 (GHSA-47j5-f64q-w7xc moderada, GHSA-fq9x-gv3c-8fxr alta).
 
 Último cierre: `1an3cktfy36` **Fábrica local F1b** (PR #134, 14-dic, Ubuntu): `scripts/scope-check.sh`
 (lee las rutas permitidas de la descripción de ClickUp), `scripts/repo-map.sh` (674 líneas, 2,5 s) y
