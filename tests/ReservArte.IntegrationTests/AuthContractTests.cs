@@ -85,6 +85,35 @@ public class AuthContractTests(ApiFactory factory)
         result.ErrorCode.Should().Be(ErrorCodes.AuthRefreshInvalid);
     }
 
+    [Fact]
+    public async Task Un_login_con_espacios_y_mayusculas_en_el_email_da_200()
+    {
+        // Usar una instancia de API diferente para no afectar al rate limiter compartido
+        await using var api = factory.WithWebHostBuilder(_ => { });
+
+        var email = TestData.UniqueEmail("login");
+        var registered = await api.SendAsync(HttpMethod.Post, $"{Auth}/register", TestData.OrgA, token: null, new
+        {
+            email,
+            password = "Registro123!",
+            firstName = "Nueva",
+            lastName = "Registrada",
+            acceptedTerms = true,
+            acceptedPrivacy = true,
+            acceptedTermsVersion = "1.0",
+            acceptedPrivacyVersion = "1.0",
+            acceptedDataProcessing = true,
+        });
+        registered.Status.Should().Be(HttpStatusCode.OK);
+
+        // El login con el mismo email pero en mayúsculas y con espacios alrededor debe funcionar
+        var result = await api.SendAsync(HttpMethod.Post, $"{Auth}/login", TestData.OrgA, token: null,
+            new { email = $"  {email.ToUpperInvariant()}  ", password = "Registro123!" });
+
+        result.Status.Should().Be(HttpStatusCode.OK);
+        result.ShouldBeEnvelope(success: true);
+    }
+
     private Task<ApiResult> Register(string email) =>
         factory.SendAsync(HttpMethod.Post, $"{Auth}/register", TestData.OrgA, token: null, new
         {

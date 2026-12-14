@@ -64,7 +64,7 @@ public class AuthService : IAuthService
                 "La verificación de seguridad (CAPTCHA) no es válida.");
         }
 
-        var user = await _userManager.FindByEmailAsync(request.Email);
+        var user = await _userManager.FindByEmailAsync(EmailNormalizer.Normalize(request.Email));
 
         // Respuesta opaca idéntica para: usuario inexistente, usuario de
         // otra organización, cuenta solo social (sin contraseña local) o
@@ -455,7 +455,7 @@ public class AuthService : IAuthService
 
     public async Task ForgotPasswordAsync(string email, Guid organizationId)
     {
-        var user = await _userManager.FindByEmailAsync(email);
+        var user = await _userManager.FindByEmailAsync(EmailNormalizer.Normalize(email));
 
         if (user is null || user.OrganizationId != organizationId)
         {
@@ -492,7 +492,7 @@ public class AuthService : IAuthService
     public async Task<Result<object>> ResetPasswordAsync(
         ResetPasswordRequest request, Guid organizationId)
     {
-        var user = await _userManager.FindByEmailAsync(request.Email);
+        var user = await _userManager.FindByEmailAsync(EmailNormalizer.Normalize(request.Email));
         // Anti-enumeración coherente con forgot: no revelar si el email existe
         // ni si pertenece a otra organización. Token inválido => mismo error.
         if (user is null || user.OrganizationId != organizationId)
@@ -543,7 +543,7 @@ public class AuthService : IAuthService
     public async Task<Result<object>> SetPasswordAsync(
         SetPasswordRequest request, Guid organizationId)
     {
-        var user = await _userManager.FindByEmailAsync(request.Email);
+        var user = await _userManager.FindByEmailAsync(EmailNormalizer.Normalize(request.Email));
 
         // Respuesta opaca, mismo criterio que el reset: no se revela si el
         // email existe, si es de otra organización o si el enlace ya se usó.
