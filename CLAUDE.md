@@ -138,12 +138,14 @@ Skills: `/estado`, `/siguiente`, `/cerrar-tarea`, `/cerrar-bloque`, `/traspaso`.
 ASP.NET Core Identity, PostgreSQL 18 en Docker (Npgsql 10.0.x; D-28, `869f8pmpa`). `global.json` fija el SDK en la banda 10.0.x: los dos
 equipos y el CI necesitan un SDK 10.0.x, y `dotnet-ef` en 10.0.x.
 - Paquetes de ASP.NET Core (JwtBearer, Google/Facebook/Apple, EF Core, Identity): versión atada al
-  target, hoy **10.0.12**, siempre con `--version` explícito. Sin él, NuGet puede instalar una
-  versión mayor incompatible.
-- Familia `Microsoft.IdentityModel.*`: **8.19.2** (la que exige JwtBearer 10.0.12), numeración
+  target, hoy **10.0.16** (y `dotnet-ef` igual), siempre con `--version` explícito. Sin él, NuGet
+  puede instalar una versión mayor incompatible. Los parches de seguridad de .NET llegan aquí:
+  `dotnet list package --vulnerable --include-transitive` debe salir limpio.
+- Familia `Microsoft.IdentityModel.*`: **8.19.2** (la que exige JwtBearer 10.0.16), numeración
   independiente de .NET. Toda la familia en una sola versión (el pin de `Protocols.OpenIdConnect`, que solo
   pedía `Microsoft.Data.SqlClient`, se retiró con PostgreSQL). Comprobar con
-  `dotnet list package --include-transitive` al subir JwtBearer.
+  `dotnet list package --include-transitive` al subir JwtBearer. `Microsoft.Bcl.Cryptography` va
+  fijado a **10.0.16** en Infrastructure: IdentityModel 8.19.2 trae la 10.0.2, vulnerable.
 - `MapInboundClaims = false` en el JwtBearer **y** en la validación manual de `JwtTokenService`; si
   falta en uno de los dos, `sub` se remapea a una URI larga.
 - Tests: xUnit + Moq + **AwesomeAssertions** (Apache-2.0, API de FluentAssertions 8, espacio de

@@ -867,7 +867,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20260929073713_InitialCreate') THEN
     INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
-    VALUES ('20260929073713_InitialCreate', '10.0.12');
+    VALUES ('20260929073713_InitialCreate', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -885,7 +885,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20260929161557_AddAppointmentCreatedBy') THEN
     INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
-    VALUES ('20260929161557_AddAppointmentCreatedBy', '10.0.12');
+    VALUES ('20260929161557_AddAppointmentCreatedBy', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -903,7 +903,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20260930071115_AddCustomerLastAllergyTest') THEN
     INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
-    VALUES ('20260930071115_AddCustomerLastAllergyTest', '10.0.12');
+    VALUES ('20260930071115_AddCustomerLastAllergyTest', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -942,7 +942,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261001125552_AddOrganizationBookingWindows') THEN
     INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
-    VALUES ('20261001125552_AddOrganizationBookingWindows', '10.0.12');
+    VALUES ('20261001125552_AddOrganizationBookingWindows', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -979,7 +979,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261005061734_AddOrganizationSettings') THEN
     INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
-    VALUES ('20261005061734_AddOrganizationSettings', '10.0.12');
+    VALUES ('20261005061734_AddOrganizationSettings', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;
@@ -1144,7 +1144,7 @@ DO $EF$
 BEGIN
     IF NOT EXISTS(SELECT 1 FROM "__EFMigrationsHistory" WHERE "MigrationId" = '20261005115004_AddReminders') THEN
     INSERT INTO "__EFMigrationsHistory" ("MigrationId", "ProductVersion")
-    VALUES ('20261005115004_AddReminders', '10.0.12');
+    VALUES ('20261005115004_AddReminders', '10.0.16');
     END IF;
 END $EF$;
 COMMIT;

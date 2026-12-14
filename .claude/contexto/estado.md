@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-14 · Ubuntu (empieza `1an3cktfzr7`, parche de seguridad 10.0.16).
+**Última actualización:** 2026-12-14 · Ubuntu (`1an3cktfzr7`: PR #136 abierto, espera revisión).
 
 ## Dónde estamos
 
@@ -36,7 +36,10 @@
 
 **`1an3cktfzr7` Subir ASP.NET Core y EF Core a 10.0.16** (vulnerabilidades de Identity 10.0.12,
 GHSA-fq9x-gv3c-8fxr alta), rama `feature/1an3cktfzr7-aspnet-10-0-16`, empezada el 14-dic en Ubuntu
-(opción C, OK de Guillermo, que trabaja desde el Mac y documenta a las 16:30). Después, F2 de la
+(opción C, OK de Guillermo, que trabaja desde el Mac y documenta a las 16:30). **PR #136 abierto** el 14-dic;
+espera la revisión y el merge de Guillermo (autenticación y `CLAUDE.md`: fusión manual). Tras
+fusionar, en cada equipo: `dotnet tool update -g dotnet-ef --version 10.0.16` y runtime ≥ 10.0.16
+(CVE-2026-128145 afecta al runtime hasta 10.0.15; el Ubuntu ya tiene 10.0.16). Después, F2 de la
 fábrica (orquestador en `~/ia-local`). Bloque F1 cerrado; prompt `prompts/2026-12-14-fabrica-f1.md`
 entregado y **pendiente de aplicar** por Guillermo.
 
