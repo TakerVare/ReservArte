@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-14 · Ubuntu (cierra el bloque F1 de la fábrica local; prompt de documentación entregado).
+**Última actualización:** 2026-12-14 · Ubuntu (empieza `1an3cktfzr7`, parche de seguridad 10.0.16).
 
 ## Dónde estamos
 
@@ -34,9 +34,11 @@
 
 ## Tarea en curso
 
-**Ninguna.** Bloque F1 de la fábrica local **cerrado** el 14-dic: prompt
-`prompts/2026-12-14-fabrica-f1.md` entregado (incluye todo lo acumulado de la Fase 5), H-57
-registrada. Siguiente, pendiente del OK de Guillermo (`/siguiente`).
+**`1an3cktfzr7` Subir ASP.NET Core y EF Core a 10.0.16** (vulnerabilidades de Identity 10.0.12,
+GHSA-fq9x-gv3c-8fxr alta), rama `feature/1an3cktfzr7-aspnet-10-0-16`, empezada el 14-dic en Ubuntu
+(opción C, OK de Guillermo, que trabaja desde el Mac y documenta a las 16:30). Después, F2 de la
+fábrica (orquestador en `~/ia-local`). Bloque F1 cerrado; prompt `prompts/2026-12-14-fabrica-f1.md`
+entregado y **pendiente de aplicar** por Guillermo.
 
 Último cierre: `1an3cktfy37` **Fábrica local F1c** (PR #135, 14-dic, Ubuntu): regla de ESLint de
 theming, `check-schema.sh`, `ArchitectureTests` y licencias con script propio; todo en `verify.sh`
