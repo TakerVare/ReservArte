@@ -7,6 +7,20 @@
 
 ## Entradas
 
+### 2026-12-14 — `1an3cktg06u` Fábrica local F2a: repo privado e imagen `agente-reservarte` (ia-local#1)
+
+- `~/ia-local` versionado en el repo **privado** `TakerVare/ia-local` (decisión de Guillermo del
+  14-dic: el código de la fábrica no va en ReservArte, que es público). `main` empieza con la
+  importación tal cual; fuera, `OpenExecutive/`, `.env`, logs y `.bak`. Escaneo de secretos: 0.
+- Imagen `agente-reservarte` (`agente/reservarte/Dockerfile`, `agente-imagen`): Node 24.24.0, SDK
+  10.0.405 (runtime 10.0.16), `dotnet-ef` 10.0.16, Chromium de Playwright 1.62.1, Claude Code
+  2.1.346, buscador del índice; versiones como `ARG`; usuario `node` (uid 1000). 3,56 GB.
+- Clave para trabajar sin red: restaurar en el host y montar el clon y `~/.nuget/packages` (solo
+  lectura) **en la misma ruta que en el host** (`project.assets.json` guarda rutas absolutas).
+- Evidencia, con `--network none` y sin tokens en el entorno: `verify.sh frontend --offline` OK,
+  `dotnet build` con 0 avisos, unit 669/669, `check-schema` y `dotnet format` OK; clon sin cambios.
+  La integración (PostgreSQL en la red interna) queda para F2b.
+
 ### 2026-12-14 — `1an3cktfzr7` ASP.NET Core y EF Core 10.0.16 (PR #136, parche de seguridad)
 
 - Toda la familia de ASP.NET Core, EF Core e Identity, de 10.0.12 a **10.0.16**: quita

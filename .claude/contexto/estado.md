@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-14 · Ubuntu (`1an3cktg06u`: PR ia-local#1 abierto, espera revisión).
+**Última actualización:** 2026-12-14 · Ubuntu (cierra `1an3cktg06u` F2a; empieza `1an3cktg06v` F2b).
 
 ## Dónde estamos
 
@@ -34,17 +34,16 @@
 
 ## Tarea en curso
 
-**`1an3cktg06u` Fábrica local F2a: repo privado de `ia-local` e imagen `agente-reservarte`**
-(≈ 3 h), empezada el 14-dic en Ubuntu con el OK de Guillermo («opción C», 14-dic). F2 partida en tres tareas de Infra:
-F2a `1an3cktg06u` → F2b `1an3cktg06v` (`agente-tarea`, ≈ 6 h) → F2c `1an3cktg06w` (`agente-cola`,
-métricas y hook, ≈ 3 h), encadenadas. **Decisión de Guillermo (14-dic):** el código de la fábrica
-va en el repo **privado** `TakerVare/ia-local` (no en ReservArte, que es público), con ramas y PR
-que fusiona él; ese repo no tiene `estado.md`: el estado de F2 se lleva aquí. **PR `TakerVare/ia-local#1` abierto** el
-14-dic (imagen `agente-reservarte` probada sin red: frontend, build, 669 unit, esquema y formato);
-espera la revisión y el merge de Guillermo. Prompt
+**`1an3cktg06v` Fábrica local F2b: `agente-tarea`** (≈ 6 h), en el repo privado
+`TakerVare/ia-local`; empezada el 14-dic en Ubuntu (OK de F2 entera, «opción C»). Después, F2c
+`1an3cktg06w`. Ese repo no tiene `estado.md`: el estado de F2 se lleva aquí. Prompt
 `prompts/2026-12-14-fabrica-f1.md` entregado y **pendiente de aplicar** por Guillermo (16:30).
 
-Último cierre: `1an3cktfzr7` **ASP.NET Core y EF Core 10.0.16** (PR #136, 14-dic, Ubuntu): quita
+Último cierre: `1an3cktg06u` **F2a** (ia-local#1, 14-dic, Ubuntu): repo privado `TakerVare/ia-local`
+e imagen `agente-reservarte` (Node 24, runtime 10.0.16, `dotnet-ef` 10.0.16, Chromium), probada sin
+red. A documentar: el repo privado de la fábrica y la imagen (vol. 3 §10.1.3).
+
+Anterior: `1an3cktfzr7` **ASP.NET Core y EF Core 10.0.16** (PR #136, 14-dic, Ubuntu): quita
 las vulnerabilidades de Identity 10.0.12 y fija `Microsoft.Bcl.Cryptography` 10.0.16 (CVE-2026-128145);
 `--vulnerable` limpio. **En Mac y Windows:** runtime ≥ 10.0.16 (`dotnet --list-runtimes`) y
 `dotnet tool update -g dotnet-ef --version 10.0.16`. A documentar en el próximo prompt: pins de
