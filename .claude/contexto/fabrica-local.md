@@ -198,6 +198,35 @@ cada una: resultado del modelo local, intentos, minutos y calidad en la revisió
 fallen con `devstral:24b`. **Criterio de éxito:** ≥ 70 % de PR fusionables sin retoques en tareas
 de 1-2 h. Por debajo, el modelo local se queda en tareas de 30-60 min y el resto va a Claude.
 
+**Resultado (14-dic, `1an3cktg1cu`; `qwen3-coder:30b`, `--sin-fusion`, todo revisado por Guillermo):**
+
+| Tarea | Tamaño | 1.ª pasada | Con los arreglos (ia-local#4) |
+|---|---|---|---|
+| 1ha tests de validador (cancelación) | 30 min | #138, 1 intento, 7 min | — |
+| 1hc tests de validador (alergia) | 30 min | #139, 6 min | — |
+| 1hd tests de validadores de login y 2FA | 45 min | #140, 4 min | — |
+| 1he tests de la política de contraseña | 60 min | fallo del harness (`MEMORY.md`) | #144, 1 intento, 4 min |
+| fxva normalizar el email (backend + integración) | 45 min | fallo de la tarea (límite de login compartido) | #146, 3 intentos, 13 min; revisión «CAMBIOS» (test distinto del pedido, equivalente) |
+| 1hf tests de `settings.api.ts` | 30 min | #141, 7 min | — |
+| 1hh tests de `services.api.ts` | 45 min | fallo del modelo (`npm install` sin red) | #145, 2 intentos, 6 min |
+| 1hj tests de `customers.api.ts` | 60 min | #142, 8 min | — |
+| fxwc recortar el email (SPA) | 30 min | #143, 4 min | — |
+| 1hk `LoginForm` a VeeValidate + Zod | 90 min | fallo del modelo (tests del componente) | fallo del modelo, 3 intentos |
+
+- **Fusionables sin retoques:** 6/10 en la primera pasada (6/8 sin contar los dos fallos ajenos
+  al modelo); **9/10 con los arreglos**, todos fusionados por Guillermo sin tocar (#146 con una
+  desviación menor del test). **Criterio (≥ 70 %) cumplido** en tareas de 30-60 min.
+- **Tareas de 1-2 h:** un solo dato (1hk) y falla: montar un componente con VeeValidate en Vitest
+  se le resiste. Con un dato no se concluye, pero coincide con la regla de reserva del plan.
+- **Tiempos:** 4-13 min por tarea con éxito (media ≈ 7 min); los fallos agotan ≈ 20-30 min.
+- **Arreglos de la fábrica** (ia-local#4): guarda de `npm`, sin memoria ni notas sueltas, mensaje
+  de commit del revisor, registro del alcance e intentos agotados sin «error inesperado».
+- **Lecciones para atomizar:** decir en la tarea los recursos compartidos de los tests (límite de
+  login: instancia propia con `WithWebHostBuilder`); el patrón a copiar, con ruta y nombre de test.
+- **Reparto propuesto para F4:** `ejecutor-local` para tests y cambios mecánicos de 30-60 min con
+  patrón existente; `ejecutor-claude` para componentes Vue con formulario, varias capas y todo lo
+  de 1-2 h. Escalado a Claude activo en la cola. `devstral:24b` no se probó (sin descargar).
+
 ### Fase F4 — Operación
 
 - **Noche:** cola del agente y ejecución de salud.
