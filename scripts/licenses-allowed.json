@@ -1,0 +1,35 @@
+{
+  "_comentario": "Licencias aceptadas para uso comercial (CLAUDE.md, «Dependencias»; RA-1an3cktfy37). Lo usa scripts/check-licenses.mjs. Una licencia o excepción nueva se añade aquí por PR, con motivo, y la revisa Guillermo.",
+  "produccion": [
+    "MIT",
+    "ISC",
+    "Apache-2.0",
+    "BSD-2-Clause",
+    "BSD-3-Clause",
+    "0BSD",
+    "BlueOak-1.0.0",
+    "CC0-1.0",
+    "Unlicense",
+    "PostgreSQL"
+  ],
+  "soloDesarrollo": ["MPL-2.0", "CC-BY-4.0"],
+  "_soloDesarrollo": "Herramientas de build y test que no se distribuyen con la app: axe-core (MPL-2.0), lightningcss de Vite (MPL-2.0) y los datos de caniuse-lite (CC-BY-4.0).",
+  "excepciones": {
+    "nuget": {
+      "Hangfire.AspNetCore@1.8.25": "LGPL-3.0, usada sin modificar (H-50).",
+      "Hangfire.Core@1.8.25": "LGPL-3.0, usada sin modificar (H-50).",
+      "Hangfire.NetCore@1.8.25": "LGPL-3.0, usada sin modificar (H-50).",
+      "Hangfire.PostgreSql@1.21.1": "LGPL-3.0, usada sin modificar (H-50).",
+      "AWS.Logger.Core@4.0.2": "Apache-2.0 en fichero LICENSE.",
+      "AWS.Logger.SeriLog@4.0.2": "Apache-2.0 en fichero LICENSE.",
+      "Microsoft.CodeCoverage@17.8.0": "MIT en fichero (solo tests).",
+      "Microsoft.NET.Test.Sdk@17.8.0": "MIT en fichero (solo tests).",
+      "Microsoft.TestPlatform.ObjectModel@17.8.0": "MIT en fichero (solo tests).",
+      "Microsoft.TestPlatform.TestHost@17.8.0": "MIT en fichero (solo tests).",
+      "Microsoft.NETCore.Platforms@1.1.0": "MIT por URL de Microsoft (paquete antiguo del SDK).",
+      "NETStandard.Library@1.6.1": "MIT por URL de Microsoft (paquete antiguo del SDK).",
+      "xunit.abstractions@2.0.3": "Apache-2.0 por URL (solo tests)."
+    },
+    "npm": {}
+  }
+}

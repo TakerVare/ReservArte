@@ -57,3 +57,7 @@ jobs:
 
       - name: Build (vue-tsc + vite)
         run: npm run build
+
+      # Licencias de npm contra scripts/licenses-allowed.json, sin dependencias (RA-1an3cktfy37).
+      - name: Licencias (npm)
+        run: node ../scripts/check-licenses.mjs npm
