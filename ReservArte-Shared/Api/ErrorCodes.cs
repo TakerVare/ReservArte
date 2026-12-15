@@ -79,6 +79,12 @@ public static class ErrorCodes
     /// </summary>
     public const string AptActiveExists = "APT_ACTIVE_EXISTS";
 
+    /// <summary>
+    /// HTTP 400 — Enlace del email inexistente, caducado, ya usado o de una cita no confirmada;
+    /// mismo mensaje en todos los casos.
+    /// </summary>
+    public const string AptLinkInvalid = "APT_LINK_INVALID";
+
     // ── Pagos ─────────────────────────────────────────────────────────────
     /// <summary>HTTP 402/422 — Pasarela rechaza; opcionalmente código Redsys en details (sin datos PCI).</summary>
     public const string PayRedsysDeclined = "PAY_REDSYS_DECLINED";
