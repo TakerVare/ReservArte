@@ -1,4 +1,5 @@
 using System.Security.Cryptography;
+using System.Text;
 using ReservArte.Domain.Entities;
 
 namespace ReservArte.Infrastructure.Services;
@@ -50,7 +51,7 @@ public static class ConfirmationTokenFactory
     public static string Hash(string plainToken)
     {
         using var sha256 = SHA256.Create();
-        byte[] tokenBytes = Base64UrlDecode(plainToken);
+        byte[] tokenBytes = Encoding.UTF8.GetBytes(plainToken);
         byte[] hashBytes = sha256.ComputeHash(tokenBytes);
         return Convert.ToHexString(hashBytes).ToLowerInvariant();
     }
@@ -59,16 +60,5 @@ public static class ConfirmationTokenFactory
     {
         string base64 = Convert.ToBase64String(input);
         return base64.Replace('+', '-').Replace('/', '_').TrimEnd('=');
-    }
-
-    private static byte[] Base64UrlDecode(string input)
-    {
-        string base64 = input.Replace('-', '+').Replace('_', '/');
-        switch (base64.Length % 4)
-        {
-            case 2: base64 += "=="; break;
-            case 3: base64 += "="; break;
-        }
-        return Convert.FromBase64String(base64);
     }
 }

@@ -39,6 +39,35 @@ public class ConfirmationTokenFactoryTests
     }
 
     [Fact]
+    public void Hash_de_un_token_es_igual_al_token_guardado_en_la_entidad()
+    {
+        // Arrange
+        var now = DateTime.UtcNow;
+
+        // Act
+        var (entity, plainToken) = ConfirmationTokenFactory.Create(123, "confirm", now);
+        var hashResult = ConfirmationTokenFactory.Hash(plainToken);
+
+        // Assert
+        entity.Token.Should().Be(hashResult);
+    }
+
+    [Fact]
+    public void Hash_con_entrada_que_no_es_base64_devuelve_64_caracteres_hexadecimales_sin_lanzar()
+    {
+        // Arrange
+        var testInputs = new[] { "no-es-un-token!!", "a", "", "¡Hola!", "1234567890" };
+
+        // Act & Assert
+        foreach (var input in testInputs)
+        {
+            var hashResult = ConfirmationTokenFactory.Hash(input);
+            hashResult.Should().HaveLength(64);
+            hashResult.Should().MatchRegex(@"^[a-f0-9]+$");
+        }
+    }
+
+    [Fact]
     public void Caduca_a_las_48_horas()
     {
         // Arrange
@@ -49,6 +78,19 @@ public class ConfirmationTokenFactoryTests
 
         // Assert
         entity.ExpiresAt.Should().BeCloseTo(now.AddHours(48), TimeSpan.FromMinutes(1));
+    }
+
+    [Fact]
+    public void Fecha_de_creacion_es_exacta()
+    {
+        // Arrange
+        var now = DateTime.UtcNow;
+
+        // Act
+        var (entity, plainToken) = ConfirmationTokenFactory.Create(123, "confirm", now);
+
+        // Assert
+        entity.CreatedAt.Should().BeCloseTo(now, TimeSpan.FromMinutes(1));
     }
 
     [Fact]
