@@ -7,6 +7,12 @@
 
 ## Entradas
 
+### 2026-12-15 — F4c, primeras tareas locales de la división: `1an3cktgm5v` y `1an3cktgm5x` (PR #158 y #159)
+
+- **Qué:** primeras dos subtareas locales creadas al dividir las de Claude (F4c, «Dividir mejor»), ejecutadas en una cola de día (`--max-claude 0`): DTO y validador de recordatorios (13 min) y lecturas de configuración del repositorio (7 min).
+- **Resultado:** las dos con verificación OK y revisión CAMBIOS. En #159, fallo real: `GetConfigurationsAsync` devolvía entidades con seguimiento (ahora `AsNoTracking`, con test del `ChangeTracker`). En #158, solo los tests (10 casos, con los límites y la ventana horaria incompleta). Claude corrigió las dos en sus ramas: `verify.sh backend` 8/8, CI en verde. Guillermo fusionó; `develop` compila sin avisos. Desbloquea `1an3cktgm5y`.
+- **Balance del día:** 5 tareas locales, 5 con correcciones, 3 con fallos reales; refuerza la propuesta del segundo intento tras la revisión.
+
 ### 2026-12-15 — Cola de día de la fábrica: `1an3cktg5x5`, `1an3cktg5xj` y `1an3cktg7t5` (PR #155 a #157)
 
 - **Qué:** Guillermo pidió no dejar la fábrica parada de día. Se lanzó `agente-cola --maximo 3 --max-claude 0 --perfil-noche` a mano (sin tocar el cron) con las tres tareas locales listas. La comprobación de GPU falló una vez y se recuperó al reiniciar Ollama.
