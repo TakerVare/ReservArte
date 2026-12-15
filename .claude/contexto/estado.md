@@ -162,8 +162,9 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
 
 - **Token de ClickUp:** en el equipo Linux (Ubuntu, 13-dic) ya está en
   `~/.config/reservarte/clickup-token` (permisos 600), con Node 24 por nvm; `clickup.mjs lists`
-  responde. Falta guardarlo en los otros dos equipos: `setx CLICKUP_TOKEN "pk_..."` en Windows
-  (reiniciar Claude Code) y `export CLICKUP_TOKEN=...` en `~/.zshrc` en el Mac, o el mismo fichero.
+  responde. **Mac, 15-dic:** el mismo fichero (600), `clickup.mjs lists` responde; `dotnet-ef` 10.0.16
+  (falta `~/.dotnet/tools` en el `PATH` de `~/.zprofile` y comprobar el runtime 10.0.16). Falta el
+  Windows: `setx CLICKUP_TOKEN "pk_..."` (reiniciar Claude Code) o el mismo fichero.
   Si no se regeneró tras pegarse en el chat el 1-dic, regenerarlo y guardarlo en los tres.
 
 - **WhatsApp (H-51, 11-nov):** WAHA y Cloud API de Meta implementados los dos, con conmutador **por
