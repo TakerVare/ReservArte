@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-15 · Ubuntu (empieza `1an3cktg7k7`, arreglo de `scope-check.sh`).
+**Última actualización:** 2026-12-15 · Ubuntu (cierra F4a `1an3cktg5qe` y `1an3cktg7k7`).
 
 ## Dónde estamos
 
@@ -34,15 +34,13 @@
 
 ## Tarea en curso
 
-**`1an3cktg5qe` Fábrica local F4a: cola nocturna** (Infra, `in progress`, 14-dic, Ubuntu; rama
-`feat/cola-nocturna` en `ia-local`). Comprobación de GPU antes de la cola, `--salud` sobre `develop`,
-resumen en `agente/logs/cola-ultima.md` y `agente-programar` (ia-local#6, fusionado). **Cron instalado
-el 14-dic con el OK de Guillermo:** cada día a la 01:00, `agente-cola --perfil-noche --salud`
-(quitarlo: `crontab -l | grep -v '# AgenteCola$' | crontab -`). **Primera noche (15-dic, 01:00-01:43):** PR #150 fusionado por la fábrica (`1an3cktfxwh`, local→Claude),
-PR #151 abierto (`1an3cktfxwj`, revisión CAMBIOS: `Hash` decodifica base64 y da 500 con un token inventado; espera a Guillermo) y
-`1an3cktg5xj` fallido por un fallo de `scope-check.sh` (solo lee la primera ruta de cada línea; afecta a 33 de 41 tareas).
-**En curso: `1an3cktg7k7`** (subtarea de F4a, rama `feature/1an3cktg7k7-scope-check-varias-rutas`): **PR #152 abierto**, a fusionar antes de la noche
-del 15-dic. Después, cerrar F4a y devolver `5xj` a la cola. Después, F4b `1an3cktg62m`: `/revisar-agente` y medición A/B del índice semántico.
+Ninguna. Siguiente: F4b `1an3cktg62m` (`/revisar-agente` y medición A/B del índice semántico), con el OK de Guillermo.
+
+Último cierre: `1an3cktg5qe` **F4a, cola nocturna** (15-dic, Ubuntu; ia-local#6 y PR #152). **Cron activo:** cada día a la
+01:00, `agente-cola --perfil-noche --salud` (quitarlo: `crontab -l | grep -v '# AgenteCola$' | crontab -`); resumen
+en `~/ia-local/agente/logs/cola-ultima.md`. Primera noche: PR #150 (fusión automática), PR #151 (fusionado por
+Guillermo; deuda `1an3cktg7t5` para `Hash`, bloquea `1an3cktfxwp`) y `5xj` fallida por `scope-check.sh`,
+arreglado en el PR #152 (`1an3cktg7k7`). Sin `agente-listo` en `1an3cktg7t5`: pendiente del OK de Guillermo.
 
 Prompts de documentación F1 y F2 **aplicados** (PR #148 y PR #149, fusionados): `prompts/2026-12-14-fabrica-f1.md`
 y `prompts/2026-12-14-fabrica-f2.md` (incluye el parche 10.0.16 y H-58). Al aplicarlos, revisar con
@@ -224,7 +222,8 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
 - `prompts/2026-12-14-fabrica-f1.md` **aplicado** (PR #148, fusionado: ADR-043 a ADR-046) y
   `prompts/2026-12-14-fabrica-f2.md` **aplicado** (PR #149, fusionado: ADR-047, pins 10.0.16). Advertencias de los dos revisadas contra el código el 14-dic.
 - Para el prompt del bloque de la fábrica (al cerrar F4): resultado del piloto F3 y reparto H-59
-  (vol. 3 §10.1.3, método, sin recuentos); la comprobación de GPU antes de la cola.
+  (vol. 3 §10.1.3, método, sin recuentos); la comprobación de GPU antes de la cola; F4a: cola nocturna en cron (01:00, perfil de noche, salud de `develop`, resumen)
+  y el test de `scope-check.sh` en `verify.sh` y el CI.
 - Decisiones H-60 a H-64 (14-dic) para sus ADR: API de configuración de recordatorios, dashboard de
   Hangfire solo en desarrollo, WhatsApp por centro con Data Protection, E2E en CI en dos suites y
   cookie de refresh con `SameSite=Strict` + cabecera (resuelve DP-04). Van con el bloque de la

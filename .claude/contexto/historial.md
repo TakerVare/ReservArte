@@ -7,6 +7,34 @@
 
 ## Entradas
 
+### 2026-12-15 — `1an3cktg5qe` Fábrica local F4a: cola nocturna (y `1an3cktg7k7`, PR #152)
+
+- **Entregado (ia-local#6):** comprobación de GPU antes de la cola, `--salud` (`verify.sh all` sobre
+  `develop` en un clon limpio), resumen en `agente/logs/cola-ultima.md` y `agente-programar`. Cron
+  instalado el 14-dic con el OK de Guillermo: cada día a la 01:00, `agente-cola --perfil-noche --salud`.
+- **Primera noche (15-dic, 01:00-01:43), tres tareas:**
+  - `1an3cktfxwh` (`MessageTemplateRenderer`): el modelo local falló 3 veces en `backend-format`; se
+    escaló a Claude, que la resolvió al primer intento. Revisión aprobada, CI en verde y **PR #150
+    fusionado por la fábrica**: primera fusión automática.
+  - `1an3cktfxwj` (tokens de los enlaces): local, verificación OK al tercer intento; revisión CAMBIOS
+    y `fusion-manual` → PR #151, fusionado por Guillermo **sin** los cambios. El fallo de `Hash`
+    (decodifica base64 y lanza con un token inventado) pasa a la deuda `1an3cktg7t5`, que bloquea el
+    endpoint público `1an3cktfxwp`.
+  - `1an3cktg5xj` (`IWhatsAppSender`): falló por alcance aunque el agente creó justo los 3 ficheros
+    pedidos.
+  - Funcionaron la carga al 100 % en GPU, el cupo de una tarea de Claude (saltó tres), la parada por
+    bloque, la salud de `develop` (OK) y la vuelta al perfil de día.
+- **Fallo encontrado:** `scope-check.sh` solo leía la primera ruta entre comillas invertidas de cada
+  línea, y 33 de las 41 tareas `agente-listo` llevan varias rutas por línea (la atomización del 14-dic).
+  **Arreglo `1an3cktg7k7` (PR #152):** cuentan las rutas separadas por coma, «;» o «y»; un `código`
+  dentro de un paréntesis no es ruta; «(nuevo)» va con su ruta. Test `scripts/tests/scope-check.test.sh`
+  (10/10) en `verify.sh backend` (paso `backend-scripts`) y en «Backend CI». Contra el clon de 5xj:
+  `ALCANCE: OK · 3 ficheros`. `5xj` vuelve a la cola sin `agente-fallido`.
+- **Regla que se mantiene:** `tests/**` no basta para modificar un test existente; hace falta la ruta
+  exacta o un glob que empiece en una carpeta de tests concreta.
+- **Menor, sin arreglar:** en un intento «sin cambios», `implementar.sh` hace `grep` de
+  `/salida/verify-N.log`, que no existe (error inofensivo en el log).
+
 ### 2026-12-14 — `1an3cktg1cu` Fábrica local F3: piloto medido
 
 - **Tareas:** diez atómicas reales, cinco de backend y cinco de frontend, de 30 a 90 minutos. Siete
