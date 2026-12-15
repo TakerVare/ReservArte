@@ -34,9 +34,17 @@
 
 ## Tarea en curso
 
-**`1an3cktg62m` Fábrica local F4b** (Infra, `in progress`, 15-dic, Ubuntu): parte 1, skill `/revisar-agente` (rama
-`feature/1an3cktg62m-revisar-agente` en ReservArte); parte 2, medición A/B del índice semántico (16 ejecuciones con
-`--sin-entrega`, en ia-local). `1an3cktg7t5` con `agente-listo` (OK del 15-dic).
+**`1an3cktg62m` Fábrica local F4b** (Infra, `in progress`, 15-dic, Ubuntu): skill `/revisar-agente` (rama
+`feature/1an3cktg62m-revisar-agente`, **PR #153 abierto**) y medición A/B del índice (**hecha**, 16 ejecuciones; ia-local#7,
+abierto). Resultado en `fabrica-local.md` §6 F4: el índice solo ayuda sin «Leer antes» → se mantiene (**falta la decisión
+de Guillermo** para `decisiones.md`). Falta usar `/revisar-agente` en la mañana del 16-dic. `xwv` falla en las 4 variantes:
+propuesta de pasarla a `ejecutor-claude` (pendiente de OK). `1an3cktg7t5` con `agente-listo` (OK del 15-dic).
+Siguiente: web comercial `1an3cktg9w0` (acordada; diseño de Gestoría Algárate, datos del aviso legal en la tarea).
+
+**AWS, 15-dic:** dominios en Route 53 de la cuenta ReservArte (renovación automática; bloqueo de transferencia en
+`masquecitas.com`); SES en `eu-south-2`, plan Essentials (sin cuota fija): identidad `masquecitas.com` verificada, Easy DKIM
+2048, MAIL FROM `correo.masquecitas.com`, DMARC `p=none` (`869d7exmk` cerrada). Salida del sandbox (`869d7exqg`)
+aplazada hasta la web comercial y el envío real.
 
 Último cierre: `1an3cktg5qe` **F4a, cola nocturna** (15-dic, Ubuntu; ia-local#6 y PR #152). **Cron activo:** cada día a la
 01:00, `agente-cola --perfil-noche --salud` (quitarlo: `crontab -l | grep -v '# AgenteCola$' | crontab -`); resumen
