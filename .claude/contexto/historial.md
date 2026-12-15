@@ -7,6 +7,24 @@
 
 ## Entradas
 
+### 2026-12-15 — Cola de día de la fábrica: `1an3cktg5x5`, `1an3cktg5xj` y `1an3cktg7t5` (PR #155 a #157)
+
+- **Qué:** Guillermo pidió no dejar la fábrica parada de día. Se lanzó `agente-cola --maximo 3 --max-claude 0 --perfil-noche` a mano (sin tocar el cron) con las tres tareas locales listas. La comprobación de GPU falló una vez y se recuperó al reiniciar Ollama.
+- **Resultado:** 3 de 3 PR en 25 min, todas con verificación y alcance OK al primer intento:
+  - `5x5`: el HTML del email, 10 min;
+  - `5xj`: `IWhatsAppSender` y E.164, 4 min;
+  - `7t5`: el hash del token sobre UTF-8, 6 min.
+
+  La revisión de Claude pidió **CAMBIOS en las tres**, con fallos reales que los tests del agente no cazaban:
+  - pie con `DateTime.Now`, sin normalizar `\r\n` y colores sin su origen;
+  - `+34` a cualquier número local y `+` en medio;
+  - fechas con `BeCloseTo`.
+
+  Claude los corrigió en sus ramas en la sesión (`verify.sh backend` 8/8; CI en verde) y Guillermo fusionó.
+- **Lección:** el modelo local cumple la verificación pero se deja detalles de la descripción. Propuesta para después de F4: devolver la revisión al modelo local para un segundo intento antes de abrir el PR.
+- **Nota de entorno:** en la shell de Claude Code, `verify.sh` necesita `DOTNET_ROOT=$HOME/.dotnet`. Sin él, `dotnet ef` no arranca y salta `backend-schema`.
+- **Batería:** unit backend 728/728, integración 203/203.
+
 ### 2026-12-15 — `1an3cktg9w0` Web comercial en masquecitas.com (PR #154)
 
 - **Entregado:** web estática «Más que citas» en `web-comercial/`, con estas páginas:
