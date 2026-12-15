@@ -51,7 +51,7 @@ Siguiente: web comercial `1an3cktg9w0` (acordada; diseño de Gestoría Algárate
 2048, MAIL FROM `correo.masquecitas.com`, DMARC `p=none` (`869d7exmk` cerrada). Salida del sandbox (`869d7exqg`)
 aplazada hasta la web comercial y el envío real.
 
-Último cierre: `1an3cktg5qe` **F4a, cola nocturna** (15-dic, Ubuntu; ia-local#6 y PR #152). **Cron activo:** cada día a la
+Último cierre: `1an3cktg5qe` **F4a, cola nocturna** (15-dic, Ubuntu; ia-local#6 y PR #152). **Cron PAUSADO la noche del 15-dic** (con OK de Guillermo, para comparar modelos locales con razonamiento: Qwen3.8-27B Q6_K y `qwen3.6:27b-coding`; línea comentada con `#PAUSA-20261215`; reactivar con `crontab -l | sed 's/^#PAUSA-20261215 //' | crontab -`). Normalmente, cada día a la
 01:00, `agente-cola --perfil-noche --salud --max-claude 4 --maximo 6` (tope subido el 15-dic con OK de Guillermo; quitarlo: `crontab -l | grep -v '# AgenteCola$' | crontab -`); resumen
 en `~/ia-local/agente/logs/cola-ultima.md`. Primera noche: PR #150 (fusión automática), PR #151 (fusionado por
 Guillermo; deuda `1an3cktg7t5` para `Hash`, bloquea `1an3cktfxwp`) y `5xj` fallida por `scope-check.sh`,
