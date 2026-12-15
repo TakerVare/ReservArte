@@ -10,4 +10,7 @@ namespace ReservArte.Application.Interfaces;
 public interface IReminderConfigurationService
 {
     Task<Result<IReadOnlyList<ReminderConfigurationDto>>> GetAllAsync(CancellationToken ct = default);
+
+    Task<Result<ReminderConfigurationDto>> UpdateAsync(
+        int id, UpdateReminderConfigurationRequest request, CancellationToken ct = default);
 }

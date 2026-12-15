@@ -1,3 +1,4 @@
+using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using ReservArte.Application.DTOs.Reminders;
@@ -8,10 +9,10 @@ using ReservArte.Shared.Api;
 namespace ReservArte.API.Controllers;
 
 /// <summary>
-/// Recordatorios del centro (RA-869d7f5wx). La configuración la leen solo
+/// Recordatorios del centro (RA-869d7f5wx). La configuración la gestionan solo
 /// Admin y Manager: es de gestión del centro, no la necesita una clienta al
 /// reservar. La lista trae activos e inactivos, por orden, con el nombre de su
-/// plantilla.
+/// plantilla, y la edición cambia antelación, canal, estado y franja.
 /// </summary>
 [ApiController]
 [Route("api/v1/reminders")]
@@ -24,10 +25,14 @@ public class RemindersController : ApiControllerBase
     public const string ManagementRoles = Roles.Admin + "," + Roles.Manager;
 
     private readonly IReminderConfigurationService _configurationService;
+    private readonly IValidator<UpdateReminderConfigurationRequest> _updateValidator;
 
-    public RemindersController(IReminderConfigurationService configurationService)
+    public RemindersController(
+        IReminderConfigurationService configurationService,
+        IValidator<UpdateReminderConfigurationRequest> updateValidator)
     {
         _configurationService = configurationService;
+        _updateValidator = updateValidator;
     }
 
     /// <summary>
@@ -43,5 +48,29 @@ public class RemindersController : ApiControllerBase
         return result.Success
             ? Ok(ApiResponse.Ok(new ApiItems<ReminderConfigurationDto> { Items = result.Data! }, Meta))
             : FromFailure(result);
+    }
+
+    /// <summary>
+    /// Edita un recordatorio del centro: antelación, canal, si está activo y
+    /// franja de envío. No cambia el orden ni la plantilla. Un recordatorio
+    /// inexistente o de otro centro da 404; una franja incompleta o una
+    /// antelación fuera de rango, 400 por campo.
+    /// </summary>
+    [HttpPut("configuration/{id:int}")]
+    [ProducesResponseType(typeof(ApiResponse<ReminderConfigurationDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> Update(
+        int id, UpdateReminderConfigurationRequest request, CancellationToken cancellationToken)
+    {
+        var invalid = await ValidateAsync(_updateValidator, request, cancellationToken);
+        if (invalid is not null)
+        {
+            return invalid;
+        }
+
+        var result = await _configurationService.UpdateAsync(id, request, cancellationToken);
+
+        return result.Success ? Ok(ApiResponse.Ok(result.Data!, Meta)) : FromFailure(result);
     }
 }

@@ -35,7 +35,7 @@ public class ReminderRepository : IReminderRepository
             .ToListAsync(ct);
 
     public Task<ReminderConfiguration?> GetConfigurationForUpdateAsync(int id, CancellationToken ct = default) =>
-        Configurations().FirstOrDefaultAsync(r => r.Id == id, ct);
+        Configurations().Include(r => r.MessageTemplate).FirstOrDefaultAsync(r => r.Id == id, ct);
 
     public async Task<IReadOnlyList<ReminderLog>> GetLogsForAppointmentAsync(
         int appointmentId, CancellationToken cancellationToken = default) =>
