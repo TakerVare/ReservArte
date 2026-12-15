@@ -5,7 +5,7 @@ using ReservArte.Domain.Entities;
 namespace ReservArte.Application.Validators.Reminders;
 
 /// <summary>
-/// Validación de la actualización de una configuración de recordatorio (RA-869d7f5wx).
+/// Edición de un recordatorio del centro (F4c, `869d7f6aa`): antelación, canal y franja de envío.
 /// </summary>
 public class UpdateReminderConfigurationRequestValidator : AbstractValidator<UpdateReminderConfigurationRequest>
 {
