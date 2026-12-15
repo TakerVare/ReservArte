@@ -1,0 +1,153 @@
+/* Más que citas — web comercial (1an3cktg9w0).
+   Paleta y tipografía tomadas de gestoriaalgarate.com (decisión de Guillermo, 15-dic):
+   azul marino #163651, granate #9b042d, azul claro #c5d8eb; Montserrat y PT Sans (OFL, autoalojadas). */
+
+@font-face {
+  font-family: "Montserrat";
+  src: url("../fuentes/montserrat-latin-600-normal.woff2") format("woff2");
+  font-weight: 600; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "Montserrat";
+  src: url("../fuentes/montserrat-latin-700-normal.woff2") format("woff2");
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "PT Sans";
+  src: url("../fuentes/pt-sans-latin-400-normal.woff2") format("woff2");
+  font-weight: 400; font-style: normal; font-display: swap;
+}
+@font-face {
+  font-family: "PT Sans";
+  src: url("../fuentes/pt-sans-latin-700-normal.woff2") format("woff2");
+  font-weight: 700; font-style: normal; font-display: swap;
+}
+
+:root {
+  --marino: #163651;
+  --marino-oscuro: #0f2539;
+  --granate: #9b042d;
+  --granate-oscuro: #7a0323;
+  --azul-claro: #c5d8eb;
+  --fondo: #ffffff;
+  --fondo-suave: #f5f8fb;
+  --texto: #1f2933;
+  --texto-suave: #52606d;
+  --borde: #dde5ee;
+  --titulos: "Montserrat", Arial, Helvetica, sans-serif;
+  --cuerpo: "PT Sans", Arial, Helvetica, sans-serif;
+  --ancho: 68rem;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  margin: 0;
+  font-family: var(--cuerpo);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  color: var(--texto);
+  background: var(--fondo);
+}
+
+h1, h2, h3 {
+  font-family: var(--titulos);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--marino);
+  margin: 0 0 0.75rem;
+}
+h1 { font-size: clamp(2rem, 4vw + 1rem, 3.1rem); }
+h2 { font-size: clamp(1.5rem, 2vw + 1rem, 2.1rem); }
+h3 { font-size: 1.2rem; font-weight: 600; }
+
+p { margin: 0 0 1rem; }
+a { color: var(--granate); text-underline-offset: 0.15em; }
+a:hover { color: var(--granate-oscuro); }
+:focus-visible { outline: 3px solid var(--granate); outline-offset: 3px; }
+::selection { background: var(--marino); color: #fff; }
+
+.contenedor { width: min(100% - 2.5rem, var(--ancho)); margin-inline: auto; }
+
+.saltar {
+  position: absolute; left: -999px; top: 0;
+  background: var(--marino); color: #fff; padding: 0.6rem 1rem; z-index: 10;
+}
+.saltar:focus { left: 1rem; top: 1rem; }
+
+/* Cabecera */
+.cabecera { background: var(--fondo); border-bottom: 1px solid var(--borde); }
+.cabecera .contenedor {
+  display: flex; align-items: center; justify-content: space-between;
+  gap: 1rem; flex-wrap: wrap; padding-block: 0.9rem;
+}
+.marca {
+  display: inline-flex; align-items: center; gap: 0.65rem;
+  text-decoration: none; color: var(--marino);
+  font-family: var(--titulos); font-weight: 700; font-size: 1.3rem;
+}
+.marca img { width: 2.6rem; height: 2.6rem; }
+.marca span em { font-style: normal; color: var(--granate); }
+.menu { display: flex; gap: 1.4rem; flex-wrap: wrap; margin: 0; padding: 0; list-style: none; }
+.menu a {
+  color: var(--marino); text-decoration: none; font-family: var(--titulos);
+  font-weight: 600; font-size: 0.95rem;
+}
+.menu a:hover, .menu a[aria-current="page"] { color: var(--granate); }
+
+/* Portada */
+.portada { background: var(--marino); color: #fff; padding-block: 4.5rem 4rem; }
+.portada h1 { color: #fff; max-width: 20ch; }
+.portada p { color: var(--azul-claro); font-size: 1.2rem; max-width: 46ch; }
+.portada .antetitulo {
+  font-family: var(--titulos); font-weight: 600; text-transform: uppercase;
+  letter-spacing: 0.08em; font-size: 0.85rem; color: var(--azul-claro); margin-bottom: 1rem;
+}
+.boton {
+  display: inline-block; margin-top: 0.75rem; padding: 0.8rem 1.4rem; border-radius: 0.4rem;
+  background: var(--granate); color: #fff; text-decoration: none;
+  font-family: var(--titulos); font-weight: 600;
+}
+.boton:hover { background: var(--granate-oscuro); color: #fff; }
+
+/* Secciones */
+.seccion { padding-block: 3.5rem; }
+.seccion--suave { background: var(--fondo-suave); }
+.seccion .intro { color: var(--texto-suave); max-width: 60ch; }
+.subtitulo {
+  font-family: var(--titulos); font-weight: 600; color: var(--granate);
+  text-transform: uppercase; letter-spacing: 0.08em; font-size: 0.85rem; margin-bottom: 0.4rem;
+}
+
+.rejilla { display: grid; gap: 1.25rem; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); margin-top: 1.75rem; }
+.tarjeta {
+  background: var(--fondo); border: 1px solid var(--borde); border-top: 4px solid var(--marino);
+  border-radius: 0.5rem; padding: 1.4rem 1.4rem 0.6rem;
+}
+.tarjeta--acento { border-top-color: var(--granate); }
+
+.lista { padding-left: 1.2rem; }
+.lista li { margin-bottom: 0.5rem; }
+
+.aviso {
+  border-left: 4px solid var(--granate); background: var(--fondo);
+  padding: 1rem 1.25rem; margin-top: 1.5rem; border-radius: 0 0.4rem 0.4rem 0;
+}
+
+/* Páginas legales */
+.legal { padding-block: 3rem 4rem; max-width: 52rem; }
+.legal h2 { font-size: 1.35rem; margin-top: 2.2rem; }
+.legal .fecha { color: var(--texto-suave); }
+.legal dl { display: grid; grid-template-columns: max-content 1fr; gap: 0.35rem 1.25rem; }
+.legal dt { font-weight: 700; color: var(--marino); }
+.legal dd { margin: 0; }
+@media (max-width: 34rem) { .legal dl { grid-template-columns: 1fr; } .legal dd { margin-bottom: 0.5rem; } }
+
+/* Pie */
+.pie { background: var(--marino-oscuro); color: var(--azul-claro); padding-block: 2rem; font-size: 0.95rem; }
+.pie .contenedor { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.pie a { color: #fff; }
+.pie ul { display: flex; gap: 1.25rem; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; }
