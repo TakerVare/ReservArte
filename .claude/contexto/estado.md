@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-15 · Ubuntu (empieza F4b `1an3cktg62m`).
+**Última actualización:** 2026-12-15 · Ubuntu (empieza F5, H-69).
 
 ## Dónde estamos
 
@@ -31,7 +31,8 @@
 - Guillermo aprobó el 2026-09-24 todas las recomendaciones de la auditoría. El 2026-09-25 se crearon
   45 tareas y subtareas en ClickUp con 21 dependencias, y el orden propuesto está en `plan.md`
   (se confirma en la re-planificación, `869f6r4ec`).
-- **En curso (15-dic, Ubuntu):** `869d7exqg`, salida del sandbox de SES (sin rama): **solicitud enviada el 15-dic, PENDING** (comprobar con `aws sesv2 get-account --region eu-south-2 --profile reservarte`); al aprobarse, envío real de prueba. Web comercial
+- **En curso (15-dic, Ubuntu): F5 de la fábrica (H-69).** F5a `1an3cktgvde` (flujo en cuatro fases: tests de Claude, Qwen3.8 implementa, Qwen3.6 revisa y corrige, revisión final con Opus vigilando la cuota) y F5c `1an3cktgvdg` (re-atomizar todo con tests), las dos `in progress`; F5b `1an3cktgvdf` (24 h, perfil único y servicio) espera a F5a. F4c, cerrada y absorbida por F5c. **Bloqueos que necesitan a Guillermo: `.claude/contexto/bloqueos.md`.** Modelos en Ollama: `qwen3.8-q6:27b` (GGUF de unsloth con el renderer oficial) y `qwen3.6:27b-coding`; Ollama en perfil de noche. ia-local#9 (`--minutos-intento`) abierto.
+- **También en curso:** `869d7exqg`, salida del sandbox de SES (sin rama): **solicitud enviada el 15-dic, PENDING** (comprobar con `aws sesv2 get-account --region eu-south-2 --profile reservarte`); al aprobarse, envío real de prueba. Web comercial
   `1an3cktg9w0` **cerrada** (PR #154): https://masquecitas.com en S3 + CloudFront `E31SBDJJ4TSVEO`; republicar con
   `AWS_PROFILE=reservarte bash web-comercial/desplegar.sh`. CLI de AWS 2.44.0 en el Ubuntu (perfil SSO `reservarte`;
   por SSH, `aws sso login --profile reservarte --use-device-code`). F4b: PR #153 e ia-local#7 **fusionados**; sigue
