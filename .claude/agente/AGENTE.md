@@ -17,7 +17,10 @@ de tipos, métodos y variables, como el código que ya hay.
    Lee los ficheros de «Leer antes» y uno parecido al que vas a escribir: **copia su patrón**.
 3. Lee la regla de la zona que tocas: `.claude/rules/backend.md`, `frontend.md`, `contrato-api.md`
    o `datos.md`.
-4. Escribe primero el test que pide la definición de hecho, con su nombre exacto; luego el código.
+4. Si la tarea trae «Tests de aceptación (no se modifican)», esos ficheros **ya están en el repo y
+   son de solo lectura**: no los crees, no los edites ni los borres; implementa hasta que pasen. Si
+   no los trae, escribe primero el test que pide la definición de hecho, con su nombre exacto, y
+   luego el código.
 5. Verifica y corrige hasta que todo pase (abajo). No des nada por hecho sin ejecutarlo.
 
 ## Invariantes (romper una es un fallo, aunque los tests pasen)
