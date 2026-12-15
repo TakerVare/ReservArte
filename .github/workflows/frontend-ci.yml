@@ -3,7 +3,7 @@
 # los checks obligatorios en main llegan con RA-869f6r4t8 (el nombre del check es
 # «Frontend CI / lint-build»; se conserva aunque el job ya pase también los tests
 # unitarios de Vitest, RA-869eqxm8z, para no cambiar el check obligatorio de main).
-# Los E2E de Playwright llegarán con RA-869eqxm7w.
+# Los E2E de Playwright (red simulada, Chromium) van en el job «e2e» (RA-869eqxm7w).
 #
 # Sin filtro de rutas a propósito: un check obligatorio que no se ejecuta deja el
 # PR esperando para siempre. Las actions van fijadas por SHA (versión al lado).
@@ -61,3 +61,59 @@ jobs:
       # Licencias de npm contra scripts/licenses-allowed.json, sin dependencias (RA-1an3cktfy37).
       - name: Licencias (npm)
         run: node ../scripts/check-licenses.mjs npm
+
+  # E2E de Playwright en Chromium con la API simulada (sin backend). Job aparte para
+  # no tocar el check obligatorio «Frontend CI / lint-build».
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: reservarte-web
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Instalar Node 24 (LTS)
+        uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: reservarte-web/package-lock.json
+
+      - name: Instalar dependencias (npm ci)
+        run: npm ci --no-audit --no-fund
+
+      - name: Versión de Playwright
+        id: pw
+        run: echo "version=$(npx playwright --version | awk '{print $2}')" >> "$GITHUB_OUTPUT"
+
+      # Caché de los navegadores por versión de Playwright.
+      - name: Caché de navegadores de Playwright
+        id: pw-cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.pw.outputs.version }}-chromium
+
+      # Con caché solo hacen falta las dependencias del sistema.
+      - name: Instalar Chromium y dependencias
+        if: steps.pw-cache.outputs.cache-hit != 'true'
+        run: npx playwright install --with-deps chromium
+
+      - name: Instalar dependencias del sistema de Chromium
+        if: steps.pw-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
+
+      - name: E2E (Chromium)
+        run: npx playwright test --project=chromium
+
+      - name: Informe de Playwright
+        if: failure()
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: playwright-report
+          path: reservarte-web/playwright-report/
+          retention-days: 7
+          if-no-files-found: ignore
