@@ -31,7 +31,7 @@
 - Guillermo aprobó el 2026-09-24 todas las recomendaciones de la auditoría. El 2026-09-25 se crearon
   45 tareas y subtareas en ClickUp con 21 dependencias, y el orden propuesto está en `plan.md`
   (se confirma en la re-planificación, `869f6r4ec`).
-- **En curso (15-dic, Ubuntu):** `869d7exqg`, salida del sandbox de SES (sin rama: es un trámite en AWS). Web comercial
+- **En curso (15-dic, Ubuntu):** `869d7exqg`, salida del sandbox de SES (sin rama): **solicitud enviada el 15-dic, PENDING** (comprobar con `aws sesv2 get-account --region eu-south-2 --profile reservarte`); al aprobarse, envío real de prueba. Web comercial
   `1an3cktg9w0` **cerrada** (PR #154): https://masquecitas.com en S3 + CloudFront `E31SBDJJ4TSVEO`; republicar con
   `AWS_PROFILE=reservarte bash web-comercial/desplegar.sh`. CLI de AWS 2.44.0 en el Ubuntu (perfil SSO `reservarte`;
   por SSH, `aws sso login --profile reservarte --use-device-code`). F4b: PR #153 e ia-local#7 **fusionados**; sigue
