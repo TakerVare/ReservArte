@@ -2,35 +2,44 @@ using System.Text.RegularExpressions;
 
 namespace ReservArte.Infrastructure.Services;
 
-public static class PhoneNumbers
+/// <summary>Teléfonos en formato internacional E.164 (+ y de 8 a 15 dígitos), para WhatsApp.</summary>
+public static partial class PhoneNumbers
 {
+    /// <summary>
+    /// Quita espacios, guiones, puntos y paréntesis; «00» inicial pasa a «+»; un número sin prefijo
+    /// de 9 dígitos recibe el prefijo del país por defecto. Cualquier otra cosa (letras, un «+» que no
+    /// va al principio, un número local de otra longitud) devuelve <c>null</c>.
+    /// </summary>
     public static string? ToE164(string? phone, string defaultCountryCode = "34")
     {
         if (string.IsNullOrWhiteSpace(phone))
-            return null;
-
-        // Remove all non-digit characters except +
-        var digitsOnly = Regex.Replace(phone, @"[^\d+]", "");
-
-        // If it starts with 00, replace with +
-        if (digitsOnly.StartsWith("00"))
         {
-            digitsOnly = "+" + digitsOnly.Substring(2);
+            return null;
         }
 
-        // If it doesn't start with +, assume default country code
-        if (!digitsOnly.StartsWith("+"))
+        var limpio = Separadores().Replace(phone, "");
+        if (limpio.StartsWith("00", StringComparison.Ordinal))
         {
-            digitsOnly = $"+{defaultCountryCode}{digitsOnly}";
+            limpio = "+" + limpio[2..];
+        }
+        else if (!limpio.StartsWith('+'))
+        {
+            if (!SoloDigitos().IsMatch(limpio) || limpio.Length != 9)
+            {
+                return null;
+            }
+            limpio = $"+{defaultCountryCode}{limpio}";
         }
 
-        // Remove leading +
-        var phoneNumber = digitsOnly.Substring(1);
-
-        // Check if the number of digits is between 8 and 15
-        if (phoneNumber.Length < 8 || phoneNumber.Length > 15)
-            return null;
-
-        return digitsOnly;
+        return E164().IsMatch(limpio) ? limpio : null;
     }
+
+    [GeneratedRegex(@"[\s\-.()]")]
+    private static partial Regex Separadores();
+
+    [GeneratedRegex(@"^\d+$")]
+    private static partial Regex SoloDigitos();
+
+    [GeneratedRegex(@"^\+\d{8,15}$")]
+    private static partial Regex E164();
 }
