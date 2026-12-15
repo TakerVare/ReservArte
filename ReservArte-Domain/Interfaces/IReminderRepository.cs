@@ -15,7 +15,7 @@ public interface IReminderRepository
     /// <summary>Un recordatorio del centro, vigente o no. Sin seguimiento.</summary>
     Task<ReminderConfiguration?> GetConfigurationAsync(int id, CancellationToken cancellationToken = default);
 
-    /// <summary>Todos los recordatorios del centro, activos o no, por orden. Con seguimiento.</summary>
+    /// <summary>Todos los recordatorios del centro, activos o no, por orden, con su plantilla. Sin seguimiento.</summary>
     Task<IReadOnlyList<ReminderConfiguration>> GetConfigurationsAsync(
         CancellationToken ct = default);
 

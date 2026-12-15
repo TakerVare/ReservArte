@@ -29,15 +29,13 @@ public class ReminderRepository : IReminderRepository
 
     public async Task<IReadOnlyList<ReminderConfiguration>> GetConfigurationsAsync(
         CancellationToken ct = default) =>
-        await Configurations()
+        await Configurations().AsNoTracking()
             .Include(r => r.MessageTemplate)
             .OrderBy(r => r.ReminderOrder)
             .ToListAsync(ct);
 
     public Task<ReminderConfiguration?> GetConfigurationForUpdateAsync(int id, CancellationToken ct = default) =>
-        Configurations()
-            .Include(r => r.MessageTemplate)
-            .FirstOrDefaultAsync(r => r.Id == id, ct);
+        Configurations().FirstOrDefaultAsync(r => r.Id == id, ct);
 
     public async Task<IReadOnlyList<ReminderLog>> GetLogsForAppointmentAsync(
         int appointmentId, CancellationToken cancellationToken = default) =>

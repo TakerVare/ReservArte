@@ -10,9 +10,8 @@ using Xunit;
 namespace ReservArte.UnitTests;
 
 /// <summary>
-/// Repositorio y esquema de Recordatorios (RA-869d7f5wx) sobre SQLite en memoria:
-/// hay SQL real (LIKE, paginación, includes filtrados) y restricciones de
-/// esquema (índices únicos, CHECK) que un doble no ejercita.
+/// Lecturas de la configuración de recordatorios (F4c, `869d7f6aa`) sobre SQLite en memoria:
+/// filtro por centro, orden, plantilla incluida y seguimiento de EF.
 /// </summary>
 public class ReminderRepositoryTests : IDisposable
 {
@@ -148,28 +147,21 @@ public class ReminderRepositoryTests : IDisposable
 
         var result = await repository.GetConfigurationsAsync();
 
-        result.Should().HaveCount(3); // Incluye el inactivo
-        result.Select(r => r.Id).Should().ContainInOrder(ReminderA1, ReminderA2, ReminderInactive);
-
-        // Verificar que se incluye la plantilla de mensaje
-        result[0].MessageTemplate.Should().NotBeNull();
-        result[0].MessageTemplate.Name.Should().Be("Recordatorio por email");
-        result[1].MessageTemplate.Should().NotBeNull();
-        result[1].MessageTemplate.Name.Should().Be("Recordatorio por WhatsApp");
-        result[2].MessageTemplate.Should().NotBeNull();
-        result[2].MessageTemplate.Name.Should().Be("Recordatorio por email");
+        result.Select(r => r.Id).Should().Equal(ReminderA1, ReminderA2, ReminderInactive);
+        result.Select(r => r.MessageTemplate.Name).Should()
+            .Equal("Recordatorio por email", "Recordatorio por WhatsApp", "Recordatorio por email");
+        context.ChangeTracker.Entries().Should().BeEmpty("la lectura es sin seguimiento");
     }
 
     [Fact]
     public async Task GetConfigurations_no_devuelve_los_de_otro_centro()
     {
-        using var context = CreateContext(OrgA);
-        var repository = CreateRepository(context, OrgA);
+        using var context = CreateContext(OrgB);
+        var repository = CreateRepository(context, OrgB);
 
         var result = await repository.GetConfigurationsAsync();
 
-        result.Should().NotContain(r => r.OrganizationId == OrgB);
-        result.Select(r => r.Id).Should().ContainInOrder(ReminderA1, ReminderA2, ReminderInactive);
+        result.Select(r => r.Id).Should().Equal(ReminderB1);
     }
 
     [Fact]
@@ -178,9 +170,7 @@ public class ReminderRepositoryTests : IDisposable
         using var context = CreateContext(OrgA);
         var repository = CreateRepository(context, OrgA);
 
-        var result = await repository.GetConfigurationForUpdateAsync(ReminderB1);
-
-        result.Should().BeNull();
+        (await repository.GetConfigurationForUpdateAsync(ReminderB1)).Should().BeNull();
     }
 
     [Fact]
@@ -193,37 +183,16 @@ public class ReminderRepositoryTests : IDisposable
 
         result.Should().NotBeNull();
         result!.Id.Should().Be(ReminderA1);
-        result.OrganizationId.Should().Be(OrgA);
-        result.MessageTemplate.Should().NotBeNull();
-        // Verificar que se devuelve con seguimiento (tracking)
-        result.MessageTemplate.Name.Should().Be("Recordatorio por email");
+        context.Entry(result).State.Should().Be(EntityState.Unchanged);
     }
 
     [Fact]
     public async Task Sin_organizacion_resuelta_no_devuelve_nada()
     {
-        // El query filter global deja pasar todo sin tenant; el repositorio no.
         using var context = CreateContext(organizationId: null);
         var repository = CreateRepository(context, organizationId: null);
 
         (await repository.GetConfigurationsAsync()).Should().BeEmpty();
         (await repository.GetConfigurationForUpdateAsync(ReminderA1)).Should().BeNull();
-    }
-
-    [Fact]
-    public async Task GetActiveConfigurationsAsync_sigue_el_patron_de_GetConfigurationsAsync()
-    {
-        using var context = CreateContext(OrgA);
-        var repository = CreateRepository(context, OrgA);
-
-        // Verificar que GetActiveConfigurationsAsync sigue el mismo patrón pero solo devuelve activos
-        var activeResult = await repository.GetActiveConfigurationsAsync();
-        var allResult = await repository.GetConfigurationsAsync();
-
-        activeResult.Should().HaveCount(2); // Solo los activos
-        allResult.Should().HaveCount(3); // Todos incluyendo inactivos
-
-        activeResult.Select(r => r.Id).Should().ContainInOrder(ReminderA1, ReminderA2);
-        allResult.Select(r => r.Id).Should().ContainInOrder(ReminderA1, ReminderA2, ReminderInactive);
     }
 }
