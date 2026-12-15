@@ -178,8 +178,9 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
   (`869f6r785`), guiado por Claude paso a paso. **Cuenta de AWS montada el 23-nov** (H-52; detalle
   en `historial.md`): titular, Guillermo como persona física; Organizations con la cuenta personal
   como administración y la cuenta miembro ReservArte; Identity Center en `eu-south-2` con MFA; se
-  entra siempre por el portal de acceso con `guillermo`, nunca como raíz. **Falta el dominio:**
-  nombre y registrador, sin contestar. No hay rama abierta.
+  entra siempre por el portal de acceso con `guillermo`, nunca como raíz. **Dominio (15-dic, H-67):**
+  `masquecitas.com` y `morethanbrows.es` registrados (`masquecitas.es`, pendiente); `{centro}.masquecitas.com` siempre y
+  dominio del cliente opcional (piloto `citas.morethanbrows.es`); tarea `1an3cktg8pr` en backlog. Siguiente trámite: SES (`869d7exmk`). No hay rama abierta.
   Trámite de Guillermo para probar Meta de verdad: app de desarrollador en Meta con número de pruebas.
 
 - **Elegir la siguiente tarea** (A, B o C de «Tarea en curso») y, si es la A, contestar sus dos
