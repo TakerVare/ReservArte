@@ -1,6 +1,3 @@
-using System;
-using System.Security.Cryptography;
-
 using AwesomeAssertions;
 using ReservArte.Infrastructure.Services;
 using Xunit;
@@ -9,115 +6,83 @@ namespace ReservArte.UnitTests;
 
 public class ConfirmationTokenFactoryTests
 {
+    private static readonly DateTime Now = new(2026, 12, 15, 10, 30, 0, DateTimeKind.Utc);
+
     [Fact]
     public void El_token_en_claro_tiene_43_caracteres_url_seguros()
     {
-        // Arrange
-        var now = DateTime.UtcNow;
+        var (_, plainToken) = ConfirmationTokenFactory.Create(123, "confirm", Now);
 
-        // Act
-        var (entity, plainToken) = ConfirmationTokenFactory.Create(123, "confirm", now);
-
-        // Assert
-        plainToken.Should().HaveLength(43);
-        plainToken.Should().MatchRegex(@"^[a-zA-Z0-9_-]+$");
+        plainToken.Should().HaveLength(43).And.MatchRegex(@"^[A-Za-z0-9_-]+$");
     }
 
     [Fact]
     public void La_entidad_guarda_el_hash_de_64_caracteres_y_no_el_token()
     {
-        // Arrange
-        var now = DateTime.UtcNow;
+        var (entity, plainToken) = ConfirmationTokenFactory.Create(123, "confirm", Now);
 
-        // Act
-        var (entity, plainToken) = ConfirmationTokenFactory.Create(123, "confirm", now);
-
-        // Assert
-        entity.Token.Should().HaveLength(64);
-        entity.Token.Should().MatchRegex(@"^[a-f0-9]+$");
+        entity.Token.Should().MatchRegex(@"^[a-f0-9]{64}$");
         entity.Token.Should().NotContain(plainToken);
     }
 
     [Fact]
     public void Hash_de_un_token_es_igual_al_token_guardado_en_la_entidad()
     {
-        // Arrange
-        var now = DateTime.UtcNow;
+        var (entity, plainToken) = ConfirmationTokenFactory.Create(123, "confirm", Now);
 
-        // Act
-        var (entity, plainToken) = ConfirmationTokenFactory.Create(123, "confirm", now);
-        var hashResult = ConfirmationTokenFactory.Hash(plainToken);
-
-        // Assert
-        entity.Token.Should().Be(hashResult);
+        ConfirmationTokenFactory.Hash(plainToken).Should().Be(entity.Token);
     }
 
     [Fact]
-    public void Hash_con_entrada_que_no_es_base64_devuelve_64_caracteres_hexadecimales_sin_lanzar()
+    public void Hash_es_el_SHA256_del_texto_UTF8()
     {
-        // Arrange
-        var testInputs = new[] { "no-es-un-token!!", "a", "", "¡Hola!", "1234567890" };
+        // Vector conocido de SHA-256 para "abc" (FIPS 180-2)
+        ConfirmationTokenFactory.Hash("abc").Should()
+            .Be("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+    }
 
-        // Act & Assert
-        foreach (var input in testInputs)
-        {
-            var hashResult = ConfirmationTokenFactory.Hash(input);
-            hashResult.Should().HaveLength(64);
-            hashResult.Should().MatchRegex(@"^[a-f0-9]+$");
-        }
+    [Theory]
+    [InlineData("no-es-un-token!!")]
+    [InlineData("a")]
+    [InlineData("")]
+    [InlineData("¡Hola!")]
+    [InlineData("1234567890")]
+    public void Hash_con_entrada_que_no_es_base64_devuelve_64_caracteres_hexadecimales_sin_lanzar(string input)
+    {
+        ConfirmationTokenFactory.Hash(input).Should().MatchRegex(@"^[a-f0-9]{64}$");
     }
 
     [Fact]
     public void Caduca_a_las_48_horas()
     {
-        // Arrange
-        var now = DateTime.UtcNow;
+        var (entity, _) = ConfirmationTokenFactory.Create(123, "confirm", Now);
 
-        // Act
-        var (entity, plainToken) = ConfirmationTokenFactory.Create(123, "confirm", now);
-
-        // Assert
-        entity.ExpiresAt.Should().BeCloseTo(now.AddHours(48), TimeSpan.FromMinutes(1));
+        entity.ExpiresAt.Should().Be(Now.AddHours(48));
     }
 
     [Fact]
     public void Fecha_de_creacion_es_exacta()
     {
-        // Arrange
-        var now = DateTime.UtcNow;
+        var (entity, _) = ConfirmationTokenFactory.Create(123, "confirm", Now);
 
-        // Act
-        var (entity, plainToken) = ConfirmationTokenFactory.Create(123, "confirm", now);
-
-        // Assert
-        entity.CreatedAt.Should().BeCloseTo(now, TimeSpan.FromMinutes(1));
+        entity.CreatedAt.Should().Be(Now);
     }
 
     [Fact]
     public void Dos_tokens_seguidos_son_distintos()
     {
-        // Arrange
-        var now = DateTime.UtcNow;
+        var (primera, primerToken) = ConfirmationTokenFactory.Create(123, "confirm", Now);
+        var (segunda, segundoToken) = ConfirmationTokenFactory.Create(123, "confirm", Now);
 
-        // Act
-        var (entity1, plainToken1) = ConfirmationTokenFactory.Create(123, "confirm", now);
-        var (entity2, plainToken2) = ConfirmationTokenFactory.Create(123, "confirm", now);
-
-        // Assert
-        entity1.Token.Should().NotBe(entity2.Token);
-        plainToken1.Should().NotBe(plainToken2);
+        primerToken.Should().NotBe(segundoToken);
+        primera.Token.Should().NotBe(segunda.Token);
     }
 
     [Fact]
     public void Una_accion_desconocida_lanza_ArgumentException()
     {
-        // Arrange
-        var now = DateTime.UtcNow;
+        var act = () => ConfirmationTokenFactory.Create(123, "invalid-action", Now);
 
-        // Act & Assert
-        var act = () => ConfirmationTokenFactory.Create(123, "invalid-action", now);
-
-        act.Should().Throw<ArgumentException>()
-            .WithMessage("*Acción no válida*");
+        act.Should().Throw<ArgumentException>().WithMessage("*Acción no válida*");
     }
 }

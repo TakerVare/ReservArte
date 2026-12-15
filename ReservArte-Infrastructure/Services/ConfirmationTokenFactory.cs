@@ -50,10 +50,7 @@ public static class ConfirmationTokenFactory
     /// <returns>Hash SHA-256 en hexadecimal minúsculas (64 caracteres).</returns>
     public static string Hash(string plainToken)
     {
-        using var sha256 = SHA256.Create();
-        byte[] tokenBytes = Encoding.UTF8.GetBytes(plainToken);
-        byte[] hashBytes = sha256.ComputeHash(tokenBytes);
-        return Convert.ToHexString(hashBytes).ToLowerInvariant();
+        return Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(plainToken))).ToLowerInvariant();
     }
 
     private static string Base64UrlEncode(byte[] input)
