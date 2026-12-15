@@ -32,7 +32,12 @@
   45 tareas y subtareas en ClickUp con 21 dependencias, y el orden propuesto está en `plan.md`
   (se confirma en la re-planificación, `869f6r4ec`).
 - **En curso (15-dic, Ubuntu):** `1an3cktg9w0`, web comercial mínima en `masquecitas.com` (rama
-  `feature/1an3cktg9w0-web-comercial`), mientras F4b espera la revisión del PR #153.
+  `feature/1an3cktg9w0-web-comercial`, **PR #154 abierto**). **Publicada** en https://masquecitas.com: S3 privado
+  `masquecitas-web` (eu-south-2), CloudFront `E31SBDJJ4TSVEO` con OAC, ACM en us-east-1, alias A/AAAA en Route 53;
+  `www` redirige al dominio. Republicar: `AWS_PROFILE=reservarte bash web-comercial/desplegar.sh`. CLI de AWS 2.44.0
+  en el Ubuntu (`~/.local/bin`, perfil SSO `reservarte`; por SSH, `aws sso login --profile reservarte --use-device-code`).
+  F4b: PR #153 e ia-local#7 **fusionados**; la tarea sigue `in progress` hasta usar `/revisar-agente` el 16-dic
+  (después, su entrada en `historial.md`).
 
 ## Tarea en curso
 
