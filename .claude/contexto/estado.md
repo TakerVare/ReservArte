@@ -52,7 +52,7 @@ Siguiente: web comercial `1an3cktg9w0` (acordada; diseño de Gestoría Algárate
 aplazada hasta la web comercial y el envío real.
 
 Último cierre: `1an3cktg5qe` **F4a, cola nocturna** (15-dic, Ubuntu; ia-local#6 y PR #152). **Cron activo:** cada día a la
-01:00, `agente-cola --perfil-noche --salud` (quitarlo: `crontab -l | grep -v '# AgenteCola$' | crontab -`); resumen
+01:00, `agente-cola --perfil-noche --salud --max-claude 4 --maximo 6` (tope subido el 15-dic con OK de Guillermo; quitarlo: `crontab -l | grep -v '# AgenteCola$' | crontab -`); resumen
 en `~/ia-local/agente/logs/cola-ultima.md`. Primera noche: PR #150 (fusión automática), PR #151 (fusionado por
 Guillermo; deuda `1an3cktg7t5` para `Hash`, bloquea `1an3cktfxwp`) y `5xj` fallida por `scope-check.sh`,
 arreglado en el PR #152 (`1an3cktg7k7`). Sin `agente-listo` en `1an3cktg7t5`: pendiente del OK de Guillermo.
