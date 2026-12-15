@@ -237,8 +237,10 @@ de 1-2 h. Por debajo, el modelo local se queda en tareas de 30-60 min y el resto
 ### Fase F4 — Operación
 
 - **Noche:** cola del agente y ejecución de salud.
-- **Mañana:** `/revisar-agente` (skill nueva): Claude resume los PR de la noche, revisa los fallidos,
-  propone escalados y actualiza `estado.md`; Guillermo revisa y fusiona.
+- **Mañana:** `/revisar-agente` (`.claude/skills/revisar-agente/SKILL.md`, F4b): Claude resume la
+  cola y la salud de `develop`, los PR de la noche (CI, revisión, fusión), clasifica los fallidos
+  (fábrica, descripción, tarea grande, límite del modelo, paquete nuevo) y propone qué hacer, señala lo
+  que espera a Guillermo y anota la noche en `estado.md`; Guillermo revisa y fusiona.
 - **Semanal:** métricas y ajuste del reparto local / Claude.
 - **F4b** (`1an3cktg62m`): `/revisar-agente` y **medición A/B del índice semántico** (14-dic, a
   petición de Guillermo): 4 tareas locales × {con índice, `--sin-indice`} × {descripción completa,

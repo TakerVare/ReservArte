@@ -111,7 +111,8 @@ arranque), vol. 2 `reservarte-memoria-2-implementacion-y-desarrollo.md` (§9, de
 vol. 3 `reservarte-memoria-3-planificacion-y-gestion.md` (plan y gestión), estrategia de testing,
 guía de user secrets (`Project-Init/`), accesibilidad e i18n, guía de Redsys y scripts de instalación.
 
-Skills: `/estado`, `/siguiente`, `/cerrar-tarea`, `/cerrar-bloque`, `/traspaso`.
+Skills: `/estado`, `/siguiente`, `/cerrar-tarea`, `/cerrar-bloque`, `/traspaso` y, en el Ubuntu,
+`/revisar-agente` (la noche de la fábrica local).
 
 ## Invariantes (el detalle está en `.claude/rules/`)
 
