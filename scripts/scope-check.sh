@@ -9,7 +9,9 @@
 #              merge-base, e incluye lo commiteado, lo modificado sin commitear y lo nuevo sin seguir
 # Rutas: exactas o globs. `*` no cruza carpetas, `**` sí, `?` es un carácter; una ruta acabada en /
 # es la carpeta entera. Una línea con `ruta` entre comillas invertidas toma esa ruta y lo demás es
-# comentario; «(nuevo)» en el comentario exige que el fichero sea nuevo.
+# comentario; «(nuevo)» en el comentario exige que el fichero sea nuevo. Una línea puede llevar
+# varias rutas separadas por coma, «;» o «y» (`a` (nuevo), `b` y `c`); un `código` dentro de un
+# comentario no cuenta como ruta.
 # Tests: un test que ya existía (tests/, reservarte-web/e2e/, __tests__/, *.spec.ts, *.test.ts) solo
 # se puede modificar o borrar si lo permite una ruta exacta o un glob que empiece en una carpeta de
 # tests. Un glob general (`ReservArte-API/**`) no basta. Los tests nuevos siguen la regla normal.
@@ -42,18 +44,38 @@ while IFS= read -r raw; do
   line="${raw%$'\r'}"
   line="$(sed -E 's/^[[:space:]]*([-*+][[:space:]]+)?//; s/[[:space:]]+$//' <<<"$line")"
   [[ -z "$line" || "$line" == \#* ]] && continue
-  if [[ "$line" =~ \`([^\`]+)\` ]]; then
-    path="${BASH_REMATCH[1]}"; note="${line#*\`"$path"\`}"
+  if [[ "$line" == *\`*\`* ]]; then
+    # Varias rutas por línea: la primera entre comillas invertidas siempre cuenta; las siguientes,
+    # solo si las separa de la anterior una coma, «;» o «y» (sin contar los comentarios entre
+    # paréntesis). Así, «(solo el `Include`)» es comentario y no ruta.
+    # El texto entre una ruta y la siguiente es el comentario de la primera («(nuevo)» incluido).
+    rest="$line"; current=""; note=""
+    while [[ "$rest" =~ ^([^\`]*)\`([^\`]+)\`(.*)$ ]]; do
+      before="${BASH_REMATCH[1]}"; seg="${BASH_REMATCH[2]}"; rest="${BASH_REMATCH[3]}"
+      sep="$(sed -E 's/\([^)]*\)//g; s/[[:space:]]+//g' <<<"$before")"
+      if [[ -z "$current" ]]; then
+        current="$seg"
+      elif [[ "$sep" == "," || "$sep" == ";" || "$sep" == "y" ]]; then
+        patterns+=("$current"); notes+=("$note$before")
+        current="$seg"; note=""
+      else
+        note+="$before\`$seg\`"
+      fi
+    done
+    patterns+=("$current"); notes+=("$note$rest")
   elif [[ "$line" != *[[:space:]]* ]]; then
-    path="$line"; note=""
+    patterns+=("$line"); notes+=("")
   else
     echo "aviso: línea sin ruta, ignorada: $line"
     continue
   fi
-  path="${path#./}"
-  [[ "$path" == */ ]] && path="$path**"
-  patterns+=("$path"); notes+=("$note")
 done < <(section)
+
+for i in "${!patterns[@]}"; do
+  p="${patterns[$i]#./}"
+  [[ "$p" == */ ]] && p="$p**"
+  patterns[$i]="$p"
+done
 
 if (( ${#patterns[@]} == 0 )); then
   echo "scope-check: «$spec» no tiene ninguna ruta permitida" >&2

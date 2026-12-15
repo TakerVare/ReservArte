@@ -6,7 +6,7 @@
 # Uso: scripts/verify.sh <backend|frontend|all|e2e> [--offline] [--all-browsers]
 #   backend    restore, build Release con avisos como errores, unitarios, integración, formato y
 #              script del esquema al día con las migraciones (necesita dotnet-ef 10.0.x) y licencias
-#              de NuGet
+#              de NuGet, y tests de los scripts de la fábrica (scope-check.sh)
 #   frontend   npm ci, lint sin avisos, Vitest, build y licencias de npm
 #   all        backend y frontend
 #   e2e        Playwright (Chromium; --all-browsers para los tres). La mayoría de los specs
@@ -104,6 +104,7 @@ backend() {
     skip backend-schema "falta dotnet-ef (dotnet tool install -g dotnet-ef --version 10.0.16)"
   fi
   step backend-licenses "$ROOT" node scripts/check-licenses.mjs nuget
+  step backend-scripts "$ROOT" bash scripts/tests/scope-check.test.sh
 }
 
 frontend() {
