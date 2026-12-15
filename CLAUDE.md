@@ -86,7 +86,10 @@ de tarea: `/traspaso`.
 
 Un orquestador en `~/ia-local` ejecuta sin interacción las tareas de ClickUp con `agente-listo`
 (modelo local o Claude), abre los PR desde el host y **fusiona solo a `develop`** los que cumplen
-las condiciones de `.claude/rules/fabrica.md`; el resto espera a Guillermo. Las `decision-tecnica`
+las condiciones de `.claude/rules/fabrica.md`; el resto espera a Guillermo. Flujo (H-69): Claude
+escribe los tests de aceptación, Qwen3.8 implementa, Qwen3.6 revisa y corrige, y Opus hace la
+revisión final con tope diario; las validaciones pesadas de Claude en el Ubuntu van con el cerrojo de
+máquina (`con-maquina.sh`). Las `decision-tecnica`
 se aplican a los 3 días sin respuesta; las `decision-producto`, nunca. Reglas completas en
 `.claude/rules/fabrica.md`; plan en `.claude/contexto/fabrica-local.md`. **Modo agente:** si te han dado
 `.claude/agente/AGENTE.md`, manda ese fichero: sin arranque de sesión, sin `estado.md` y sin coordinar.

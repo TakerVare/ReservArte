@@ -10,8 +10,25 @@ paths:
 # Fábrica local: reglas de operación (H-56, 2026-12-13)
 
 Un orquestador en `~/ia-local` ejecuta tareas atómicas de ClickUp sin interacción: el modelo local
-(`qwen3-coder:30b`) o Claude. Plan, fases y arquitectura en `.claude/contexto/fabrica-local.md`;
-formato de tarea en `.claude/contexto/plantillas/tarea-atomica.md`.
+o Claude. Plan, fases y arquitectura en `.claude/contexto/fabrica-local.md`; formato de tarea en
+`.claude/contexto/plantillas/tarea-atomica.md`.
+
+- **Flujo de cuatro fases (H-69, F5a, 2026-12-15):**
+  1. **Claude escribe los tests de aceptación** en la descripción de la tarea (sección «Tests de
+     aceptación (no se modifican)») y los valida antes con una implementación de referencia y
+     mutaciones.
+  2. **Qwen3.8 implementa** (`IA_MODELO_LOCAL`). El host crea esos tests en el clon antes de
+     empezar y los monta **en solo lectura** en cada contenedor del agente; si aun así cambian, los
+     restaura y el PR no se fusiona solo.
+  3. **Qwen3.6 coding revisa y corrige** (`IA_MODELO_REVISOR`); si sus correcciones no pasan la
+     verificación, se queda la implementación.
+  4. **Revisión final de Claude** con **Opus** (`IA_MODELO_REVISION`), con un tope diario
+     (`IA_REVISION_MAX_DIA`, 12). Pasado el tope, o si Opus no responde, revisa **Sonnet**. Cada
+     revisión queda en `~/ia-local/agente/logs/cuota-claude.tsv`. Si pide cambios, Qwen3.6 hace un
+     segundo intento con esa revisión y se vuelve a revisar.
+- **Cerrojo de máquina:** una tarea de la fábrica o una validación pesada a la vez en el Ubuntu
+  (`~/ia-local/agente/maquina.lock`). Las validaciones de Claude fuera de la fábrica pasan por
+  `agente/tarea/con-maquina.sh`; quien llega después espera, nadie abandona.
 
 - **Cola:** tareas con `agente-listo` cuyas dependencias estén cerradas, una a la vez. El ejecutor
   lo dice su etiqueta (`ejecutor-local`, `ejecutor-claude`); `humano` y las de decisión nunca

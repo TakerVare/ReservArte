@@ -13,6 +13,12 @@
   cubre; `ejecutor-claude` si hay diseño, seguridad, migraciones o varias capas; `humano` para
   consolas, cuentas y trámites) y `fusion-manual` si toca algo excluido de la fusión automática.
 - **Estimación** en minutos (`--estimate`) y dependencias con `depend`.
+- **Tests de aceptación (H-69):** los escribe Claude, enteros, en la descripción. Antes de
+  publicarlos los valida en un worktree desechable: una implementación de referencia los pone en
+  verde y unas mutaciones deliberadas los ponen en rojo. Cada fichero va como `### \`ruta\`` seguido
+  de su bloque de código; el orquestador los extrae byte a byte, así que dentro del bloque no puede
+  haber una línea que sea solo ```` ``` ````. Con la red simulada, la SPA usa el adaptador de Axios,
+  no mocks de módulo.
 
 ## Descripción (en este orden, siempre)
 
@@ -31,8 +37,17 @@ Una o dos frases: qué cambia para quien usa el producto o para el código.
 ## Fuera de alcance
 - Lo que parece relacionado pero no se toca.
 
+## Tests de aceptación (no se modifican)
+
+Créalos **tal cual**. Si un test no pasa, el fallo está en la implementación, no en el test.
+
+### `tests/ReservArte.UnitTests/NombreTests.cs`
+
+(bloque de código con el fichero entero: `csharp` o `ts`)
+
 ## Rutas permitidas
-- `ruta/exacta` o `carpeta/**` (lo que comprueba `scripts/scope-check.sh`)
+- `ruta/exacta` o `carpeta/**` (lo que comprueba `scripts/scope-check.sh`); incluye los tests de
+  arriba
 
 ## Definición de hecho
 - [ ] Test nuevo `NombreExacto_DelTest` en `ruta/del/test`, en verde.
