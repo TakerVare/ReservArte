@@ -237,14 +237,35 @@ de 1-2 h. Por debajo, el modelo local se queda en tareas de 30-60 min y el resto
 ### Fase F4 — Operación
 
 - **Noche:** cola del agente y ejecución de salud.
-- **Mañana:** `/revisar-agente` (skill nueva): Claude resume los PR de la noche, revisa los fallidos,
-  propone escalados y actualiza `estado.md`; Guillermo revisa y fusiona.
+- **Mañana:** `/revisar-agente` (`.claude/skills/revisar-agente/SKILL.md`, F4b): Claude resume la
+  cola y la salud de `develop`, los PR de la noche (CI, revisión, fusión), clasifica los fallidos
+  (fábrica, descripción, tarea grande, límite del modelo, paquete nuevo) y propone qué hacer, señala lo
+  que espera a Guillermo y anota la noche en `estado.md`; Guillermo revisa y fusiona.
 - **Semanal:** métricas y ajuste del reparto local / Claude.
 - **F4b** (`1an3cktg62m`): `/revisar-agente` y **medición A/B del índice semántico** (14-dic, a
   petición de Guillermo): 4 tareas locales × {con índice, `--sin-indice`} × {descripción completa,
   sin «Leer antes»}, 16 ejecuciones sin entrega; éxito, duración, turnos y uso de `buscador`. Si el
   índice no mejora el éxito ni recorta ≥ 20 % el tiempo, el reindexado por tarea se apaga y el índice
   queda opcional (decide Guillermo con los datos).
+- **Resultado A/B (15-dic, `ab-indice.sh`, ia-local `agente/medir/ab-20261215-0837/`):** 4 tareas
+  locales (`5xj` y `xwv` sobre `develop`; `fxva` y `xwc`, de F3, sobre el commit anterior a su PR, con
+  una copia del índice puesta al día con esa base), `qwen3-coder:30b`, perfil de noche, una repetición.
+
+  | Índice | Descripción | Éxitos | Min medios (éxitos) | Turnos medios |
+  |---|---|---|---|---|
+  | sí | completa | 3/4 | 7,7 | 106 |
+  | no | completa | 3/4 | 7,7 | 72 |
+  | sí | sin «Leer antes» | 3/4 | 5,0 | 72 |
+  | no | sin «Leer antes» | 2/4 | 5,0 | 103 |
+
+  - Con la descripción completa, el índice no cambia el éxito ni el tiempo (y sube los turnos).
+  - Sin «Leer antes», el índice evita el único fallo atribuible a la variante (`fxva`) y el agente lo
+    usa (2-5 llamadas al buscador); sin índice, `xwc` necesitó dos intentos.
+  - `xwv` (job de Hangfire con test de integración, 60 min) falla en las cuatro variantes: excede al
+    modelo local, no al índice.
+  - Muestra pequeña (una ejecución por celda): la señal es débil. Por el criterio acordado («si ayuda
+    solo sin “Leer antes”, se mantiene»), **se mantiene el índice y el reindexado por tarea**; no se
+    aligera la atomización hasta tener más datos (la cola acumula métricas cada noche).
 
 **Total hasta operar:** ≈ 37 h de trabajo con Claude, ≈ 1,5 semanas a 25 h. Se puede intercalar con
 la Fase 5: F0 y F1 ya mejoran el trabajo con Claude aunque el agente local no llegue a usarse.
