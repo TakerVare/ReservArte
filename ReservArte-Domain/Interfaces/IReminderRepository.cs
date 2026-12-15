@@ -26,7 +26,12 @@ public interface IReminderRepository
     /// <summary>Alta de un aviso: el repositorio impone la organización.</summary>
     void AddLog(ReminderLog log);
 
+    /// <summary>Alta de un token de confirmación o cancelación: el repositorio impone la organización.</summary>
+    void AddConfirmationToken(ConfirmationToken token);
+
     void RemoveLog(ReminderLog log);
+
+    Task<ConfirmationToken?> FindConfirmationTokenAsync(string tokenHash, CancellationToken ct = default);
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);
 }
