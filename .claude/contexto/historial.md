@@ -7,6 +7,31 @@
 
 ## Entradas
 
+### 2026-12-15 — `1an3cktg9w0` Web comercial en masquecitas.com (PR #154)
+
+- **Entregado:** web estática «Más que citas» en `web-comercial/`, con estas páginas:
+  - portada: qué es, qué correos enviamos y cuáles no, cómo dejar de recibirlos y contacto;
+  - aviso legal (LSSI-CE art. 10, con los datos de Guillermo);
+  - política de privacidad (responsable de la web y encargado de los datos de los centros; AWS en eu-south-2);
+  - página 404.
+
+  No lleva JavaScript, cookies ni formularios. Paleta y tipografía de gestoriaalgarate.com, por decisión de Guillermo, sin su nombre ni su logo. Logo propio (calendario con «+»). Montserrat y PT Sans autoalojadas (Fontsource 5.3.1, OFL 1.1).
+- **Infraestructura** (`web-comercial/infra/crear-infra.sh`, idempotente; cuenta ReservArte):
+  - bucket S3 privado `masquecitas-web` (eu-south-2);
+  - ACM en us-east-1 con validación DNS;
+  - CloudFront `E31SBDJJ4TSVEO` con OAC, `SecurityHeadersPolicy`, 404 propia y una función que redirige `www` al dominio;
+  - alias A y AAAA en Route 53.
+
+  Para publicar: `web-comercial/desplegar.sh`.
+- **CLI de AWS 2.44.0 en el Ubuntu:** instalada en `~/.local/bin` con la firma GPG verificada (huella `FB5D…475C`). Perfil SSO `reservarte`, rol AdministratorAccess. Por SSH, hay que entrar con `--use-device-code`: el callback a `127.0.0.1` no llega al Mac.
+- **Evidencia:**
+  - axe (WCAG 2.1 AA) sin violaciones en las 5 vistas;
+  - en producción: 200 en las páginas, 301 en `www` y en `http`, 404 propia y 403 al bucket directo;
+  - cabeceras HSTS, `nosniff`, `X-Frame-Options` y `Referrer-Policy`;
+  - certificado con `masquecitas.com` y `www`;
+  - lista de supresión de SES activa (BOUNCE, COMPLAINT).
+- **Pendiente:** los textos legales son provisionales hasta `869f6r7e7`. El contacto es `admin@gestoriaalgarate.com` hasta que haya un buzón en el dominio.
+
 ### 2026-12-15 — `1an3cktg5qe` Fábrica local F4a: cola nocturna (y `1an3cktg7k7`, PR #152)
 
 - **Entregado (ia-local#6):** comprobación de GPU antes de la cola, `--salud` (`verify.sh all` sobre
