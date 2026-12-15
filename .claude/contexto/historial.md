@@ -7,6 +7,25 @@
 
 ## Entradas
 
+### 2026-12-15 — F5a, flujo de cuatro fases de la fábrica: `1an3cktgvde` (ia-local#10 y PR #162)
+
+- **Qué:**
+  - Tests de aceptación de Claude **protegidos**: `tests-protegidos.py` los extrae de la descripción, los crea en el clon, los monta en solo lectura en cada contenedor del agente y los restaura si cambian (entonces no hay fusión automática).
+  - Qwen3.8 implementa (`IA_MODELO_LOCAL`, 60 min por ronda) y Qwen3.6 coding revisa y corrige (`IA_MODELO_REVISOR`).
+  - Revisión final con **Opus** (`IA_MODELO_REVISION`), con tope de 12 al día (`IA_REVISION_MAX_DIA`). Después, o sin veredicto, revisa Sonnet. Cada llamada queda en `agente/logs/cuota-claude.tsv`.
+  - **Cerrojo de máquina** (`agente/maquina.lock`) en cada tarea y en la salud nocturna; `con-maquina.sh` para las validaciones de Claude.
+  - Reglas en `fabrica.md`, `AGENTE.md`, la plantilla de tarea atómica y `CLAUDE.md`.
+- **Decisiones:** Guillermo mantiene el diseño de F5a tras la medición del revisor (Qwen3.6 aprobó las 5 tareas y se le escapó el `\r\n` de 5x5).
+- **Evidencia:**
+  - `tests-protegidos-test.sh` 11/11.
+  - 14 descripciones re-atomizadas extraídas idénticas byte a byte a los paquetes validados.
+  - Escritura, `rm` y `sed -i` bloqueados en el contenedor.
+  - Prueba real `gm64 --sin-entrega`: 10 min; verificación al primer intento; Qwen3.6 corrigió un fichero; Opus APROBADO en 11 s; el test, idéntico al paquete.
+  - La primera prueba cazó un fallo del recuento de la cuota con `pipefail`, corregido antes del PR.
+  - CI de #162 en verde.
+  - `agente-cola --simular` cogería `1an3cktfxwm`.
+- **Batería:** sin cambios (no toca el código de ReservArte).
+
 ### 2026-12-15 — F4c, primeras tareas locales de la división: `1an3cktgm5v` y `1an3cktgm5x` (PR #158 y #159)
 
 - **Qué:** primeras dos subtareas locales creadas al dividir las de Claude (F4c, «Dividir mejor»), ejecutadas en una cola de día (`--max-claude 0`): DTO y validador de recordatorios (13 min) y lecturas de configuración del repositorio (7 min).
