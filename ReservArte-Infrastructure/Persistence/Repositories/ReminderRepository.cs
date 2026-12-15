@@ -47,7 +47,19 @@ public class ReminderRepository : IReminderRepository
         _context.ReminderLogs.Add(log);
     }
 
+    public void AddConfirmationToken(ConfirmationToken token)
+    {
+        token.OrganizationId = _currentOrganization.OrganizationId
+            ?? throw new InvalidOperationException("No se puede registrar un token de confirmación sin organización resuelta.");
+
+        _context.ConfirmationTokens.Add(token);
+    }
+
     public void RemoveLog(ReminderLog log) => _context.ReminderLogs.Remove(log);
+
+    public Task<ConfirmationToken?> FindConfirmationTokenAsync(string tokenHash, CancellationToken ct = default) =>
+        Tokens().Include(t => t.Appointment)
+            .FirstOrDefaultAsync(t => t.Token == tokenHash, ct);
 
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) =>
         _context.SaveChangesAsync(cancellationToken);
@@ -62,4 +74,9 @@ public class ReminderRepository : IReminderRepository
         _currentOrganization.OrganizationId is { } organizationId
             ? _context.ReminderLogs.Where(l => l.OrganizationId == organizationId)
             : _context.ReminderLogs.Where(_ => false);
+
+    private IQueryable<ConfirmationToken> Tokens() =>
+        _currentOrganization.OrganizationId is { } organizationId
+            ? _context.ConfirmationTokens.Where(t => t.OrganizationId == organizationId)
+            : _context.ConfirmationTokens.Where(_ => false);
 }
