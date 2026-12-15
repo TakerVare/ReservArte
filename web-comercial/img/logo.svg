@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="t">
+  <title id="t">Más que citas</title>
+  <!-- Fondo: azul marino -->
+  <rect width="64" height="64" rx="14" fill="#163651"/>
+  <!-- Calendario -->
+  <rect x="13" y="17" width="34" height="31" rx="5" fill="none" stroke="#ffffff" stroke-width="3.5"/>
+  <line x1="13" y1="27" x2="47" y2="27" stroke="#ffffff" stroke-width="3.5"/>
+  <line x1="22" y1="12" x2="22" y2="21" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="38" y1="12" x2="38" y2="21" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+  <circle cx="21.5" cy="36" r="2.2" fill="#c5d8eb"/>
+  <circle cx="30" cy="36" r="2.2" fill="#c5d8eb"/>
+  <!-- «Más»: el signo + en granate -->
+  <circle cx="45" cy="45" r="12" fill="#9b042d" stroke="#163651" stroke-width="3"/>
+  <line x1="45" y1="38.5" x2="45" y2="51.5" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+  <line x1="38.5" y1="45" x2="51.5" y2="45" stroke="#ffffff" stroke-width="3.5" stroke-linecap="round"/>
+</svg>
