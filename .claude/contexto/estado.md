@@ -31,6 +31,8 @@
 - Guillermo aprobó el 2026-09-24 todas las recomendaciones de la auditoría. El 2026-09-25 se crearon
   45 tareas y subtareas en ClickUp con 21 dependencias, y el orden propuesto está en `plan.md`
   (se confirma en la re-planificación, `869f6r4ec`).
+- **En curso (15-dic, Ubuntu):** `1an3cktg9w0`, web comercial mínima en `masquecitas.com` (rama
+  `feature/1an3cktg9w0-web-comercial`), mientras F4b espera la revisión del PR #153.
 
 ## Tarea en curso
 
