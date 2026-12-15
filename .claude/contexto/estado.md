@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-15 · Ubuntu (cierra F4a `1an3cktg5qe` y `1an3cktg7k7`).
+**Última actualización:** 2026-12-15 · Ubuntu (empieza F4b `1an3cktg62m`).
 
 ## Dónde estamos
 
@@ -34,7 +34,9 @@
 
 ## Tarea en curso
 
-Ninguna. Siguiente: F4b `1an3cktg62m` (`/revisar-agente` y medición A/B del índice semántico), con el OK de Guillermo.
+**`1an3cktg62m` Fábrica local F4b** (Infra, `in progress`, 15-dic, Ubuntu): parte 1, skill `/revisar-agente` (rama
+`feature/1an3cktg62m-revisar-agente` en ReservArte); parte 2, medición A/B del índice semántico (16 ejecuciones con
+`--sin-entrega`, en ia-local). `1an3cktg7t5` con `agente-listo` (OK del 15-dic).
 
 Último cierre: `1an3cktg5qe` **F4a, cola nocturna** (15-dic, Ubuntu; ia-local#6 y PR #152). **Cron activo:** cada día a la
 01:00, `agente-cola --perfil-noche --salud` (quitarlo: `crontab -l | grep -v '# AgenteCola$' | crontab -`); resumen
