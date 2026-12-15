@@ -7,6 +7,20 @@
 
 ## Entradas
 
+### 2026-12-16 — F5b, fábrica continua 24 h: `1an3cktgvdf` (ia-local#11 y PR #163)
+
+- **Qué:** `agente-continuo.sh` y el servicio de usuario `agente-fabrica.service` (Restart=always, linger) sustituyen al cron de la cola nocturna.
+  - Vueltas de `agente-cola` de hasta 3 tareas, con un tope diario de 4 con Claude como ejecutor (contado en `metricas.csv`); sin trabajo, espera de 15 min.
+  - Perfil único de Ollama (128k × 1, ahora el valor por defecto de `docker-compose.yml`).
+  - Salud de `develop` y resumen del día anterior a las 06:00; pausa con `agente/PAUSA`.
+  - `/revisar-agente` revisa el periodo desde la última revisión.
+- **Decisión:** Guillermo, 16-dic: trabajo continuo 24 h, sin ciclos de día y noche.
+- **Evidencia:**
+  - El bucle cede con otra cola en marcha y no coge tareas en pausa.
+  - El contador diario y el resumen funcionan con los datos reales (15-dic: 16 tareas, 9 con PR).
+  - Servicio activo y habilitado; desde él hay acceso a Docker, Ollama y .NET (`systemd-run --user`).
+  - `instalar.sh` se cortó tras retirar el cron (`grep -v` con `pipefail`). No se perdió nada: era la única línea. Se terminó a mano y está arreglado en ia-local#12.
+
 ### 2026-12-15 — F5a, flujo de cuatro fases de la fábrica: `1an3cktgvde` (ia-local#10 y PR #162)
 
 - **Qué:**
