@@ -90,6 +90,11 @@ jobs:
       - name: Licencias (NuGet)
         run: node scripts/check-licenses.mjs nuget
 
+      # Scripts de la fábrica local (H-56): scope-check.sh decide qué ficheros puede tocar
+      # cada tarea del agente (RA-1an3cktg7k7).
+      - name: Tests de los scripts de la fábrica
+        run: bash scripts/tests/scope-check.test.sh
+
       - name: Publicar resultados de tests
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

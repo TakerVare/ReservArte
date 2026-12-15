@@ -41,7 +41,7 @@ el 14-dic con el OK de Guillermo:** cada día a la 01:00, `agente-cola --perfil-
 (quitarlo: `crontab -l | grep -v '# AgenteCola$' | crontab -`). **Primera noche (15-dic, 01:00-01:43):** PR #150 fusionado por la fábrica (`1an3cktfxwh`, local→Claude),
 PR #151 abierto (`1an3cktfxwj`, revisión CAMBIOS: `Hash` decodifica base64 y da 500 con un token inventado; espera a Guillermo) y
 `1an3cktg5xj` fallido por un fallo de `scope-check.sh` (solo lee la primera ruta de cada línea; afecta a 33 de 41 tareas).
-**En curso: `1an3cktg7k7`** (subtarea de F4a, rama `feature/1an3cktg7k7-scope-check-varias-rutas`): arreglarlo antes de la noche
+**En curso: `1an3cktg7k7`** (subtarea de F4a, rama `feature/1an3cktg7k7-scope-check-varias-rutas`): **PR #152 abierto**, a fusionar antes de la noche
 del 15-dic. Después, cerrar F4a y devolver `5xj` a la cola. Después, F4b `1an3cktg62m`: `/revisar-agente` y medición A/B del índice semántico.
 
 Prompts de documentación F1 y F2 **aplicados** (PR #148 y PR #149, fusionados): `prompts/2026-12-14-fabrica-f1.md`
