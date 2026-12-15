@@ -1,48 +1,56 @@
 ---
 name: revisar-agente
-description: "Revisión de la mañana de la fábrica local de ReservArte (H-56). Lee el resumen y los logs de la cola nocturna, lista los PR que abrió el agente con su CI, revisión y fusión, analiza las tareas fallidas y propone qué hacer con cada una, señala lo que espera a Guillermo y deja la noche anotada en estado.md. Úsala cuando Guillermo pregunte qué hizo la fábrica, cómo fue la noche, qué PR hay del agente o qué ha fallado, o pida revisar la cola, aunque no diga «revisar-agente». Solo en el equipo Ubuntu, que es donde corre la fábrica."
+description: "Revisión de la fábrica local de ReservArte (H-56, continua desde H-69). Lee el resumen diario y el log del servicio, lista los PR que abrió el agente desde la última revisión con su CI, revisión y fusión, analiza las tareas fallidas y propone qué hacer con cada una, señala lo que espera a Guillermo y deja el periodo anotado en estado.md. Úsala cuando Guillermo pregunte qué hizo la fábrica, cómo va, cómo fue la noche o el día, qué PR hay del agente o qué ha fallado, o pida revisar la cola, aunque no diga «revisar-agente». Solo en el equipo Ubuntu, que es donde corre la fábrica."
 ---
 
-# /revisar-agente — la noche de la fábrica
+# /revisar-agente — lo que ha hecho la fábrica
 
-La cola corre cada día a la 01:00 (`agente-cola --perfil-noche --salud`, cron `# AgenteCola`) en
-el Ubuntu. Esta skill convierte sus logs en un parte breve y en decisiones. **No fusiona, no relanza
+La fábrica trabaja **sin parar** desde F5b (H-69, 16-dic): el servicio de usuario
+`agente-fabrica.service` encadena vueltas de `agente-cola` en el Ubuntu, con topes diarios de Claude,
+y cada día desde las 06:00 pasa la salud de `develop` y escribe el resumen del día anterior. El
+**periodo** que se revisa es el que va desde la última revisión anotada en `estado.md` hasta ahora.
+Esta skill convierte sus logs en un parte breve y en decisiones. **No fusiona, no relanza
 y no cambia etiquetas de ClickUp sin el OK de Guillermo**, salvo lo que ya permite `CLAUDE.md`
 (estados del flujo, comentarios y subtareas de deuda en backlog).
 
-## 1. ¿Hubo noche?
+## 1. ¿Está trabajando?
 
 ```bash
 L=~/ia-local/agente/logs
-head -3 $L/cola-ultima.md          # fecha y estado de la última cola
-crontab -l | grep '# AgenteCola'   # el cron sigue instalado
+systemctl --user is-active agente-fabrica      # active
+ls ~/ia-local/agente/PAUSA 2>/dev/null         # si existe, está en pausa a propósito
+tail -5 $L/fabrica.log                         # última vuelta
+head -3 $L/cola-ultima.md                      # última cola: fecha y estado
+cat $L/resumen-ultimo.md                       # resumen del día anterior
 ```
 
-- Si la fecha de `cola-ultima.md` no es la de esta madrugada, la noche no corrió: mira el final de
-  `$L/cola-cron.log` (equipo suspendido, cerrojo de otra cola, la GPU no responde) y dilo antes de
-  nada más.
-- Si la noche ya se revisó (aparece en `estado.md`), dilo y repasa solo lo que haya cambiado desde
+- Si el servicio no está activo, o `fabrica.log` lleva más de una hora sin vueltas sin que haya
+  `PAUSA`, la fábrica está parada: mira el final del log (equipo suspendido, cerrojo retenido, la GPU
+  no responde) y dilo antes de nada más.
+- Si el periodo ya se revisó (aparece en `estado.md`), dilo y repasa solo lo que haya cambiado desde
   entonces.
 
 ## 2. Resumen de la cola
 
-1. `cola-ultima.md`: tabla de tareas (resultado, ejecutor, PR) y salud de `develop`.
-2. `cola-cron.log`, el tramo de esta noche (desde la última línea `Perfil 'noche' activo`):
+1. `resumen-ultimo.md` (día anterior) y `metricas.csv` desde la última revisión: tareas, resultado,
+   ejecutor, PR, y revisiones de Claude por modelo (`cuota-claude.tsv`: Opus frente al tope diario).
+2. `fabrica.log` y `cola-tarea-<id>.log` del periodo:
    - comprobación de GPU (si el modelo no cargó al 100 % en GPU, la cola no arrancó);
    - por tarea: intentos, qué paso de `verify.sh` falló en cada uno, escalado a Claude;
-   - tareas saltadas («ya van N de N» de Claude, bloque fallido, dependencias abiertas);
+   - tareas saltadas («ya van N de N» de Claude o tope diario agotado, bloque fallido, dependencias
+     abiertas);
    - salud de `develop` (`SALUD: OK` o el paso que falla).
 3. Si la salud de `develop` falla, es lo primero del parte: algo fusionado rompe `develop`.
-   Localiza el commit (`git log` de la noche) y propón revertirlo o arreglarlo.
+   Localiza el commit (`git log` del periodo) y propón revertirlo o arreglarlo.
 
-## 3. PR de la noche
+## 3. PR del periodo
 
 ```bash
-gh pr list --state all --search "head:agente/ created:>=$(date +%F)" \
+gh pr list --state all --search "head:agente/ created:>=<fecha de la última revisión>" \
   --json number,title,headRefName,state,mergedAt,statusCheckRollup,labels
 ```
 
-La cola empieza a la 01:00: los PR de la noche son los creados hoy. Para cada PR: tarea, estado (fusionado solo / abierto / cerrado), CI y veredicto de la revisión de
+Para cada PR: tarea, estado (fusionado solo / abierto / cerrado), CI y veredicto de la revisión de
 Claude (está en el cuerpo del PR, «Revisión de Claude»). Para los que esperan a Guillermo:
 - di **por qué** esperan (`fusion-manual`, revisión CAMBIOS, zona sensible, tamaño, `.github/`…);
 - si la revisión es CAMBIOS, **contrasta cada punto con el código**: separa los fallos reales de los
@@ -75,19 +83,19 @@ cambia la descripción o el ejecutor; si solo se arregló la fábrica, basta con
 
 ## 5. Lo que espera a Guillermo
 
-- PR abiertos de la noche y su recomendación (sección 3).
+- PR abiertos del periodo y su recomendación (sección 3).
 - Decisiones: `node .claude/scripts/clickup.mjs tasks --tag decision-producto` (nunca se aplican
   solas) y `decision-tecnica` que cumplan 3 días sin respuesta (se aplican y se registran en
   `decisiones.md`).
 - Bloques parados porque una tarea falló y frenó a las demás («Bloque … fallido» en el log).
-- Qué cogerá la cola la próxima noche: `bash ~/ia-local/agente/tarea/agente-cola.sh --simular`.
+- Qué cogerá la cola en la próxima vuelta: `bash ~/ia-local/agente/tarea/agente-cola.sh --simular`.
 
 ## 6. Anota y cierra
 
-- `metricas.csv` (`~/ia-local/agente/metricas.csv`) solo se lee: tasa de éxito de la noche, local
+- `metricas.csv` (`~/ia-local/agente/metricas.csv`) solo se lee: tasa de éxito del periodo, local
   frente a Claude, minutos por tarea. No se edita.
-- `estado.md` (en `develop`, o en la rama en curso si la hay): una línea «Noche del DD-mmm: N
-  tareas, X fusionadas, Y PR esperando, Z fallidas (causa)», más lo que espera a Guillermo. Commit
-  `chore(contexto): night review <fecha>` y push.
+- `estado.md` (en `develop`, o en la rama en curso si la hay): una línea «Fábrica hasta el DD-mmm
+  HH:MM: N tareas, X fusionadas, Y PR esperando, Z fallidas (causa)», más lo que espera a Guillermo.
+  Commit `chore(contexto): factory review <fecha>` y push.
 - Parte a Guillermo con el formato de `gestion.md` §12: primero lo que falla o le espera, luego lo
   que salió bien, y una pregunta final por cada acción que necesite su OK.

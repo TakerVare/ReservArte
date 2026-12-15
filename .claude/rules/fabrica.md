@@ -26,6 +26,11 @@ o Claude. Plan, fases y arquitectura en `.claude/contexto/fabrica-local.md`; for
      (`IA_REVISION_MAX_DIA`, 12). Pasado el tope, o si Opus no responde, revisa **Sonnet**. Cada
      revisión queda en `~/ia-local/agente/logs/cuota-claude.tsv`. Si pide cambios, Qwen3.6 hace un
      segundo intento con esa revisión y se vuelve a revisar.
+- **Continua, 24 h (F5b, 2026-12-16):** sin cron ni ciclos de día y noche. El servicio de usuario
+  `agente-fabrica.service` encadena vueltas de la cola con el perfil único de Ollama (128k × 1), un
+  tope diario de tareas con Claude como ejecutor (`IA_MAX_CLAUDE_DIA`, 4) y, cada día, la salud de
+  `develop` y el resumen del día anterior (`agente/logs/resumen-ultimo.md`). Pausa:
+  `touch ~/ia-local/agente/PAUSA`. `/revisar-agente` revisa el periodo desde la última revisión.
 - **Cerrojo de máquina:** una tarea de la fábrica o una validación pesada a la vez en el Ubuntu
   (`~/ia-local/agente/maquina.lock`). Las validaciones de Claude fuera de la fábrica pasan por
   `agente/tarea/con-maquina.sh`; quien llega después espera, nadie abandona.

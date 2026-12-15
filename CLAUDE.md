@@ -115,7 +115,7 @@ vol. 3 `reservarte-memoria-3-planificacion-y-gestion.md` (plan y gestión), estr
 guía de user secrets (`Project-Init/`), accesibilidad e i18n, guía de Redsys y scripts de instalación.
 
 Skills: `/estado`, `/siguiente`, `/cerrar-tarea`, `/cerrar-bloque`, `/traspaso` y, en el Ubuntu,
-`/revisar-agente` (la noche de la fábrica local).
+`/revisar-agente` (lo que ha hecho la fábrica local, que trabaja 24 h).
 
 ## Invariantes (el detalle está en `.claude/rules/`)
 
