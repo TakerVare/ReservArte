@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using ReservArte.Domain.Common;
 using ReservArte.Domain.Entities;
 using ReservArte.Domain.Interfaces;
 
@@ -7,6 +8,8 @@ namespace ReservArte.Infrastructure.Persistence.Repositories;
 /// <summary>Recordatorios del centro actual (RA-869d7f5zq).</summary>
 public class ReminderRepository : IReminderRepository
 {
+    private const int MaxPageSize = 100;
+
     private readonly AppDbContext _context;
     private readonly ICurrentOrganizationService _currentOrganization;
 
@@ -48,6 +51,57 @@ public class ReminderRepository : IReminderRepository
                 && l.ReminderConfigurationId == reminderConfigurationId
                 && l.Channel == channel,
             cancellationToken);
+
+    public async Task<PagedResult<ReminderLog>> GetLogsPageAsync(
+        string? status, string? channel, DateTime? fromUtc, DateTime? toUtc,
+        int page, int pageSize, CancellationToken ct = default)
+    {
+        var query = Logs();
+
+        if (!string.IsNullOrWhiteSpace(status))
+        {
+            query = query.Where(l => l.Status == status);
+        }
+
+        if (!string.IsNullOrWhiteSpace(channel))
+        {
+            query = query.Where(l => l.Channel == channel);
+        }
+
+        // Rango semiabierto [fromUtc, toUtc): incluye el inicio y excluye el fin.
+        if (fromUtc is { } from)
+        {
+            query = query.Where(l => l.CreatedAt >= from);
+        }
+
+        if (toUtc is { } to)
+        {
+            query = query.Where(l => l.CreatedAt < to);
+        }
+
+        // Se cuenta antes de paginar: el total es el del filtro, no el de la página.
+        var totalCount = await query.CountAsync(ct);
+
+        page = page < 1 ? 1 : page;
+        pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
+
+        var items = await query
+            .OrderByDescending(l => l.CreatedAt).ThenByDescending(l => l.Id)
+            .Skip((page - 1) * pageSize)
+            .Take(pageSize)
+            .Include(l => l.Appointment)
+            .ThenInclude(a => a.Customer)
+            .AsNoTracking()
+            .ToListAsync(ct);
+
+        return new PagedResult<ReminderLog>
+        {
+            Items = items,
+            TotalCount = totalCount,
+            Page = page,
+            PageSize = pageSize,
+        };
+    }
 
     public void AddLog(ReminderLog log)
     {
