@@ -317,8 +317,8 @@ public class AuthService : IAuthService
         if (!accepted)
         {
             return Result<AuthResponse>.Fail(
-                ErrorCodes.AuthInvalidCredentials,
-                "El código no es válido. Revisa la hora del dispositivo o usa un código de recuperación.");
+                ErrorCodes.AuthMfaInvalid,
+                "El código no es correcto.");
         }
 
         // 4) Segundo factor superado: se emite el par definitivo
