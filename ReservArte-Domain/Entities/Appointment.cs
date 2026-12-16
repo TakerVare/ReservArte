@@ -20,6 +20,13 @@ public class Appointment
     public int EmployeeId { get; set; }
 
     public DateOnly AppointmentDate { get; set; }
+
+    /// <summary>
+    /// Cuándo confirmó la clienta su asistencia desde el enlace del recordatorio
+    /// (H-54, RA-869d7f5wx), en UTC; lo escribe el endpoint del enlace.
+    /// </summary>
+    public DateTime? AttendanceConfirmedAt { get; set; }
+
     public TimeOnly StartTime { get; set; }
 
     /// <summary>
