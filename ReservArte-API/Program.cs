@@ -48,6 +48,8 @@ try
 
     // ── Multi-tenant: opciones + holder del tenant por petición ──────────
     builder.Services.AddMultiTenancy(builder.Configuration, builder.Environment);
+    // Caché en memoria de la resolución de tenant (TenantMiddleware)
+    builder.Services.AddMemoryCache();
 
     // ── CORS para la SPA (sección "Cors:AllowedOrigins") ─────────────────
     builder.Services.AddCorsPolicy(builder.Configuration);
