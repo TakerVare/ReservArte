@@ -22,15 +22,18 @@ public class WhatsAppSettingsController : ApiControllerBase
 {
     private readonly IWhatsAppSettingsService _whatsappSettings;
     private readonly IWahaSessionService _wahaSession;
+    private readonly IMetaStatusService _metaStatus;
     private readonly IValidator<UpdateWhatsAppSettingsRequest> _updateValidator;
 
     public WhatsAppSettingsController(
         IWhatsAppSettingsService whatsappSettings,
         IWahaSessionService wahaSession,
+        IMetaStatusService metaStatus,
         IValidator<UpdateWhatsAppSettingsRequest> updateValidator)
     {
         _whatsappSettings = whatsappSettings;
         _wahaSession = wahaSession;
+        _metaStatus = metaStatus;
         _updateValidator = updateValidator;
     }
 
@@ -44,6 +47,24 @@ public class WhatsAppSettingsController : ApiControllerBase
     public async Task<IActionResult> Get(CancellationToken cancellationToken)
     {
         var result = await _whatsappSettings.GetAsync(cancellationToken);
+
+        return result.Success ? Ok(ApiResponse.Ok(result.Data!, Meta)) : FromFailure(result);
+    }
+
+    /// <summary>
+    /// Comprueba la conexión con Meta (H-51, H-62) del número y el token
+    /// guardados por el centro: <c>connected</c> con el número de pantalla que
+    /// Meta devuelve, <c>invalid_credentials</c> si el token no se puede
+    /// descifrar o Meta lo rechaza, <c>not_configured</c> si el centro no usa
+    /// Meta. Meta caído o con una respuesta inesperada, 502
+    /// <c>ORG_WHATSAPP_UNAVAILABLE</c>. El token nunca sale en la respuesta.
+    /// </summary>
+    [HttpGet("meta/status")]
+    [ProducesResponseType(typeof(ApiResponse<MetaStatusDto>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status502BadGateway)]
+    public async Task<IActionResult> GetMetaStatus(CancellationToken cancellationToken)
+    {
+        var result = await _metaStatus.GetStatusAsync(cancellationToken);
 
         return result.Success ? Ok(ApiResponse.Ok(result.Data!, Meta)) : FromFailure(result);
     }

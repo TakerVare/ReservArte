@@ -98,6 +98,11 @@ public static class ServiceCollectionExtensions
         services.AddOptions<MetaWhatsAppOptions>().BindConfiguration(MetaWhatsAppOptions.SectionName);
         services.AddHttpClient<IWhatsAppSender, MetaWhatsAppSender>();
 
+        // Comprobar la conexión con Meta (H-51, H-62, 1an3cktg5xt): número y
+        // token del centro contra la Graph API. Cliente tipado con los mismos
+        // MetaWhatsAppOptions que el remitente.
+        services.AddHttpClient<IMetaStatusService, MetaStatusService>();
+
         // El remitente que elige el centro (H-51, 1an3cktg5xp): el cuyo Provider
         // coincide con su fila de configuración; lo usa ReminderService para el
         // canal WhatsApp.
