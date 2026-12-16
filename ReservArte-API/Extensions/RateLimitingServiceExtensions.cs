@@ -10,12 +10,14 @@ public static class RateLimitingServiceExtensions
     // Políticas nombradas que los endpoints referencian con [EnableRateLimiting]
     public const string LoginPolicy = "auth-login";
     public const string MfaVerifyPolicy = "auth-mfa-verify";
+    public const string AppointmentLinksPolicy = "appointment-links";
 
     /// <summary>
     /// Rate limiting nativo de .NET 8 (vol. 1 §4.4.3): protege los endpoints
     /// de autenticación contra fuerza bruta. Ventana fija de 1 hora,
     /// particionada por IP de cliente (el límite es por origen, no global):
-    /// 10/h en login, 20/h en mfa/verify. El rechazo devuelve 429 con el
+    /// 10/h en login, 20/h en mfa/verify y 30/h en los enlaces del
+    /// recordatorio. El rechazo devuelve 429 con el
     /// envelope y error.code GEN_RATE_LIMITED.
     /// El vol. 2 §9.3.1 documenta un enfoque alternativo con la librería
     /// AspNetCoreRateLimit; aquí se usa el middleware del framework.
@@ -39,6 +41,18 @@ public static class RateLimitingServiceExtensions
                     factory: _ => new FixedWindowRateLimiterOptions
                     {
                         PermitLimit = 20,
+                        Window = TimeSpan.FromHours(1),
+                    }));
+
+            // Enlaces del recordatorio (RA-869d7f61y, H-56): 30/h por IP, el
+            // doble del resto de endpoints sin sesión, para que el envío de
+            // recordatorios de una clienta no agote el límite.
+            options.AddPolicy(AppointmentLinksPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: GetClientIp(context),
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = 30,
                         Window = TimeSpan.FromHours(1),
                     }));
 
