@@ -175,32 +175,6 @@ public class ReminderSchedulingTests(ApiFactory factory)
         (await LogsAsync(other.Org, id)).Should().BeEmpty();
     }
 
-    [Fact]
-    public async Task Un_aviso_al_que_ya_le_toca_queda_listo_y_pendiente_hasta_que_exista_el_envio()
-    {
-        var center = await CenterAsync();
-        // Cita confirmada dentro de una semana con un recordatorio de 1000 horas
-        // (unos 41 días): su hora de envío ya pasó.
-        var employee = await factory.CreateEmployeeAsync(center.Org);
-        var customer = await factory.CreateCustomerAsync(center.Org);
-        var soon = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(7);
-        var appointment = await factory.CreateAppointmentAsync(
-            center.Org, employee, customer, soon, new TimeOnly(10, 0), new TimeOnly(11, 0), AppointmentStatuses.Confirmed);
-        var overdue = await AddConfigurationAsync(center.Org, center.DayBefore.MessageTemplateId, order: 3, hours: 1000);
-
-        ReminderDueOutcome outcome;
-        await using (var scope = factory.CreateTenantScope(center.Org))
-        {
-            outcome = await scope.ServiceProvider.GetRequiredService<IReminderService>()
-                .ProcessDueAsync(appointment.Id, overdue.Id, ReminderChannels.Email);
-        }
-
-        outcome.Value.Should().Be(ReminderDueOutcomes.Ready);
-        var log = (await LogsAsync(center.Org, appointment.Id)).Should().ContainSingle().Subject;
-        log.Id.Should().Be(outcome.ReminderLogId);
-        log.Status.Should().Be(ReminderLogStatuses.Pending);
-    }
-
     // ── Andamiaje ─────────────────────────────────────────────────────────
 
     private sealed record Center(

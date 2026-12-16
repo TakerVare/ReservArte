@@ -1,7 +1,9 @@
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using ReservArte.Application.Interfaces;
 using ReservArte.Domain.Entities;
 using ReservArte.Domain.Interfaces;
+using ReservArte.Infrastructure.Options;
 
 namespace ReservArte.Infrastructure.Services;
 
@@ -31,6 +33,10 @@ public class ReminderService : IReminderService
     private readonly ICurrentOrganizationService _currentOrganization;
     private readonly TimeProvider _timeProvider;
     private readonly ILogger<ReminderService> _logger;
+    private readonly IEmailService _email;
+    private readonly IOrganizationRepository _organizations;
+    private readonly IOrganizationSettingsRepository _settings;
+    private readonly IOptions<AppOptions> _app;
 
     public ReminderService(
         IReminderRepository reminders,
@@ -39,7 +45,11 @@ public class ReminderService : IReminderService
         IBusinessClock businessClock,
         ICurrentOrganizationService currentOrganization,
         TimeProvider timeProvider,
-        ILogger<ReminderService> logger)
+        ILogger<ReminderService> logger,
+        IEmailService email,
+        IOrganizationRepository organizations,
+        IOrganizationSettingsRepository settings,
+        IOptions<AppOptions> app)
     {
         _reminders = reminders;
         _appointments = appointments;
@@ -48,6 +58,10 @@ public class ReminderService : IReminderService
         _currentOrganization = currentOrganization;
         _timeProvider = timeProvider;
         _logger = logger;
+        _email = email;
+        _organizations = organizations;
+        _settings = settings;
+        _app = app;
     }
 
     public async Task ScheduleForAppointmentAsync(int appointmentId, CancellationToken cancellationToken = default)
@@ -191,8 +205,12 @@ public class ReminderService : IReminderService
             await _reminders.SaveChangesAsync(cancellationToken);
         }
 
-        // El envío por canal llega con RA-869d7f61y: hasta entonces el aviso se
-        // queda pendiente, que es exactamente lo que es.
+        // El email se envía ya; el WhatsApp llega con la 5.9 y se queda pendiente.
+        if (channel == ReminderChannels.Email)
+        {
+            return await SendEmailAsync(appointmentId, configuration, log, cancellationToken);
+        }
+
         _logger.LogInformation(
             "Recordatorio {ReminderLogId} de la cita {AppointmentId} listo para enviar por {Channel}",
             log.Id,
@@ -200,6 +218,72 @@ public class ReminderService : IReminderService
             channel);
 
         return new ReminderDueOutcome(ReminderDueOutcomes.Ready, log.Id);
+    }
+
+    /// <summary>
+    /// Envía el aviso de email: dos tokens de un solo uso (confirmar y cancelar),
+    /// la plantilla del recordatorio con sus variables y el HTML del layout. Un
+    /// fallo del proveedor queda en el registro como <c>failed</c> con el error
+    /// recortado, sin relanzar: el aviso no se reintenta solo.
+    /// </summary>
+    private async Task<ReminderDueOutcome> SendEmailAsync(
+        int appointmentId, ReminderConfiguration configuration, ReminderLog log, CancellationToken cancellationToken)
+    {
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+
+        try
+        {
+            // Con las clienta y la empleada: las variables necesitan sus nombres.
+            var appointment = (await _appointments.GetDetailAsync(appointmentId, cancellationToken))
+                ?? throw new InvalidOperationException("La cita ya no existe para enviar el recordatorio.");
+            var organization = (await _organizations.GetCurrentAsync(cancellationToken))
+                ?? throw new InvalidOperationException("No hay centro resuelto para enviar el recordatorio.");
+            var settings = await _settings.GetCurrentAsync(cancellationToken) ?? new OrganizationSettings();
+
+            var (confirmToken, confirmPlain) = ConfirmationTokenFactory.Create(
+                appointmentId, ConfirmationTokenActions.Confirm, now);
+            var (cancelToken, cancelPlain) = ConfirmationTokenFactory.Create(
+                appointmentId, ConfirmationTokenActions.Cancel, now);
+            _reminders.AddConfirmationToken(confirmToken);
+            _reminders.AddConfirmationToken(cancelToken);
+
+            var variables = ReminderEmailVariables.Build(
+                appointment, organization.Name, _app.Value.FrontendBaseUrl, confirmPlain, cancelPlain);
+            var subject = MessageTemplateRenderer.Render(
+                configuration.MessageTemplate.Subject ?? string.Empty, variables, htmlEncode: false);
+            var body = MessageTemplateRenderer.Render(
+                configuration.MessageTemplate.Body, variables, htmlEncode: false);
+            var html = ReminderEmailLayout.Render(
+                organization.Name, body, variables["confirmUrl"], variables["cancelUrl"], settings.CancellationHoursThreshold);
+
+            await _email.SendAsync(new EmailMessage
+            {
+                To = appointment.Customer.Email,
+                Subject = subject,
+                Body = html,
+                IsHtml = true,
+            }, cancellationToken);
+
+            log.Status = ReminderLogStatuses.Sent;
+            log.SentAt = now;
+            log.UpdatedAt = now;
+            await _reminders.SaveChangesAsync(cancellationToken);
+
+            return new ReminderDueOutcome(ReminderDueOutcomes.Sent, log.Id);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            log.Status = ReminderLogStatuses.Failed;
+            log.ErrorMessage = ex.Message.Length > 500 ? ex.Message[..500] : ex.Message;
+            log.UpdatedAt = now;
+            await _reminders.SaveChangesAsync(cancellationToken);
+
+            _logger.LogError(
+                ex, "No se ha podido enviar el recordatorio {ReminderLogId} de la cita {AppointmentId} por email",
+                log.Id, appointmentId);
+
+            return new ReminderDueOutcome(ReminderDueOutcomes.Failed, log.Id);
+        }
     }
 
     /// <summary>Un envío por canal: <c>both</c> son dos (H-49).</summary>

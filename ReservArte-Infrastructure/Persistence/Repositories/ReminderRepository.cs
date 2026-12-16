@@ -28,7 +28,9 @@ public class ReminderRepository : IReminderRepository
 
     public Task<ReminderConfiguration?> GetConfigurationAsync(
         int id, CancellationToken cancellationToken = default) =>
-        Configurations().AsNoTracking().FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+        Configurations().AsNoTracking()
+            .Include(r => r.MessageTemplate)
+            .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
 
     public async Task<IReadOnlyList<ReminderConfiguration>> GetConfigurationsAsync(
         CancellationToken ct = default) =>
