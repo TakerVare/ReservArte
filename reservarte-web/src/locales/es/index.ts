@@ -591,6 +591,19 @@ export default {
       noShowsHint: 'Número de citas a las que una clienta puede faltar antes de quedar bloqueada.',
       save: 'Guardar',
     },
+    reminders: {
+      legend: 'Recordatorios',
+      active: 'Enviar recordatorio por email',
+      hours: 'Antelación (horas)',
+      hoursHint: 'Horas antes de la cita a las que se envía el recordatorio, de 1 a 168.',
+      save: 'Guardar recordatorio',
+      none: 'Este centro no tiene recordatorio por email',
+      done: 'Recordatorio guardado.',
+      errors: {
+        load: 'No se han podido cargar los recordatorios.',
+        save: 'No se ha podido guardar el recordatorio.',
+      },
+    },
   },
   payments: {
     redsys: {
