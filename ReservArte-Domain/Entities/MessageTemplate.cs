@@ -25,6 +25,15 @@ public class MessageTemplate
     /// <summary>Idioma del texto, código ISO 639-1.</summary>
     public string Language { get; set; } = "es";
 
+    /// <summary>Nombre de la plantilla aprobada en Meta (WhatsApp Cloud API), si la hay.</summary>
+    public string? ExternalTemplateName { get; set; }
+
+    /// <summary>
+    /// Claves de las variables de la plantilla de Meta, en el orden de sus
+    /// parámetros posicionales, separadas por comas.
+    /// </summary>
+    public string? ExternalTemplateVariables { get; set; }
+
     public bool IsActive { get; set; } = true;
     public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
     public DateTime? UpdatedAt { get; set; }
