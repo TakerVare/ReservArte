@@ -85,7 +85,7 @@ public static class ServiceCollectionExtensions
         // Zona horaria del centro (RA-869f74u7y). Scoped: recuerda la zona de la petición.
         services.AddScoped<IBusinessClock, BusinessClock>();
 
-        // WhatsApp por WAHA (H-51). Cliente tipado, como CaptchaService. Aún no lo usa ReminderService.
+        // WhatsApp por WAHA (H-51). Cliente tipado, como CaptchaService.
         services.AddOptions<WahaOptions>().BindConfiguration(WahaOptions.SectionName);
         services.AddHttpClient<IWhatsAppSender, WahaWhatsAppSender>();
 
@@ -93,6 +93,11 @@ public static class ServiceCollectionExtensions
         // CaptchaService. Se suma al de WAHA: GetServices<IWhatsAppSender> da los dos.
         services.AddOptions<MetaWhatsAppOptions>().BindConfiguration(MetaWhatsAppOptions.SectionName);
         services.AddHttpClient<IWhatsAppSender, MetaWhatsAppSender>();
+
+        // El remitente que elige el centro (H-51, 1an3cktg5xp): el cuyo Provider
+        // coincide con su fila de configuración; lo usa ReminderService para el
+        // canal WhatsApp.
+        services.AddScoped<IWhatsAppSenderResolver, WhatsAppSenderResolver>();
 
         services.AddScoped<IEmployeeService, EmployeeService>();
         services.AddScoped<ICustomerService, CustomerService>();
