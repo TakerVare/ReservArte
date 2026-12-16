@@ -1,6 +1,8 @@
 using System.Globalization;
 using System.Net;
+using System.Net.Http.Json;
 using System.Security.Cryptography;
+using System.Text.Json;
 using AwesomeAssertions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -17,7 +19,8 @@ namespace ReservArte.IntegrationTests;
 /// Refresh token en una cookie <c>httpOnly</c> (`1an3cktg5zd`, H-64, primer paso de la 6.1): login,
 /// registro, <c>mfa/verify</c> y <c>refresh-token</c> fijan <c>ra_refresh</c> con
 /// <c>HttpOnly; SameSite=Strict; Path=/api/v1/auth</c> y la caducidad del token; el cuerpo no
-/// cambia todavía. Una sola instancia propia de la API para la clase: el límite de login (10/h) es
+/// cambia todavía. <c>refresh-token</c> lee la cookie y exige <c>X-Requested-With: ReservArte</c>
+/// cuando el token viene de ella (`1an3cktg5ze`); si falla, borra la cookie. Una sola instancia propia de la API para la clase: el límite de login (10/h) es
 /// de toda la batería y cada variante abre vigilantes inotify. Tests de aceptación escritos por
 /// Claude (H-69): el implementador no los modifica.
 /// </summary>
@@ -31,7 +34,7 @@ public class RefreshCookieTests(ApiFactory factory)
 
     private WebApplicationFactory<Program> Api => _api ??= factory.WithWebHostBuilder(_ => { });
 
-    private sealed record Account(Guid Org, string Email, string? AuthenticatorKey);
+    private sealed record Account(Guid Org, int UserId, string Email, string? AuthenticatorKey);
 
     private async Task<Account> AccountAsync(bool twoFactor = false)
     {
@@ -49,7 +52,7 @@ public class RefreshCookieTests(ApiFactory factory)
             (await users.SetTwoFactorEnabledAsync(user, true)).Succeeded.Should().BeTrue();
         }
 
-        return new Account(org, user.Email!, key);
+        return new Account(org, user.Id, user.Email!, key);
     }
 
     private Task<ApiResult> Login(Account account, string password = Password) =>
@@ -103,6 +106,76 @@ public class RefreshCookieTests(ApiFactory factory)
             .Select(c => Convert.ToString(alphabet.IndexOf(c), 2).PadLeft(5, '0')));
         return Enumerable.Range(0, bits.Length / 8).Select(i => Convert.ToByte(bits.Substring(i * 8, 8), 2)).ToArray();
     }
+
+    /// <summary>
+    /// Refresh token guardado directamente en la base, sin pasar por el login (su límite es de
+    /// 10 por hora en esta instancia).
+    /// </summary>
+    private async Task<string> StoredRefreshTokenAsync(Account account, bool revoked = false, bool expired = false)
+    {
+        var token = Convert.ToBase64String(RandomNumberGenerator.GetBytes(64));
+        await using var scope = factory.CreateTenantScope(account.Org);
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        db.RefreshTokens.Add(new RefreshToken
+        {
+            Id = Guid.NewGuid(),
+            UserId = account.UserId,
+            Token = token,
+            CreatedAt = DateTime.UtcNow.AddMinutes(-5),
+            ExpiresAt = expired ? DateTime.UtcNow.AddMinutes(-1) : DateTime.UtcNow.AddDays(30),
+            IsRevoked = revoked,
+        });
+        await db.SaveChangesAsync();
+        return token;
+    }
+
+    private async Task<bool> IsRevokedAsync(Account account, string token)
+    {
+        await using var scope = factory.CreateTenantScope(account.Org);
+        return await scope.ServiceProvider.GetRequiredService<AppDbContext>().RefreshTokens
+            .Where(t => t.Token == token).Select(t => t.IsRevoked).SingleAsync();
+    }
+
+    /// <summary>
+    /// POST a <paramref name="path"/> como lo haría el navegador: con la cookie <c>ra_refresh</c>
+    /// (si se da), la cabecera anti-CSRF (si se da) y sin cuerpo salvo que se pase uno.
+    /// </summary>
+    private async Task<ApiResult> PostWithCookie(
+        string path, Guid org, string? cookieToken, string? csrfHeader = "ReservArte", object? body = null)
+    {
+        using var client = Api.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        using var request = new HttpRequestMessage(HttpMethod.Post, path);
+        request.Headers.Add("X-Organization-Id", org.ToString());
+        if (cookieToken is not null)
+        {
+            request.Headers.Add("Cookie", $"ra_refresh={Uri.EscapeDataString(cookieToken)}");
+        }
+
+        if (csrfHeader is not null)
+        {
+            request.Headers.Add("X-Requested-With", csrfHeader);
+        }
+
+        if (body is not null)
+        {
+            request.Content = JsonContent.Create(body);
+        }
+
+        using var response = await client.SendAsync(request);
+        var raw = await response.Content.ReadAsStringAsync();
+        var json = string.IsNullOrWhiteSpace(raw) ? default : JsonDocument.Parse(raw).RootElement.Clone();
+        return new ApiResult(response.StatusCode, json, response.Headers);
+    }
+
+    private Task<ApiResult> RefreshWithCookie(Guid org, string? cookieToken, string? csrfHeader = "ReservArte", object? body = null) =>
+        PostWithCookie($"{Auth}/refresh-token", org, cookieToken, csrfHeader, body);
+
+    /// <summary>Una <c>Set-Cookie</c> que borra la cookie: valor vacío y caducada.</summary>
+    private static bool IsDeletion(string? setCookie) =>
+        setCookie is not null
+        && CookieValue(setCookie).Length == 0
+        && Expires(setCookie) < DateTimeOffset.UtcNow
+        && Attributes(setCookie).Contains("path=/api/v1/auth");
 
     // ── Login ─────────────────────────────────────────────────────────────
 
@@ -208,5 +281,111 @@ public class RefreshCookieTests(ApiFactory factory)
         CookieValue(cookie!).Should().Be(renewed);
         Attributes(cookie!).Should().Contain(["httponly", "samesite=strict", "path=/api/v1/auth"]);
         Expires(cookie!).UtcDateTime.Should().BeCloseTo(await StoredExpiryAsync(account.Org, renewed), TimeSpan.FromSeconds(2));
+    }
+
+    // ── Refresh con la cookie (1an3cktg5ze) ───────────────────────────────
+
+    [Fact]
+    public async Task Con_la_cookie_y_la_cabecera_renueva_y_rota()
+    {
+        var account = await AccountAsync();
+        var token = await StoredRefreshTokenAsync(account);
+
+        var result = await RefreshWithCookie(account.Org, token);
+
+        result.Status.Should().Be(HttpStatusCode.OK);
+        result.ShouldBeEnvelope(success: true);
+        var cookie = RefreshCookie(result);
+        cookie.Should().NotBeNull();
+        CookieValue(cookie!).Should().NotBe(token).And.Be(result.Data.GetProperty("refreshToken").GetString());
+        (await IsRevokedAsync(account, token)).Should().BeTrue("el token usado se rota");
+
+        var reused = await RefreshWithCookie(account.Org, token);
+        reused.Status.Should().Be(HttpStatusCode.Unauthorized);
+        reused.ErrorCode.Should().Be("AUTH_REFRESH_INVALID");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("XMLHttpRequest")]
+    [InlineData("")]
+    public async Task Con_la_cookie_y_sin_la_cabecera_da_403_y_no_rota(string? csrfHeader)
+    {
+        var account = await AccountAsync();
+        var token = await StoredRefreshTokenAsync(account);
+
+        var result = await RefreshWithCookie(account.Org, token, csrfHeader);
+
+        result.Status.Should().Be(HttpStatusCode.Forbidden);
+        result.ShouldBeEnvelope(success: false);
+        result.ErrorCode.Should().Be("AUTH_CSRF_REQUIRED");
+        RefreshCookie(result).Should().BeNull("no se rota ni se borra nada");
+        (await IsRevokedAsync(account, token)).Should().BeFalse();
+        (await RefreshWithCookie(account.Org, token)).Status.Should().Be(HttpStatusCode.OK, "el token sigue vivo");
+    }
+
+    [Theory]
+    [InlineData("revocado")]
+    [InlineData("caducado")]
+    [InlineData("desconocido")]
+    public async Task Con_una_cookie_no_valida_da_401_y_borra_la_cookie(string kind)
+    {
+        var account = await AccountAsync();
+        var token = kind switch
+        {
+            "revocado" => await StoredRefreshTokenAsync(account, revoked: true),
+            "caducado" => await StoredRefreshTokenAsync(account, expired: true),
+            _ => Convert.ToBase64String(RandomNumberGenerator.GetBytes(64)),
+        };
+
+        var result = await RefreshWithCookie(account.Org, token);
+
+        result.Status.Should().Be(HttpStatusCode.Unauthorized);
+        result.ShouldBeEnvelope(success: false);
+        result.ErrorCode.Should().Be("AUTH_REFRESH_INVALID");
+        IsDeletion(RefreshCookie(result)).Should().BeTrue("la cookie que no vale se borra");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Sin_cookie_ni_token_en_el_cuerpo_da_401_y_borra_la_cookie(bool emptyBody)
+    {
+        var account = await AccountAsync();
+
+        var result = await RefreshWithCookie(account.Org, cookieToken: null, body: emptyBody ? new { } : null);
+
+        result.Status.Should().Be(HttpStatusCode.Unauthorized);
+        result.ShouldBeEnvelope(success: false);
+        result.ErrorCode.Should().Be("AUTH_REFRESH_INVALID");
+        IsDeletion(RefreshCookie(result)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task La_cookie_manda_sobre_el_cuerpo()
+    {
+        var account = await AccountAsync();
+        var fromCookie = await StoredRefreshTokenAsync(account);
+        var fromBody = await StoredRefreshTokenAsync(account);
+
+        var result = await RefreshWithCookie(account.Org, fromCookie, body: new { refreshToken = fromBody });
+
+        result.Status.Should().Be(HttpStatusCode.OK);
+        (await IsRevokedAsync(account, fromCookie)).Should().BeTrue();
+        (await IsRevokedAsync(account, fromBody)).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task Sin_cookie_el_token_del_cuerpo_sigue_valiendo_sin_cabecera()
+    {
+        // Compatibilidad hasta que la SPA use la cookie (869f6r6hc).
+        var account = await AccountAsync();
+        var token = await StoredRefreshTokenAsync(account);
+
+        var result = await RefreshWithCookie(account.Org, cookieToken: null, csrfHeader: null, body: new { refreshToken = token });
+
+        result.Status.Should().Be(HttpStatusCode.OK);
+        CookieValue(RefreshCookie(result)!).Should().Be(result.Data.GetProperty("refreshToken").GetString());
+        (await IsRevokedAsync(account, token)).Should().BeTrue();
     }
 }
