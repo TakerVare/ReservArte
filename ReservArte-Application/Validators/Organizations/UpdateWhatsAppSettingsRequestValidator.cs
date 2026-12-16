@@ -17,11 +17,8 @@ public class UpdateWhatsAppSettingsRequestValidator : AbstractValidator<UpdateWh
             .Must(provider => WhatsAppProviders.All.Contains(provider))
                 .WithMessage("El proveedor no es válido.");
 
-        // WAHA exige sesión y aceptación del riesgo.
-        RuleFor(x => x.WahaSession)
-            .NotEmpty().When(x => x.Provider == WhatsAppProviders.Waha)
-            .WithMessage("La sesión de WAHA es obligatoria con este proveedor.");
-
+        // WAHA exige aceptar el riesgo (1an3ckth3vv, A2): la sesión ya no forma
+        // parte de la petición, es siempre `default`.
         RuleFor(x => x)
             .Custom((request, context) =>
             {

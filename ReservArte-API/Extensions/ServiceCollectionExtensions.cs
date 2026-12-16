@@ -85,12 +85,14 @@ public static class ServiceCollectionExtensions
         // Zona horaria del centro (RA-869f74u7y). Scoped: recuerda la zona de la petición.
         services.AddScoped<IBusinessClock, BusinessClock>();
 
-        // WhatsApp por WAHA (H-51). Cliente tipado, como CaptchaService.
+        // WhatsApp por WAHA (H-51, 1an3ckth3vv A2): un servidor WAHA Core por
+        // centro, asignado por el operador en `WhatsApp:Waha:Servers:{organizationId}`.
         services.AddOptions<WahaOptions>().BindConfiguration(WahaOptions.SectionName);
+        services.AddSingleton<IWahaServerResolver, WahaServerResolver>();
         services.AddHttpClient<IWhatsAppSender, WahaWhatsAppSender>();
 
         // Sesión de WAHA del centro (H-51, 1an3cktg5xr): arrancar, estado y QR.
-        // Cliente tipado con el mismo WahaOptions que el remitente.
+        // Cliente tipado; el servidor de cada centro sale del resolver anterior.
         services.AddHttpClient<IWahaSessionService, WahaSessionService>();
 
         // WhatsApp por la Cloud API oficial de Meta (H-51, 1an3cktg5xm). Cliente tipado, como

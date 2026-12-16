@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http;
 using ReservArte.Domain.Entities;
+using ReservArte.Infrastructure.Persistence;
 using ReservArte.IntegrationTests.Infrastructure;
 using ReservArte.Shared.Api;
 using Xunit;
@@ -15,17 +16,17 @@ namespace ReservArte.IntegrationTests;
 
 /// <summary>
 /// Vincular el número del centro con WAHA (`1an3cktg5xr`, H-51): arrancar la sesión, leer su estado
-/// normalizado y el QR. WAHA es un manejador HTTP falso en todos los <c>HttpClient</c> de la API; la
-/// URL y la clave vienen de <c>WhatsApp:Waha</c>. Solo Admin; un centro que no usa WAHA recibe 409 y
-/// WAHA caído o con error, 502. Tests de aceptación escritos por Claude (H-69): el implementador no
-/// los modifica.
+/// normalizado y el QR. Desde `1an3ckth3vv` (A2) cada centro tiene su propio servidor WAHA Core,
+/// asignado por el operador en <c>WhatsApp:Waha:Servers:{organizationId}</c> (<see cref="WahaServers"/>),
+/// y la sesión es siempre <c>default</c> (WAHA Core no admite otra). WAHA es un manejador HTTP falso
+/// en todos los <c>HttpClient</c> de la API. Solo Admin; un centro que no usa WAHA o no tiene servidor
+/// recibe 409 y WAHA caído o con error, 502. Tests de aceptación escritos por Claude (H-69): el
+/// implementador no los modifica.
 /// </summary>
 [Collection(ApiCollection.Name)]
 public class WahaSessionTests(ApiFactory factory)
 {
     private const string Base = "/api/v1/organization/whatsapp/waha";
-    private const string WahaUrl = "http://waha.test:3000";
-    private const string ApiKey = "clave-waha-de-pruebas";
 
     /// <summary>WAHA falso: responde con <see cref="Respond"/> y guarda lo que recibe.</summary>
     private sealed class FakeWaha : HttpMessageHandler
@@ -63,8 +64,7 @@ public class WahaSessionTests(ApiFactory factory)
         SharedFakeWaha.Reset(respond);
         _api ??= factory.WithWebHostBuilder(b =>
         {
-            b.UseSetting("WhatsApp:Waha:BaseUrl", WahaUrl);
-            b.UseSetting("WhatsApp:Waha:ApiKey", ApiKey);
+            WahaServers.Configure(b);
             b.ConfigureTestServices(services => services.ConfigureAll<HttpClientFactoryOptions>(o =>
             {
                 o.HttpMessageHandlerBuilderActions.Add(h => h.PrimaryHandler = SharedFakeWaha);
@@ -81,33 +81,55 @@ public class WahaSessionTests(ApiFactory factory)
         return (org, await factory.TokenForAsync(org, admin.Id));
     }
 
-    private async Task<(Guid Org, string Token)> WahaCentreAsync(string session = "centro-1")
+    private sealed record Centre(Guid Org, string Token, string Url, string Key);
+
+    /// <summary>Centro con servidor de WAHA asignado y WAHA elegido como proveedor.</summary>
+    private async Task<Centre> WahaCentreAsync()
     {
-        var (org, token) = await AdminAsync();
-        var put = await factory.SendAsync(HttpMethod.Put, "/api/v1/organization/whatsapp", org, token,
-            new { provider = "waha", wahaSession = session, metaPhoneNumberId = (string?)null, metaAccessToken = (string?)null, acceptWahaRisk = true });
+        var (org, url, key) = await factory.CreateCentreWithServerAsync();
+        var admin = await factory.CreateEmployeeAsync(org, Roles.Admin);
+        var token = await factory.TokenForAsync(org, admin.Id);
+        var put = await Api().Api.SendAsync(HttpMethod.Put, "/api/v1/organization/whatsapp", org, token,
+            new { provider = "waha", metaPhoneNumberId = (string?)null, metaAccessToken = (string?)null, acceptWahaRisk = true });
         put.Status.Should().Be(HttpStatusCode.OK);
-        return (org, token);
+        return new Centre(org, token, url, key);
+    }
+
+    /// <summary>Fila de configuración escrita directamente en la base (sin pasar por la API).</summary>
+    private async Task SetRowAsync(Guid org, string provider, string? wahaSession)
+    {
+        await using var scope = factory.CreateTenantScope(org);
+        var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+        var row = db.OrganizationWhatsAppSettings.SingleOrDefault();
+        if (row is null)
+        {
+            row = new OrganizationWhatsAppSettings { OrganizationId = org };
+            db.OrganizationWhatsAppSettings.Add(row);
+        }
+
+        row.Provider = provider;
+        row.WahaSession = wahaSession;
+        await db.SaveChangesAsync();
     }
 
     // ── Arrancar la sesión ────────────────────────────────────────────────
 
     [Fact]
-    public async Task Start_arranca_en_WAHA_la_sesion_del_centro_con_la_clave()
+    public async Task Start_arranca_la_sesion_default_en_el_servidor_del_centro_con_su_clave()
     {
-        var (org, token) = await WahaCentreAsync();
-        var (api, waha) = Api(_ => Json(HttpStatusCode.Created, """{"name":"centro-1","status":"STARTING"}"""));
+        var centre = await WahaCentreAsync();
+        var (api, waha) = Api(_ => Json(HttpStatusCode.Created, """{"name":"default","status":"STARTING"}"""));
 
-        var result = await api.SendAsync(HttpMethod.Post, $"{Base}/start", org, token);
+        var result = await api.SendAsync(HttpMethod.Post, $"{Base}/start", centre.Org, centre.Token);
 
         result.Status.Should().Be(HttpStatusCode.OK);
         result.ShouldBeEnvelope(success: true);
         result.Data.GetProperty("status").GetString().Should().Be("starting");
         var request = waha.Requests.Should().ContainSingle().Subject;
         request.Method.Should().Be(HttpMethod.Post);
-        request.Url.Should().Be($"{WahaUrl}/api/sessions/start");
-        request.ApiKey.Should().Be(ApiKey);
-        JsonDocument.Parse(request.Body!).RootElement.GetProperty("name").GetString().Should().Be("centro-1");
+        request.Url.Should().Be($"{centre.Url}/api/sessions/start");
+        request.ApiKey.Should().Be(centre.Key);
+        JsonDocument.Parse(request.Body!).RootElement.GetProperty("name").GetString().Should().Be("default");
     }
 
     // ── Estado ────────────────────────────────────────────────────────────
@@ -120,41 +142,67 @@ public class WahaSessionTests(ApiFactory factory)
     [InlineData("STOPPED", "disconnected")]
     public async Task El_estado_de_WAHA_se_normaliza(string wahaStatus, string expected)
     {
-        var (org, token) = await WahaCentreAsync();
-        var (api, waha) = Api(_ => Json(HttpStatusCode.OK, $$"""{"name":"centro-1","status":"{{wahaStatus}}"}"""));
+        var centre = await WahaCentreAsync();
+        var (api, waha) = Api(_ => Json(HttpStatusCode.OK, $$"""{"name":"default","status":"{{wahaStatus}}"}"""));
 
-        var result = await api.SendAsync(HttpMethod.Get, $"{Base}/status", org, token);
+        var result = await api.SendAsync(HttpMethod.Get, $"{Base}/status", centre.Org, centre.Token);
 
         result.Status.Should().Be(HttpStatusCode.OK);
         result.ShouldBeEnvelope(success: true);
         result.Data.GetProperty("status").GetString().Should().Be(expected);
         var request = waha.Requests.Should().ContainSingle().Subject;
         request.Method.Should().Be(HttpMethod.Get);
-        request.Url.Should().Be($"{WahaUrl}/api/sessions/centro-1");
-        request.ApiKey.Should().Be(ApiKey);
+        request.Url.Should().Be($"{centre.Url}/api/sessions/default");
+        request.ApiKey.Should().Be(centre.Key);
     }
 
     [Fact]
     public async Task Una_sesion_que_WAHA_no_conoce_esta_not_configured()
     {
-        var (org, token) = await WahaCentreAsync();
-        var (api, waha) = Api(_ => Json(HttpStatusCode.NotFound, """{"message":"Session not found"}"""));
+        var centre = await WahaCentreAsync();
+        var (api, _) = Api(_ => Json(HttpStatusCode.NotFound, """{"message":"Session not found"}"""));
 
-        var result = await api.SendAsync(HttpMethod.Get, $"{Base}/status", org, token);
+        var result = await api.SendAsync(HttpMethod.Get, $"{Base}/status", centre.Org, centre.Token);
 
         result.Status.Should().Be(HttpStatusCode.OK);
         result.Data.GetProperty("status").GetString().Should().Be("not_configured");
     }
 
     [Fact]
-    public async Task Cada_centro_consulta_su_propia_sesion()
+    public async Task Cada_centro_usa_solo_su_servidor_y_su_clave()
     {
-        var (org, token) = await WahaCentreAsync("centro-b");
-        var (api, waha) = Api(_ => Json(HttpStatusCode.OK, """{"name":"centro-b","status":"WORKING"}"""));
+        var a = await WahaCentreAsync();
+        var b = await WahaCentreAsync();
+        var (api, waha) = Api(_ => Json(HttpStatusCode.OK, """{"name":"default","status":"WORKING"}"""));
 
-        (await api.SendAsync(HttpMethod.Get, $"{Base}/status", org, token)).Status.Should().Be(HttpStatusCode.OK);
+        (await api.SendAsync(HttpMethod.Get, $"{Base}/status", b.Org, b.Token)).Status.Should().Be(HttpStatusCode.OK);
+        (await api.SendAsync(HttpMethod.Get, $"{Base}/status", a.Org, a.Token)).Status.Should().Be(HttpStatusCode.OK);
 
-        waha.Requests.Should().ContainSingle().Which.Url.Should().Be($"{WahaUrl}/api/sessions/centro-b");
+        waha.Requests.Select(r => (r.Url, r.ApiKey)).Should().Equal(
+            ($"{b.Url}/api/sessions/default", b.Key),
+            ($"{a.Url}/api/sessions/default", a.Key));
+    }
+
+    [Theory]
+    [InlineData("centro-1")]
+    [InlineData("../sessions?all=true#")]
+    [InlineData("otro/../../api/screenshot?session=default&x=")]
+    public async Task Una_sesion_guardada_antes_se_ignora_y_se_usa_default(string storedSession)
+    {
+        var centre = await WahaCentreAsync();
+        await SetRowAsync(centre.Org, "waha", storedSession);
+        var (api, waha) = Api(_ => Json(HttpStatusCode.OK, """{"name":"default","status":"WORKING"}"""));
+
+        foreach (var (method, action) in new[] { ("POST", "start"), ("GET", "status"), ("GET", "qr") })
+        {
+            await api.SendAsync(new HttpMethod(method), $"{Base}/{action}", centre.Org, centre.Token);
+        }
+
+        waha.Requests.Select(r => r.Url).Should().Equal(
+            $"{centre.Url}/api/sessions/start",
+            $"{centre.Url}/api/sessions/default",
+            $"{centre.Url}/api/default/auth/qr?format=image");
+        JsonDocument.Parse(waha.Requests[0].Body!).RootElement.GetProperty("name").GetString().Should().Be("default");
     }
 
     // ── QR ────────────────────────────────────────────────────────────────
@@ -162,21 +210,21 @@ public class WahaSessionTests(ApiFactory factory)
     [Fact]
     public async Task El_QR_se_devuelve_como_PNG_en_base64()
     {
-        var (org, token) = await WahaCentreAsync();
+        var centre = await WahaCentreAsync();
         var png = new byte[] { 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, 1, 2, 3, 250 };
         var (api, waha) = Api(_ => new HttpResponseMessage(HttpStatusCode.OK)
         {
             Content = new ByteArrayContent(png) { Headers = { ContentType = new("image/png") } },
         });
 
-        var result = await api.SendAsync(HttpMethod.Get, $"{Base}/qr", org, token);
+        var result = await api.SendAsync(HttpMethod.Get, $"{Base}/qr", centre.Org, centre.Token);
 
         result.Status.Should().Be(HttpStatusCode.OK);
         result.ShouldBeEnvelope(success: true);
         result.Data.GetProperty("qrPngBase64").GetString().Should().Be(Convert.ToBase64String(png));
         var request = waha.Requests.Should().ContainSingle().Subject;
-        request.Url.Should().Be($"{WahaUrl}/api/centro-1/auth/qr?format=image");
-        request.ApiKey.Should().Be(ApiKey);
+        request.Url.Should().Be($"{centre.Url}/api/default/auth/qr?format=image");
+        request.ApiKey.Should().Be(centre.Key);
     }
 
     // ── Errores ───────────────────────────────────────────────────────────
@@ -204,21 +252,38 @@ public class WahaSessionTests(ApiFactory factory)
     }
 
     [Theory]
+    [MemberData(nameof(Endpoints))]
+    public async Task Un_centro_en_WAHA_sin_servidor_asignado_recibe_409_sin_llamar_a_nada(string method, string action)
+    {
+        // Configuración anterior a A2, o servidor retirado de la configuración después.
+        var (org, token) = await AdminAsync();
+        await SetRowAsync(org, "waha", "default");
+        var (api, waha) = Api(_ => Json(HttpStatusCode.OK, """{"name":"default","status":"WORKING"}"""));
+
+        var result = await api.SendAsync(new HttpMethod(method), $"{Base}/{action}", org, token);
+
+        result.Status.Should().Be(HttpStatusCode.Conflict);
+        result.ShouldBeEnvelope(success: false);
+        result.ErrorCode.Should().Be("ORG_WHATSAPP_NO_WAHA_SERVER");
+        waha.Requests.Should().BeEmpty();
+    }
+
+    [Theory]
     [InlineData("meta")]
     [InlineData("none")]
     public async Task Un_centro_que_deja_WAHA_recibe_409_aunque_conserve_la_sesion(string provider)
     {
-        var (org, token) = await WahaCentreAsync();
-        var put = await factory.SendAsync(HttpMethod.Put, "/api/v1/organization/whatsapp", org, token, new
+        var centre = await WahaCentreAsync();
+        var (org, token) = (centre.Org, centre.Token);
+        var put = await Api().Api.SendAsync(HttpMethod.Put, "/api/v1/organization/whatsapp", org, token, new
         {
             provider,
-            wahaSession = (string?)null,
             metaPhoneNumberId = provider == "meta" ? "106540352242922" : null,
             metaAccessToken = provider == "meta" ? "EAAG-token" : null,
             acceptWahaRisk = false,
         });
         put.Status.Should().Be(HttpStatusCode.OK);
-        var (api, waha) = Api(_ => Json(HttpStatusCode.OK, """{"name":"centro-1","status":"WORKING"}"""));
+        var (api, waha) = Api(_ => Json(HttpStatusCode.OK, """{"name":"default","status":"WORKING"}"""));
 
         foreach (var (method, action) in new[] { ("POST", "start"), ("GET", "status"), ("GET", "qr") })
         {
@@ -234,10 +299,10 @@ public class WahaSessionTests(ApiFactory factory)
     [MemberData(nameof(Endpoints))]
     public async Task Con_WAHA_caido_responde_502(string method, string action)
     {
-        var (org, token) = await WahaCentreAsync();
-        var (api, waha) = Api(_ => throw new HttpRequestException("Connection refused"));
+        var centre = await WahaCentreAsync();
+        var (api, _) = Api(_ => throw new HttpRequestException("Connection refused"));
 
-        var result = await api.SendAsync(new HttpMethod(method), $"{Base}/{action}", org, token);
+        var result = await api.SendAsync(new HttpMethod(method), $"{Base}/{action}", centre.Org, centre.Token);
 
         result.Status.Should().Be(HttpStatusCode.BadGateway);
         result.ShouldBeEnvelope(success: false);
@@ -248,10 +313,10 @@ public class WahaSessionTests(ApiFactory factory)
     [MemberData(nameof(Endpoints))]
     public async Task Un_error_de_WAHA_responde_502(string method, string action)
     {
-        var (org, token) = await WahaCentreAsync();
-        var (api, waha) = Api(_ => Json(HttpStatusCode.InternalServerError, """{"message":"boom"}"""));
+        var centre = await WahaCentreAsync();
+        var (api, _) = Api(_ => Json(HttpStatusCode.InternalServerError, """{"message":"boom"}"""));
 
-        var result = await api.SendAsync(new HttpMethod(method), $"{Base}/{action}", org, token);
+        var result = await api.SendAsync(new HttpMethod(method), $"{Base}/{action}", centre.Org, centre.Token);
 
         result.Status.Should().Be(HttpStatusCode.BadGateway);
         result.ErrorCode.Should().Be("ORG_WHATSAPP_UNAVAILABLE");
@@ -262,10 +327,10 @@ public class WahaSessionTests(ApiFactory factory)
     [InlineData(Roles.Employee)]
     public async Task Solo_un_admin_usa_la_sesion_de_WAHA(string rol)
     {
-        var (org, _) = await WahaCentreAsync();
+        var org = (await WahaCentreAsync()).Org;
         var other = await factory.CreateEmployeeAsync(org, rol);
         var token = await factory.TokenForAsync(org, other.Id);
-        var (api, waha) = Api(_ => Json(HttpStatusCode.OK, """{"name":"centro-1","status":"WORKING"}"""));
+        var (api, waha) = Api(_ => Json(HttpStatusCode.OK, """{"name":"default","status":"WORKING"}"""));
 
         foreach (var (method, action) in new[] { ("POST", "start"), ("GET", "status"), ("GET", "qr") })
         {
@@ -280,7 +345,7 @@ public class WahaSessionTests(ApiFactory factory)
     [Fact]
     public async Task Sin_sesion_responde_401()
     {
-        var (org, _) = await WahaCentreAsync();
+        var org = (await WahaCentreAsync()).Org;
         var (api, waha) = Api();
 
         (await api.SendAsync(HttpMethod.Get, $"{Base}/status", org, null)).Status.Should().Be(HttpStatusCode.Unauthorized);

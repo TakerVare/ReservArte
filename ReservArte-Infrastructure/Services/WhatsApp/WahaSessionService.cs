@@ -4,7 +4,6 @@ using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 using ReservArte.Application.Common;
 using ReservArte.Application.Interfaces;
 using ReservArte.Domain.Entities;
@@ -15,13 +14,17 @@ using ReservArte.Shared.Api;
 namespace ReservArte.Infrastructure.Services.WhatsApp;
 
 /// <summary>
-/// Gestiona la sesión de WAHA del centro (H-51): la arranca, lee su estado
-/// normalizado y el QR de vinculación. Primero lee la configuración con el
-/// filtro de tenant: sin fila, con otro proveedor o sin sesión —incluido un
-/// centro que dejó WAHA y conserva la sesión— falla con
-/// <c>ORG_WHATSAPP_NOT_WAHA</c> sin llamar al servidor. WAHA caído o con
-/// cualquier respuesta no 2xx responde <c>ORG_WHATSAPP_UNAVAILABLE</c>, salvo
-/// el 404 del estado, que es <c>not_configured</c>.
+/// Gestiona la sesión de WAHA del centro (H-51, 1an3ckth3vv A2): la arranca,
+/// lee su estado normalizado y el QR de vinculación. Primero lee la
+/// configuración con el filtro de tenant: sin fila o con otro proveedor —
+/// incluido un centro que dejó WAHA— falla con
+/// <c>ORG_WHATSAPP_NOT_WAHA</c>, y en WAHA sin servidor asignado por el
+/// operador, con <c>ORG_WHATSAPP_NO_WAHA_SERVER</c>, sin llamar al servidor.
+/// Todas las rutas usan el servidor del centro y la sesión
+/// <see cref="WahaOptions.DefaultSession"/> (la guardada en la fila no se
+/// usa). WAHA caído o con cualquier respuesta no 2xx responde
+/// <c>ORG_WHATSAPP_UNAVAILABLE</c>, salvo el 404 del estado, que es
+/// <c>not_configured</c>.
 /// </summary>
 public class WahaSessionService : IWahaSessionService
 {
@@ -33,45 +36,42 @@ public class WahaSessionService : IWahaSessionService
 
     private readonly HttpClient _httpClient;
     private readonly AppDbContext _context;
-    private readonly WahaOptions _options;
+    private readonly IWahaServerResolver _serverResolver;
     private readonly ILogger<WahaSessionService> _logger;
 
     public WahaSessionService(
         HttpClient httpClient,
         AppDbContext context,
-        IOptions<WahaOptions> options,
+        IWahaServerResolver serverResolver,
         ILogger<WahaSessionService> logger)
     {
         _httpClient = httpClient;
         _context = context;
-        _options = options.Value;
+        _serverResolver = serverResolver;
         _logger = logger;
     }
 
     public async Task<Result<WahaSessionStatusDto>> StartAsync(CancellationToken cancellationToken = default)
     {
-        var session = await GetSessionAsync(cancellationToken);
-        if (session is null)
+        var check = await ResolveServerAsync(cancellationToken);
+        if (!check.Success)
         {
-            return NotWaha<WahaSessionStatusDto>();
+            return Result<WahaSessionStatusDto>.Fail(check.ErrorCode!, check.ErrorMessage!);
         }
 
-        if (string.IsNullOrWhiteSpace(_options.BaseUrl))
-        {
-            return Unavailable<WahaSessionStatusDto>();
-        }
+        var server = check.Data!;
 
         try
         {
             using var request = new HttpRequestMessage(
-                HttpMethod.Post, _options.BaseUrl.TrimEnd('/') + "/api/sessions/start")
+                HttpMethod.Post, server.BaseUrl.TrimEnd('/') + "/api/sessions/start")
             {
                 Content = new StringContent(
-                    JsonSerializer.Serialize(new { name = session }),
+                    JsonSerializer.Serialize(new { name = WahaOptions.DefaultSession }),
                     Encoding.UTF8,
                     new MediaTypeHeaderValue("application/json")),
             };
-            request.Headers.Add("X-Api-Key", _options.ApiKey);
+            request.Headers.Add("X-Api-Key", server.ApiKey);
 
             using var response = await _httpClient.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode)
@@ -92,22 +92,19 @@ public class WahaSessionService : IWahaSessionService
 
     public async Task<Result<WahaSessionStatusDto>> GetStatusAsync(CancellationToken cancellationToken = default)
     {
-        var session = await GetSessionAsync(cancellationToken);
-        if (session is null)
+        var check = await ResolveServerAsync(cancellationToken);
+        if (!check.Success)
         {
-            return NotWaha<WahaSessionStatusDto>();
+            return Result<WahaSessionStatusDto>.Fail(check.ErrorCode!, check.ErrorMessage!);
         }
 
-        if (string.IsNullOrWhiteSpace(_options.BaseUrl))
-        {
-            return Unavailable<WahaSessionStatusDto>();
-        }
+        var server = check.Data!;
 
         try
         {
             using var request = new HttpRequestMessage(
-                HttpMethod.Get, _options.BaseUrl.TrimEnd('/') + $"/api/sessions/{session}");
-            request.Headers.Add("X-Api-Key", _options.ApiKey);
+                HttpMethod.Get, server.BaseUrl.TrimEnd('/') + $"/api/sessions/{WahaOptions.DefaultSession}");
+            request.Headers.Add("X-Api-Key", server.ApiKey);
 
             using var response = await _httpClient.SendAsync(request, cancellationToken);
 
@@ -136,22 +133,19 @@ public class WahaSessionService : IWahaSessionService
 
     public async Task<Result<WahaQrDto>> GetQrAsync(CancellationToken cancellationToken = default)
     {
-        var session = await GetSessionAsync(cancellationToken);
-        if (session is null)
+        var check = await ResolveServerAsync(cancellationToken);
+        if (!check.Success)
         {
-            return NotWaha<WahaQrDto>();
+            return Result<WahaQrDto>.Fail(check.ErrorCode!, check.ErrorMessage!);
         }
 
-        if (string.IsNullOrWhiteSpace(_options.BaseUrl))
-        {
-            return Unavailable<WahaQrDto>();
-        }
+        var server = check.Data!;
 
         try
         {
             using var request = new HttpRequestMessage(
-                HttpMethod.Get, _options.BaseUrl.TrimEnd('/') + $"/api/{session}/auth/qr?format=image");
-            request.Headers.Add("X-Api-Key", _options.ApiKey);
+                HttpMethod.Get, server.BaseUrl.TrimEnd('/') + $"/api/{WahaOptions.DefaultSession}/auth/qr?format=image");
+            request.Headers.Add("X-Api-Key", server.ApiKey);
 
             using var response = await _httpClient.SendAsync(request, cancellationToken);
             if (!response.IsSuccessStatusCode)
@@ -171,23 +165,34 @@ public class WahaSessionService : IWahaSessionService
     }
 
     /// <summary>
-    /// La sesión de WAHA del centro de la petición, con el filtro de tenant:
-    /// <c>null</c> si el centro no tiene fila, usa otro proveedor o no tiene
-    /// sesión. En esos casos no se llama a WAHA.
+    /// El servidor WAHA del centro de la petición, con el filtro de tenant
+    /// (1an3ckth3vv, A2): si el centro no tiene fila o usa otro proveedor,
+    /// <c>ORG_WHATSAPP_NOT_WAHA</c>; si en WAHA no tiene servidor asignado
+    /// por el operador, <c>ORG_WHATSAPP_NO_WAHA_SERVER</c>. En ninguno de los
+    /// dos casos se llama al servidor. La sesión no se lee de la fila: es
+    /// siempre <see cref="WahaOptions.DefaultSession"/>.
     /// </summary>
-    private async Task<string?> GetSessionAsync(CancellationToken cancellationToken)
+    private async Task<Result<WahaServer>> ResolveServerAsync(CancellationToken cancellationToken)
     {
         var settings = await _context.OrganizationWhatsAppSettings.AsNoTracking()
             .FirstOrDefaultAsync(cancellationToken);
 
-        if (settings is null
-            || settings.Provider != WhatsAppProviders.Waha
-            || string.IsNullOrWhiteSpace(settings.WahaSession))
+        if (settings is null || settings.Provider != WhatsAppProviders.Waha)
         {
-            return null;
+            return Result<WahaServer>.Fail(
+                ErrorCodes.OrgWhatsappNotWaha,
+                "El centro no tiene WhatsApp por WAHA configurado.");
         }
 
-        return settings.WahaSession;
+        var server = _serverResolver.For(settings.OrganizationId);
+        if (server is null)
+        {
+            return Result<WahaServer>.Fail(
+                ErrorCodes.OrgWhatsappNoWahaServer,
+                "Al centro no se le ha asignado un servidor de WAHA.");
+        }
+
+        return Result<WahaServer>.Ok(server);
     }
 
     /// <summary>
@@ -231,11 +236,6 @@ public class WahaSessionService : IWahaSessionService
 
     private void LogWahaFailure(HttpResponseMessage response) =>
         _logger.LogWarning("WAHA respondió {StatusCode} al gestionar la sesión.", (int)response.StatusCode);
-
-    private static Result<T> NotWaha<T>() =>
-        Result<T>.Fail(
-            ErrorCodes.OrgWhatsappNotWaha,
-            "El centro no tiene WhatsApp por WAHA configurado.");
 
     private static Result<T> Unavailable<T>() =>
         Result<T>.Fail(
