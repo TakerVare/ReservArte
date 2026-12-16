@@ -137,6 +137,7 @@ public class AppDbContext
 
     // Recordatorios (RA-869d7f5wx): solo el esquema; el job y los endpoints
     // llegan con RA-869d7f5zq y siguientes.
+    public DbSet<OrganizationWhatsAppSettings> OrganizationWhatsAppSettings => Set<OrganizationWhatsAppSettings>();
     public DbSet<MessageTemplate> MessageTemplates => Set<MessageTemplate>();
     public DbSet<ReminderConfiguration> ReminderConfigurations => Set<ReminderConfiguration>();
     public DbSet<ReminderLog> ReminderLogs => Set<ReminderLog>();
@@ -204,6 +205,7 @@ public class AppDbContext
 
         // Recordatorios (RA-869d7f5wx)
         modelBuilder.ApplyConfiguration(new MessageTemplateConfiguration());
+        modelBuilder.ApplyConfiguration(new OrganizationWhatsAppSettingsConfiguration());
         modelBuilder.ApplyConfiguration(new ReminderConfigurationConfiguration());
         modelBuilder.ApplyConfiguration(new ReminderLogConfiguration());
         modelBuilder.ApplyConfiguration(new ConfirmationTokenConfiguration());
@@ -294,6 +296,10 @@ public class AppDbContext
 
         // Configuración del centro (RA-869f74u7y).
         modelBuilder.Entity<OrganizationSettings>().HasQueryFilter(
+            s => InSystemScope || (CurrentOrganizationId != null && s.OrganizationId == CurrentOrganizationId));
+
+        // WhatsApp del centro (H-51).
+        modelBuilder.Entity<OrganizationWhatsAppSettings>().HasQueryFilter(
             s => InSystemScope || (CurrentOrganizationId != null && s.OrganizationId == CurrentOrganizationId));
 
         // AspNetUsers: las búsquedas de Identity (FindByEmailAsync, FindByIdAsync,

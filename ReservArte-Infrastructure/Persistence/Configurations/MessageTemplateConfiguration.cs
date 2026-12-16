@@ -24,6 +24,9 @@ public class MessageTemplateConfiguration : IEntityTypeConfiguration<MessageTemp
         builder.Property(m => m.Body).HasMaxLength(10000).IsRequired();
         builder.Property(m => m.Language).HasMaxLength(5).HasDefaultValue("es").IsRequired();
 
+        builder.Property(m => m.ExternalTemplateName).HasMaxLength(512);
+        builder.Property(m => m.ExternalTemplateVariables).HasMaxLength(500);
+
         // El nombre identifica la plantilla al elegirla: único entre las vigentes
         // del centro. Una retirada no bloquea que se vuelva a usar su nombre.
         builder.HasIndex(m => new { m.OrganizationId, m.Name })

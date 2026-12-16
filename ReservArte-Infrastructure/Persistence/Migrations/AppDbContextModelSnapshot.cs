@@ -676,6 +676,14 @@ namespace ReservArte.Infrastructure.Persistence.Migrations
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
+                    b.Property<string>("ExternalTemplateName")
+                        .HasMaxLength(512)
+                        .HasColumnType("character varying(512)");
+
+                    b.Property<string>("ExternalTemplateVariables")
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
                     b.Property<bool>("IsActive")
                         .HasColumnType("boolean");
 
@@ -846,6 +854,59 @@ namespace ReservArte.Infrastructure.Persistence.Migrations
                             t.HasCheckConstraint("CK_OrganizationSettings_CancellationHoursThreshold", "\"CancellationHoursThreshold\" BETWEEN 0 AND 720");
 
                             t.HasCheckConstraint("CK_OrganizationSettings_MaxNoShowsBeforeBlock", "\"MaxNoShowsBeforeBlock\" BETWEEN 1 AND 99");
+                        });
+                });
+
+            modelBuilder.Entity("ReservArte.Domain.Entities.OrganizationWhatsAppSettings", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("MetaAccessTokenProtected")
+                        .HasMaxLength(2000)
+                        .HasColumnType("character varying(2000)");
+
+                    b.Property<string>("MetaPhoneNumberId")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<Guid>("OrganizationId")
+                        .HasColumnType("uuid");
+
+                    b.Property<string>("Provider")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(20)
+                        .HasColumnType("character varying(20)")
+                        .HasDefaultValue("none");
+
+                    b.Property<DateTime?>("UpdatedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTime?>("WahaRiskAcceptedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int?>("WahaRiskAcceptedByUserId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("WahaSession")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("OrganizationId")
+                        .IsUnique();
+
+                    b.ToTable("OrganizationWhatsAppSettings", null, t =>
+                        {
+                            t.HasCheckConstraint("CK_OrganizationWhatsAppSettings_Provider", "\"Provider\" IN ('none', 'waha', 'meta')");
                         });
                 });
 
@@ -1761,6 +1822,17 @@ namespace ReservArte.Infrastructure.Persistence.Migrations
                 });
 
             modelBuilder.Entity("ReservArte.Domain.Entities.OrganizationSettings", b =>
+                {
+                    b.HasOne("ReservArte.Domain.Entities.Organization", "Organization")
+                        .WithMany()
+                        .HasForeignKey("OrganizationId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Organization");
+                });
+
+            modelBuilder.Entity("ReservArte.Domain.Entities.OrganizationWhatsAppSettings", b =>
                 {
                     b.HasOne("ReservArte.Domain.Entities.Organization", "Organization")
                         .WithMany()
