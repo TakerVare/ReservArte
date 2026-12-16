@@ -1,6 +1,8 @@
 using System.Threading.RateLimiting;
 using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.Extensions.Options;
 using ReservArte.API.Middleware;
+using ReservArte.API.Options;
 using ReservArte.Shared.Api;
 
 namespace ReservArte.API.Extensions;
@@ -24,14 +26,22 @@ public static class RateLimitingServiceExtensions
     /// </summary>
     public static IServiceCollection AddRateLimiting(this IServiceCollection services)
     {
-        services.AddRateLimiter(options =>
+        services.AddOptions<RateLimitingOptions>()
+            .BindConfiguration(RateLimitingOptions.SectionName)
+            .Validate(o => o.LoginPerHour > 0, "RateLimiting:LoginPerHour debe ser mayor que 0.")
+            .Validate(o => o.MfaVerifyPerHour > 0, "RateLimiting:MfaVerifyPerHour debe ser mayor que 0.")
+            .ValidateOnStart();
+
+        // Los límites se leen al construir las opciones del limitador, ya con la configuración cargada.
+        services.AddRateLimiter(_ => { });
+        services.AddOptions<RateLimiterOptions>().Configure<IOptions<RateLimitingOptions>>((options, limits) =>
         {
             options.AddPolicy(LoginPolicy, context =>
                 RateLimitPartition.GetFixedWindowLimiter(
                     partitionKey: GetClientIp(context),
                     factory: _ => new FixedWindowRateLimiterOptions
                     {
-                        PermitLimit = 10,
+                        PermitLimit = limits.Value.LoginPerHour,
                         Window = TimeSpan.FromHours(1),
                     }));
 
@@ -40,7 +50,7 @@ public static class RateLimitingServiceExtensions
                     partitionKey: GetClientIp(context),
                     factory: _ => new FixedWindowRateLimiterOptions
                     {
-                        PermitLimit = 20,
+                        PermitLimit = limits.Value.MfaVerifyPerHour,
                         Window = TimeSpan.FromHours(1),
                     }));
 
