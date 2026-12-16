@@ -42,6 +42,13 @@
 
 ## Tarea en curso
 
+**`1an3cktg5xg` Data Protection e `ISecretProtector`** (Backend, `in development`, 16-dic, Ubuntu, en sesión con OK de
+Guillermo): rama `feature/1an3cktg5xg-data-protection`. Paquete `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore`
+10.0.16 (MIT), claves en la base (H-62), migración y `ISecretProtector` con propósito `ReservArte.WhatsApp.v1`.
+Desbloquea `5xm` y `5xq` (re-atomizadas en F5c con tests, `ejecutor-local`).
+
+Anterior (sin actualizar desde el 15-dic):
+
 **`1an3cktg62m` Fábrica local F4b** (Infra, `in progress`, 15-dic, Ubuntu): skill `/revisar-agente` (rama
 `feature/1an3cktg62m-revisar-agente`, **PR #153 abierto**) y medición A/B del índice (**hecha**, 16 ejecuciones; ia-local#7,
 abierto). Resultado en `fabrica-local.md` §6 F4: el índice solo ayuda sin «Leer antes» → se mantiene (**falta la decisión
