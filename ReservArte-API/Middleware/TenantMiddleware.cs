@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Options;
 using ReservArte.API.Options;
 using ReservArte.Domain.Interfaces;
@@ -40,19 +41,31 @@ public class TenantMiddleware
         "/api/v1/legal/versions"
     };
 
+    // Caché de la resolución (cabecera o subdominio → organización activa): evita
+    // consultar Organizations en cada petición. Sin invalidación activa: una
+    // organización desactivada deja de resolverse al expirar la entrada.
+    public static readonly TimeSpan FoundCacheDuration = TimeSpan.FromSeconds(60);
+    public static readonly TimeSpan NotFoundCacheDuration = TimeSpan.FromSeconds(30);
+
     private readonly RequestDelegate _next;
     private readonly ILogger<TenantMiddleware> _logger;
     private readonly MultiTenantOptions _options;
+    private readonly IMemoryCache _cache;
 
     public TenantMiddleware(
         RequestDelegate next,
         ILogger<TenantMiddleware> logger,
-        IOptions<MultiTenantOptions> options)
+        IOptions<MultiTenantOptions> options,
+        IMemoryCache cache)
     {
         _next = next;
         _logger = logger;
         _options = options.Value;
+        _cache = cache;
     }
+
+    /// <summary>Resultado cacheado: la organización activa, o null si no existe o está inactiva.</summary>
+    private sealed record CachedTenant(Guid? OrganizationId);
 
     public async Task InvokeAsync(
         HttpContext context,
@@ -220,22 +233,45 @@ public class TenantMiddleware
             return (null, "host sin subdominio de organización");
         }
 
-        var organization = await db.Organizations
-            .AsNoTracking()
-            .FirstOrDefaultAsync(o => o.Subdomain == subdomain && o.IsActive);
+        var key = $"tenant:sub:{subdomain}";
 
-        return organization is null
-            ? (null, $"subdominio '{subdomain}' no registrado")
-            : (organization.Id, string.Empty);
+        if (!_cache.TryGetValue(key, out CachedTenant? cached) || cached is null)
+        {
+            var id = await db.Organizations
+                .AsNoTracking()
+                .Where(o => o.Subdomain == subdomain && o.IsActive)
+                .Select(o => (Guid?)o.Id)
+                .FirstOrDefaultAsync();
+
+            cached = Store(key, id);
+        }
+
+        return cached.OrganizationId is Guid orgId
+            ? (orgId, string.Empty)
+            : (null, $"subdominio '{subdomain}' no registrado");
     }
 
-    private static async Task<(Guid?, string)> ValidateAsync(
+    private async Task<(Guid?, string)> ValidateAsync(
         AppDbContext db, Guid orgId, string failureReason)
     {
-        var exists = await db.Organizations
-            .AsNoTracking()
-            .AnyAsync(o => o.Id == orgId && o.IsActive);
+        var key = $"tenant:header:{orgId}";
 
-        return exists ? (orgId, string.Empty) : (null, failureReason);
+        if (!_cache.TryGetValue(key, out CachedTenant? cached) || cached is null)
+        {
+            var exists = await db.Organizations
+                .AsNoTracking()
+                .AnyAsync(o => o.Id == orgId && o.IsActive);
+
+            cached = Store(key, exists ? orgId : null);
+        }
+
+        return cached.OrganizationId is null ? (null, failureReason) : (orgId, string.Empty);
+    }
+
+    private CachedTenant Store(string key, Guid? organizationId)
+    {
+        var entry = new CachedTenant(organizationId);
+        _cache.Set(key, entry, organizationId is null ? NotFoundCacheDuration : FoundCacheDuration);
+        return entry;
     }
 }
