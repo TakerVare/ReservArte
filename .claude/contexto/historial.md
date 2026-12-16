@@ -7,6 +7,26 @@
 
 ## Entradas
 
+### 2026-12-16 — Data Protection e `ISecretProtector`: `1an3cktg5xg` (PR #189)
+
+- **Qué:** paquete `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore` 10.0.16 (MIT, y sus transitivas MIT;
+  `--vulnerable` limpio). `AppDbContext` implementa `IDataProtectionKeyContext` (tabla del sistema `DataProtectionKeys`,
+  sin `OrganizationId` ni filtro, excepción en `TenantQueryFilterTests`). `AddDataProtection().SetApplicationName("ReservArte")
+  .PersistKeysToDbContext<AppDbContext>()`. `ISecretProtector` (`Protect`, `Unprotect`, que lanza `CryptographicException`)
+  y `DataProtectionSecretProtector` con propósito `ReservArte.WhatsApp.v1`. Migración `20261216115152_AddDataProtectionKeys`.
+- **Decisiones:** aplica H-62. Deuda `1an3ckth1p5`: la API avisa de que las claves quedan sin cifrar en reposo (una copia
+  de la base lleva token y clave); en producción, KMS o certificado (Fase 6).
+- **Evidencia:** `verify.sh backend` OK; 7 unitarios del protector (ida y vuelta, manipulado, otro propósito, otras
+  claves, vacío), test de metadatos y 2 de integración (claves en PostgreSQL; otra instancia con la misma base descifra).
+  Los tests de aceptación de `5xm` (17 + 1) y `5xq` (15) pasan con el protector real. Base desechable: el script crea 9
+  migraciones, la API arranca y guarda 1 clave. CI verde.
+- **Incidente:** el primer intento lanzó `create_ReservArteDB.sql` sin `-v db=` y aplicó 3 migraciones a `reservarte` del
+  Ubuntu (2 ya en `develop` y la del PR). Lección: el script siempre con `-v db=<desechable>`; comprobar `reservarte` antes y
+  después. Guillermo lo da por bueno.
+- **F5c, mismo día:** `5xq` re-atomizada con 15 tests de integración (13 mutaciones cazadas) y `5xm` con 18; las dos a
+  `ejecutor-local` con `fusion-manual`.
+- **Batería:** unit 829/829, integración 269/269.
+
 ### 2026-12-16 — F5b, fábrica continua 24 h: `1an3cktgvdf` (ia-local#11 y PR #163)
 
 - **Qué:** `agente-continuo.sh` y el servicio de usuario `agente-fabrica.service` (Restart=always, linger) sustituyen al cron de la cola nocturna.

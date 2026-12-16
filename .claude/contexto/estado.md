@@ -5,17 +5,17 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-16 · Ubuntu (cierra F5b: fábrica continua 24 h en servicio).
+**Última actualización:** 2026-12-16 · Ubuntu (cierra `1an3cktg5xg`, Data Protection; F5c en curso).
 
 ## Dónde estamos
 
-- `develop` tras el PR #146 (PR #138 a #146: piloto F3 de la fábrica), el PR #137 (tests de `uiStore`, **primer PR de la fábrica local**), el PR #136 (`1an3cktfzr7`, ASP.NET Core y EF Core 10.0.16, parche de seguridad), el PR #135 (`1an3cktfy37`, F1c: invariantes mecánicas; **F1 cerrada**), el PR #134 (`1an3cktfy36`, F1b: `scope-check.sh`, `repo-map.sh` y `AGENTE.md`), el PR #133 (`1an3cktfy35`, F1a: `scripts/verify.sh` y PostgreSQL externo en la integración), el PR #132 (ADR-042 de la fábrica local) y el PR #131 (`1an3cktfy0n`, F0 de la fábrica local). ClickUp por API REST con `clickup.mjs` desde el PR #130. Instrucciones de la IA de documentación en `AGENTS.md` desde el PR #129. Programación de recordatorios con Hangfire desde el PR #128. Esquema de recordatorios desde el PR #127. Configuración del centro en la SPA desde el PR #126. Configuración y zona horaria por centro en el backend desde el PR #125. Filtros de tenant cerrados desde el PR #124. Servicios desde el PR #123. Ficha de clienta completa desde el PR #122. Clientes desde el PR #121. Servicios del empleado desde el PR #120. Empleados desde el PR #119. CancelModal desde el PR #118. Listado de citas del personal desde el PR #117. Mis citas filtrada por la cuenta desde el PR #116. Pantalla de reserva desde el PR #115. API de reserva desde el PR #114 (H-44 y H-45). Listado de gestión desde el PR #113. Admin de Google en desarrollo desde el PR #112. Componentes base desde el PR #111. Contacto por anchos desde el PR #110. Mis citas y Contacto desde el PR #109. Navegación plana desde el PR #108. vue-i18n 11 desde el PR #107; Vitest desde el PR #106; rutas relativas y
+- `develop` tras el PR #189 (`1an3cktg5xg`, Data Protection), los PR de la fábrica del 16-dic (#164 a #188) y el PR #146 (PR #138 a #146: piloto F3 de la fábrica), el PR #137 (tests de `uiStore`, **primer PR de la fábrica local**), el PR #136 (`1an3cktfzr7`, ASP.NET Core y EF Core 10.0.16, parche de seguridad), el PR #135 (`1an3cktfy37`, F1c: invariantes mecánicas; **F1 cerrada**), el PR #134 (`1an3cktfy36`, F1b: `scope-check.sh`, `repo-map.sh` y `AGENTE.md`), el PR #133 (`1an3cktfy35`, F1a: `scripts/verify.sh` y PostgreSQL externo en la integración), el PR #132 (ADR-042 de la fábrica local) y el PR #131 (`1an3cktfy0n`, F0 de la fábrica local). ClickUp por API REST con `clickup.mjs` desde el PR #130. Instrucciones de la IA de documentación en `AGENTS.md` desde el PR #129. Programación de recordatorios con Hangfire desde el PR #128. Esquema de recordatorios desde el PR #127. Configuración del centro en la SPA desde el PR #126. Configuración y zona horaria por centro en el backend desde el PR #125. Filtros de tenant cerrados desde el PR #124. Servicios desde el PR #123. Ficha de clienta completa desde el PR #122. Clientes desde el PR #121. Servicios del empleado desde el PR #120. Empleados desde el PR #119. CancelModal desde el PR #118. Listado de citas del personal desde el PR #117. Mis citas filtrada por la cuenta desde el PR #116. Pantalla de reserva desde el PR #115. API de reserva desde el PR #114 (H-44 y H-45). Listado de gestión desde el PR #113. Admin de Google en desarrollo desde el PR #112. Componentes base desde el PR #111. Contacto por anchos desde el PR #110. Mis citas y Contacto desde el PR #109. Navegación plana desde el PR #108. vue-i18n 11 desde el PR #107; Vitest desde el PR #106; rutas relativas y
   proxy de Vite desde el PR #105;
   prueba de alergia desde el PR #104; historial de la clienta desde el PR #103; API de citas desde el PR #101; tests de cancelación y aislamiento desde el #102. Build sin avisos desde el PR #100. Envelope en model binding, 404 y 405
   desde el PR #97; manejador global de excepciones desde el PR #96, mapa único de errores desde el PR #95; contratos HTTP desde el PR #94. Tests de integración
   con PostgreSQL real desde el PR #93; base de datos en PostgreSQL 18 desde el PR #92. Sin ramas de
   trabajo abiertas.
-- Batería: unit backend **669/669**; unit frontend **258/258** (Vitest, en el CI); integración **202/202** (Testcontainers, en el CI desde el PR #93; necesitan
+- Batería: unit backend **829/829**; integración **269/269** (16-dic, PR #189); unit frontend **258/258** (Vitest, en el CI); integración **202/202** (Testcontainers, en el CI desde el PR #93; necesitan
   Docker en marcha); E2E **270/270** (5-oct, PR #126). Reejecutada íntegra en **los dos equipos** contra PostgreSQL el
   2026-09-29; unit e integración, de nuevo en el Mac el 30-sep y en Ubuntu el 13-dic (E2E sin reejecutar: la SPA no ha
   cambiado).
@@ -42,11 +42,15 @@
 
 ## Tarea en curso
 
-**`1an3cktg5xg` Data Protection e `ISecretProtector`** (Backend, `in development`, 16-dic, Ubuntu, en sesión con OK de
-Guillermo): rama `feature/1an3cktg5xg-data-protection`. Paquete `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore`
-10.0.16 (MIT), claves en la base (H-62), migración y `ISecretProtector` con propósito `ReservArte.WhatsApp.v1`.
-Desbloquea `5xm` y `5xq` (re-atomizadas en F5c con tests, `ejecutor-local`).
-**PR #189 abierto, esperando revisión.** Batería: unit 829/829, integración 269/269. Deuda creada: `1an3ckth1p5` (cifrar las claves en reposo antes de producción). Aviso: el primer intento de verificación aplicó por error 3 migraciones a la base de desarrollo `reservarte` del Ubuntu (2 ya en `develop` y `AddDataProtectionKeys`, una tabla vacía); se queda así salvo que Guillermo pida revertirla.
+**Ninguna en sesión.** La fábrica sigue con su cola (servicio `agente-fabrica.service`, tope de Claude 6/día).
+
+Último cierre: `1an3cktg5xg` **Data Protection e `ISecretProtector`** (PR #189, 16-dic, Ubuntu): claves en la tabla del
+sistema `DataProtectionKeys` (H-62), `ISecretProtector` con propósito `ReservArte.WhatsApp.v1`, paquete
+`Microsoft.AspNetCore.DataProtection.EntityFrameworkCore` 10.0.16 (MIT). Batería: unit **829/829**, integración **269/269**.
+Desbloquea `5xm` y `5xq` (F5c: tests de Claude, `ejecutor-local`, `fusion-manual`; las coge la fábrica). Deuda
+`1an3ckth1p5`: cifrar las claves en reposo antes de producción (KMS o certificado; Fase 6). La base de desarrollo
+`reservarte` del Ubuntu ya tiene `AddDataProtectionKeys` (aplicada por error en la verificación; Guillermo la da por buena).
+**F5c en curso:** listas con tests `5xm` y `5xq`; siguen `5xp`, `5xr`, `5xt`, SPA (`5xw`-`5xz`) y auth (`5ya`…`5zm`).
 
 Anterior (sin actualizar desde el 15-dic):
 
