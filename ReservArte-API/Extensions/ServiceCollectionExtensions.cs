@@ -101,6 +101,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAppointmentLinkService, AppointmentLinkService>();
         services.AddScoped<IReminderConfigurationService, ReminderConfigurationService>();
         services.AddScoped<IReminderService, ReminderService>();
+        services.AddScoped<IWhatsAppSettingsService, WhatsAppSettingsService>();
 
         return services;
     }
