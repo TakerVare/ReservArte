@@ -685,6 +685,7 @@ public class AuthService : IAuthService
     {
         var accessToken = _jwtTokenService.GenerateAccessToken(user, user.OrganizationId);
         var refreshToken = _jwtTokenService.GenerateRefreshToken();
+        var expiresAt = DateTime.UtcNow.AddDays(_jwtOptions.RefreshTokenDays);
 
         _context.RefreshTokens.Add(new RefreshToken
         {
@@ -692,7 +693,7 @@ public class AuthService : IAuthService
             UserId = user.Id,
             Token = refreshToken,
             CreatedAt = DateTime.UtcNow,
-            ExpiresAt = DateTime.UtcNow.AddDays(_jwtOptions.RefreshTokenDays),
+            ExpiresAt = expiresAt,
             IsRevoked = false,
             CreatedByIp = ipAddress,
         });
@@ -703,6 +704,7 @@ public class AuthService : IAuthService
         {
             AccessToken = accessToken,
             RefreshToken = refreshToken,
+            RefreshTokenExpiresAt = expiresAt,
             User = new UserDto
             {
                 Id = user.Id,

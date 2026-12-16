@@ -1,6 +1,8 @@
 using FluentValidation;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using ReservArte.API.Auth;
 using ReservArte.API.Extensions;
 using ReservArte.Application.Common;
 using ReservArte.Application.DTOs.Auth;
@@ -23,6 +25,7 @@ public class AuthController : ApiControllerBase
     private readonly IValidator<ResetPasswordRequest> _resetValidator;
     private readonly IValidator<SetPasswordRequest> _setPasswordValidator;
     private readonly IValidator<MfaVerifyRequest> _mfaVerifyValidator;
+    private readonly IHostEnvironment _environment;
 
     public AuthController(
         IAuthService authService,
@@ -33,9 +36,11 @@ public class AuthController : ApiControllerBase
         IValidator<ForgotPasswordRequest> forgotValidator,
         IValidator<ResetPasswordRequest> resetValidator,
         IValidator<SetPasswordRequest> setPasswordValidator,
-        IValidator<MfaVerifyRequest> mfaVerifyValidator)
+        IValidator<MfaVerifyRequest> mfaVerifyValidator,
+        IHostEnvironment environment)
     {
         _mfaVerifyValidator = mfaVerifyValidator;
+        _environment = environment;
         _authService = authService;
         _currentOrganization = currentOrganization;
         _loginValidator = loginValidator;
@@ -62,9 +67,18 @@ public class AuthController : ApiControllerBase
 
         var result = await _authService.LoginAsync(request, OrganizationId, ClientIp);
 
-        return result.Success
-            ? Ok(ApiResponse.Ok(result.Data!, Meta))
-            : FromFailure(result);
+        if (!result.Success)
+        {
+            return FromFailure(result);
+        }
+
+        // Con 2FA pendiente no hay tokens todavía: la cookie se fija en mfa/verify.
+        if (!result.Data!.MfaRequired)
+        {
+            SetRefreshTokenCookie(result.Data);
+        }
+
+        return Ok(ApiResponse.Ok(result.Data, Meta));
     }
 
     /// <summary>Registro local dentro de la organización resuelta.</summary>
@@ -82,9 +96,13 @@ public class AuthController : ApiControllerBase
 
         var result = await _authService.RegisterAsync(request, OrganizationId, ClientIp);
 
-        return result.Success
-            ? Ok(ApiResponse.Ok(result.Data!, Meta))
-            : FromFailure(result);
+        if (!result.Success)
+        {
+            return FromFailure(result);
+        }
+
+        SetRefreshTokenCookie(result.Data!);
+        return Ok(ApiResponse.Ok(result.Data, Meta));
     }
 
     /// <summary>Renovación de tokens con rotación (el refresh usado queda revocado).</summary>
@@ -102,9 +120,13 @@ public class AuthController : ApiControllerBase
 
         var result = await _authService.RefreshTokenAsync(request.RefreshToken, ClientIp);
 
-        return result.Success
-            ? Ok(ApiResponse.Ok(result.Data!, Meta))
-            : FromFailure(result);
+        if (!result.Success)
+        {
+            return FromFailure(result);
+        }
+
+        SetRefreshTokenCookie(result.Data!);
+        return Ok(ApiResponse.Ok(result.Data, Meta));
     }
 
     /// <summary>
@@ -127,9 +149,13 @@ public class AuthController : ApiControllerBase
         var result = await _authService.VerifyMfaAsync(
             request.MfaTicket, request.Code, OrganizationId, ClientIp);
 
-        return result.Success
-            ? Ok(ApiResponse.Ok(result.Data!, Meta))
-            : FromFailure(result);
+        if (!result.Success)
+        {
+            return FromFailure(result);
+        }
+
+        SetRefreshTokenCookie(result.Data!);
+        return Ok(ApiResponse.Ok(result.Data, Meta));
     }
 
     /// <summary>
@@ -212,4 +238,13 @@ public class AuthController : ApiControllerBase
     private Guid OrganizationId => _currentOrganization.OrganizationId!.Value;
 
     private string? ClientIp => HttpContext.Connection.RemoteIpAddress?.ToString();
+
+    /// <summary>
+    /// Fija la cookie httpOnly del refresh token (H-64, primer paso de la 6.1).
+    /// El cuerpo sigue llevando el token para no romper la SPA. Secure solo
+    /// fuera de Development, donde la API va por HTTP.
+    /// </summary>
+    private void SetRefreshTokenCookie(AuthResponse response) =>
+        RefreshTokenCookie.Append(HttpContext.Response, response.RefreshToken,
+            response.RefreshTokenExpiresAt, secure: !_environment.IsDevelopment());
 }
