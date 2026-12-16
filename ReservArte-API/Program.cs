@@ -64,6 +64,13 @@ try
     builder.Services.AddHealthChecks()
         .AddDbContextCheck<AppDbContext>("database");
 
+    // ── HSTS (solo se aplica fuera de Development, ver UseHsts) ──────────
+    builder.Services.AddHsts(o =>
+    {
+        o.MaxAge = TimeSpan.FromDays(365);
+        o.IncludeSubDomains = true;
+    });
+
     // ── Excepciones no controladas: 500 GEN_INTERNAL_ERROR con envelope ──
     builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 
@@ -103,9 +110,10 @@ try
     }
     else
     {
-        // En dev la API corre solo en HTTP; la redirección https aplica
-        // fuera de Development (config completa HTTPS/HSTS: vol. 2 §9.1.1,
-        // tareas de seguridad/infra)
+        // En dev la API corre solo en HTTP; la redirección https y HSTS aplican
+        // fuera de Development (vol. 2 §9.1.1). HSTS va sin Preload hasta tener
+        // el dominio definitivo (RA-869f6r785).
+        app.UseHsts();
         app.UseHttpsRedirection();
     }
 
