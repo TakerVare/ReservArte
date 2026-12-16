@@ -33,6 +33,9 @@ public class AppointmentDto
 
     public DateTime? CancelledAt { get; init; }
 
+    /// <summary>Cuándo confirmó la clienta su asistencia desde el enlace del recordatorio (H-54), en UTC.</summary>
+    public DateTime? AttendanceConfirmedAt { get; init; }
+
     /// <summary>Cuenta que canceló: puede ser la clienta o alguien del personal.</summary>
     public int? CancelledById { get; init; }
 
