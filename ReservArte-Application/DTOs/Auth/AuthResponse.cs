@@ -1,3 +1,5 @@
+using System.Text.Json.Serialization;
+
 namespace ReservArte.Application.DTOs.Auth;
 
 /// <summary>
@@ -11,6 +13,14 @@ public class AuthResponse
     public string AccessToken { get; set; } = string.Empty;
 
     public string RefreshToken { get; set; } = string.Empty;
+
+    /// <summary>
+    /// Caducidad (UTC) del refresh token, igual a la guardada en la base. Solo
+    /// interna: la API la usa para fijar la cookie httpOnly (H-64) y no entra
+    /// en el contrato JSON.
+    /// </summary>
+    [JsonIgnore]
+    public DateTime RefreshTokenExpiresAt { get; set; }
 
     public UserDto? User { get; set; }
 
