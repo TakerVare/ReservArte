@@ -35,6 +35,10 @@ const AUTH_ENDPOINTS_WITHOUT_SESSION = [
   '/api/v1/auth/login',
   '/api/v1/auth/mfa/verify',
   '/api/v1/auth/refresh-token',
+  // Logout (869f6r6hc): su 401 es «no hay cookie de refresh válida que
+  // revocar», un resultado de negocio (la sesión ya está muerta); cerrar de
+  // nuevo dispararía otra redirección a /login.
+  '/api/v1/auth/logout',
   // Invitación de alta (RA-869f17y68): su 401 significa «enlace caducado o ya
   // usado», no «sesión inválida». Sin esta excepción, el empleado que abre una
   // invitación vencida acaba en /login sin ver el motivo.
