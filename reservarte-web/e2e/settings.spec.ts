@@ -95,6 +95,8 @@ async function startSessionAs(
       savedWhatsapp = {
         ...savedWhatsapp,
         provider: body.provider,
+        metaPhoneNumberId: body.metaPhoneNumberId,
+        metaTokenConfigured: body.metaAccessToken ? true : savedWhatsapp.metaTokenConfigured,
         wahaRiskAcceptedAt: body.acceptWahaRisk
           ? '2026-12-16T10:00:00Z'
           : savedWhatsapp.wahaRiskAcceptedAt,
@@ -375,6 +377,81 @@ test.describe('Configuración del centro', () => {
       await openSettings(page);
       await expect(page.getByLabel('Antelación (horas)')).toBeVisible();
       await expect(page.getByLabel('Proveedor de WhatsApp')).toHaveCount(0);
+    });
+
+    const META_SAVED = {
+      ...WHATSAPP_DEFAULTS,
+      provider: 'meta',
+      metaPhoneNumberId: '1099',
+      metaTokenConfigured: true,
+    };
+
+    test('Meta: guardar sin token conserva el guardado (el PUT va sin token)', async ({ page }) => {
+      const calls = await startSessionAs(page, 'Admin', META_SAVED);
+      await openSettings(page);
+
+      await expect(page.getByLabel('Identificador del número')).toHaveValue('1099');
+      await expect(page.getByLabel('Token de acceso')).toHaveValue('');
+      await page.getByLabel('Identificador del número').fill('2200');
+      await page.getByRole('button', { name: 'Guardar', exact: true }).last().click();
+
+      await expect(page.locator('[data-type="success"]')).toContainText(
+        'Credenciales de Meta guardadas.'
+      );
+      expect(calls.whatsappPuts).toEqual([
+        {
+          provider: 'meta',
+          metaPhoneNumberId: '2200',
+          metaAccessToken: null,
+          acceptWahaRisk: false,
+        },
+      ]);
+      await expect(page.getByLabel('Token de acceso')).toHaveValue('');
+    });
+
+    test('Meta: sin identificador no guarda', async ({ page }) => {
+      const calls = await startSessionAs(page, 'Admin', META_SAVED);
+      await openSettings(page);
+
+      await page.getByLabel('Identificador del número').fill('');
+      await page.getByRole('button', { name: 'Guardar', exact: true }).last().click();
+
+      await expect(page.getByText('Indica el identificador del número.')).toBeVisible();
+      expect(calls.whatsappPuts).toEqual([]);
+    });
+
+    test('Meta: comprobar conexión conectada e inválida', async ({ page }) => {
+      await startSessionAs(page, 'Admin', META_SAVED);
+      await openSettings(page);
+      const ok200 = (body: unknown) => ({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({ success: true, data: body, error: null, meta: null }),
+      });
+
+      await page.route('**/api/v1/organization/whatsapp/meta/status', (route) =>
+        route.fulfill(ok200({ status: 'connected', displayPhoneNumber: '+34 600 000 000' }))
+      );
+      await page.getByRole('button', { name: 'Comprobar conexión' }).click();
+      await expect(page.getByText('Conectado: +34 600 000 000')).toBeVisible();
+
+      await page.route('**/api/v1/organization/whatsapp/meta/status', (route) =>
+        route.fulfill(ok200({ status: 'invalid_credentials', displayPhoneNumber: null }))
+      );
+      await page.getByRole('button', { name: 'Comprobar conexión' }).click();
+      await expect(page.getByText('Credenciales no válidas')).toBeVisible();
+    });
+
+    test('Meta: el formulario cumple WCAG 2.1 AA', async ({ page }) => {
+      await startSessionAs(page, 'Admin', META_SAVED);
+      await openSettings(page);
+      await expect(page.getByLabel('Token de acceso')).toBeVisible();
+
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .disableRules(['color-contrast'])
+        .analyze();
+      expect(results.violations).toEqual([]);
     });
 
     // Con el diálogo abierto (no un Select): Reka oculta lo demás con aria-hidden.

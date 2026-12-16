@@ -636,6 +636,20 @@ export default {
         save: 'No se ha podido guardar el proveedor de WhatsApp.',
         noWahaServer: 'Tu centro aún no tiene un servidor de WAHA asignado',
       },
+      meta: {
+        legend: 'Credenciales de Meta',
+        phoneNumberId: 'Identificador del número',
+        token: 'Token de acceso',
+        tokenHint: 'Pega el token de acceso de la API de WhatsApp Business.',
+        tokenKeep: 'Hay un token guardado. Déjalo vacío para conservarlo.',
+        save: 'Guardar',
+        check: 'Comprobar conexión',
+        connected: 'Conectado: {number}',
+        invalid: 'Credenciales no válidas',
+        notConfigured: 'Faltan las credenciales de Meta.',
+        checkError: 'No se ha podido comprobar la conexión.',
+        done: 'Credenciales de Meta guardadas.',
+      },
       risk: {
         title: 'WAHA no es un servicio oficial',
         description:

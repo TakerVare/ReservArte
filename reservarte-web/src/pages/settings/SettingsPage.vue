@@ -8,6 +8,7 @@ import { Button } from '@components/ui/button';
 import { Text } from '@components/ui/text';
 import { SettingsForm } from '@components/ui/settings-form';
 import { ReminderSettingsForm } from '@components/ui/reminder-settings-form';
+import { MetaCredentialsForm } from '@components/ui/whatsapp-meta';
 import { WhatsAppProviderSwitch } from '@components/ui/whatsapp-provider';
 import { ApiRequestError } from '@lib/api/request';
 import { useOrganizationStore } from '@stores/organizationStore';
@@ -102,6 +103,32 @@ async function loadWhatsApp() {
     whatsapp.value = await getWhatsAppSettings();
   } catch {
     whatsappFailed.value = true;
+  }
+}
+
+async function saveMetaCredentials(values: {
+  metaPhoneNumberId: string;
+  metaAccessToken: string | null;
+}) {
+  const current = whatsapp.value;
+  if (!current) return;
+  whatsappBusy.value = true;
+  try {
+    whatsapp.value = await updateWhatsAppSettings({
+      provider: current.provider,
+      metaPhoneNumberId: values.metaPhoneNumberId,
+      metaAccessToken: values.metaAccessToken,
+      acceptWahaRisk: false,
+    });
+    ui.addToast(t('settings.whatsapp.meta.done'), 'success');
+  } catch (err) {
+    if (err instanceof ApiRequestError && err.code === 'GEN_FORBIDDEN') {
+      ui.addToast(err.message, 'error');
+    } else {
+      ui.addToast(t('settings.whatsapp.errors.save'), 'error');
+    }
+  } finally {
+    whatsappBusy.value = false;
   }
 }
 
@@ -258,6 +285,13 @@ async function save(values: SettingsFormValues) {
               :settings="whatsapp"
               :busy="whatsappBusy"
               @submit="saveWhatsApp"
+            />
+            <MetaCredentialsForm
+              v-if="whatsapp?.provider === 'meta'"
+              class="pt-6"
+              :settings="whatsapp"
+              :busy="whatsappBusy"
+              @submit="saveMetaCredentials"
             />
           </template>
         </template>
