@@ -7,6 +7,35 @@
 
 ## Entradas
 
+### 2026-12-16 — GPU por CDI, F5c de WhatsApp y de auth, PR #190 a #197 de la fábrica
+
+- **C, GPU de la fábrica (ia-local#16):** `ollama` pide las GPU por CDI, así que un `systemctl daemon-reload` ya no se las
+  quita (probado con un testigo que sí las pierde). `gpu.sh` (#15) queda como red.
+- **A, F5c de WhatsApp:** tests de aceptación y referencia para `5xm`, `5xq`, `5xp`, `5xr` y `5xt`. La fábrica las hizo:
+  PR #190 (`5xm`), #191 (`5xq`), #192 (`5xp`, fusión automática; revisada por Claude después), #193 (`5xr`) y #195 (`5xt`).
+- **Revisión del PR #193 (ya fusionado):** el nombre de la sesión de WAHA lo escribía el Admin, sin unicidad entre centros y
+  sin escapar en la ruta. Deuda `1an3ckth3vv`; al investigarla, WAHA Core solo admite la sesión `default` → **H-70** (A2,
+  un servidor por centro). Paquete con 6 ficheros de tests (11 de 11 mutaciones cazadas). El primer intento de la fábrica
+  se declaró BLOQUEADO con razón: la variante `waha` de `MetaStatusTests` (PR #195, posterior a la validación) esperaba 200
+  donde ahora hay 409. Se añadió ese fichero a las rutas permitidas y la tarea volvió a la cola.
+- **B, F5c de auth (6.1-6.3):** las ocho subtareas con tests y referencia, todas `ejecutor-local` y `fusion-manual`:
+  `5zd` (cookie del refresh; 14 de 16 mutaciones, las 2 restantes equivalentes), `5ze` (lectura de la cookie con cabecera
+  anti-CSRF; 11/11), `5zf` (logout; 6/6), `5zh` (token en memoria y recuperación al recargar; 12/12), `5zj` (renovación
+  ante un 401 con un único refresh en vuelo; 10/10), `5zk` (OAuth sin tokens en la URL; el refresh token sale del JSON y
+  del cuerpo; 8/8) y `5zm` (guard por rol y destino tras el login; 9/9). `5zg` no lleva tests protegidos.
+  - `5zd` fija también la cookie al registrarse (sin eso, la clienta se quedaría sin sesión renovable).
+  - Fallo de diseño cazado al validar `5zk`: la memoización de `restoreSession` usaba el `this` de Pinia como clave de un
+    `WeakMap`, que no es estable entre el guard del router y los componentes, y lanzaba tres refresh por carga (cada uno
+    rota el token). Se usa `toRaw(this)`; nota añadida a `5zh` y el E2E de `5zk` lo vigila.
+  - `5zm` lleva al personal a `/citas` tras el login, lo que obliga a cambiar una línea en 10 specs E2E existentes
+    (listadas en la tarea, revisión en la fusión manual).
+  - Evidencia con todas las referencias juntas: `verify.sh all` (unit 869, integración 312), E2E 109/109.
+- **Fábrica:** PR #194 (`5zd`) y #196 (`5ze`) fusionados por Guillermo; #197 (`5zf`) abierto. La revisión final es
+  superficial (Opus 13-27 s; Sonnet, al pasar el tope, unos 10 s sin leer ficheros): propuesta pendiente de endurecerla.
+- **Deudas nuevas:** `1an3ckth2ty` (avisos de WhatsApp sin proveedor: warning sin traza), `1an3ckth2vk` (vigilantes
+  inotify en los tests de integración) y `1an3ckth3vv` (WAHA, H-70).
+- **Batería de `develop`:** sin recontar tras los PR de la fábrica (la mide su verificación y el CI).
+
 ### 2026-12-16 — Data Protection e `ISecretProtector`: `1an3cktg5xg` (PR #189)
 
 - **Qué:** paquete `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore` 10.0.16 (MIT, y sus transitivas MIT;

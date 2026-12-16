@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-16 · Ubuntu (cierra `1an3cktg5xg`, Data Protection; F5c en curso).
+**Última actualización:** 2026-12-16, noche · Ubuntu (F5c: WhatsApp y auth 6.1-6.3 publicadas para la fábrica; H-70).
 
 ## Dónde estamos
 
@@ -51,7 +51,13 @@ Desbloquea `5xm` y `5xq` (F5c: tests de Claude, `ejecutor-local`, `fusion-manual
 `1an3ckth1p5`: cifrar las claves en reposo antes de producción (KMS o certificado; Fase 6). La base de desarrollo
 `reservarte` del Ubuntu ya tiene `AddDataProtectionKeys` (aplicada por error en la verificación; Guillermo la da por buena).
 **GPU de la fábrica, causa raíz arreglada (16-dic, ia-local#16):** `ollama` pide las GPU por CDI; probado con un `sudo systemctl daemon-reload` real (testigo antiguo pierde las GPU, `ollama` las conserva al 100 %). `gpu.sh` (#15) queda de red. `5xm` hecha por Qwen a la primera (PR #190, fusionado).
-**F5c en curso:** listas con tests `5xm` y `5xq`; siguen `5xp`, `5xr`, `5xt`, SPA (`5xw`-`5xz`) y auth (`5ya`…`5zm`).
+**F5c en curso (16-dic, noche):** WhatsApp backend hecho por la fábrica (PR #190 a #193 y #195). **Auth 6.1-6.3 publicada
+entera** (`5zd`-`5zm`, `ejecutor-local` y `fusion-manual`; detalle en `historial.md`): #194 y #196 fusionados, **PR #197
+(`5zf`, logout) espera a Guillermo**. Orden: `5zf` y `5zj` → `5zk` → `5zm`. **Al fusionar `5zk`, probar a mano el login con
+Google**; `5zm` cambia una línea en 10 specs E2E (listadas en la tarea). Deuda de WAHA `1an3ckth3vv` (H-70) reencolada tras
+un bloqueo justificado (le faltaba `MetaStatusTests` en las rutas); **al fusionarla, cambiar los User Secrets** (en la tarea).
+Quedan por re-atomizar: SPA de WhatsApp (`5xw`-`5xz`) y `5ya`-`5ye`. Propuesta pendiente: endurecer la revisión final de la
+fábrica (Opus y Sonnet no leen los ficheros).
 
 Anterior (sin actualizar desde el 15-dic):
 
@@ -258,6 +264,10 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
 - Para el prompt del bloque de la fábrica (al cerrar F4): resultado del piloto F3 y reparto H-59
   (vol. 3 §10.1.3, método, sin recuentos); la comprobación de GPU antes de la cola; F4a: cola nocturna en cron (01:00, perfil de noche, salud de `develop`, resumen)
   y el test de `scope-check.sh` en `verify.sh` y el CI.
+- F5c (16-dic): **H-70**, WAHA con un servidor Core por centro asignado por los operadores (configuración
+  `WhatsApp:Waha:Servers:<organizationId>` con `BaseUrl` y `ApiKey`; desaparecen `WhatsApp:Waha:BaseUrl` y `ApiKey` y la
+  sesión que escribía el Admin); y, con `5zk`, el refresh token **solo** en la cookie (fuera del JSON y del cuerpo de
+  `/auth/refresh-token`; el login social ya no pasa tokens por la URL). Al implementarse.
 - Decisiones H-60 a H-64 (14-dic) para sus ADR: API de configuración de recordatorios, dashboard de
   Hangfire solo en desarrollo, WhatsApp por centro con Data Protection, E2E en CI en dos suites y
   cookie de refresh con `SameSite=Strict` + cabecera (resuelve DP-04). Van con el bloque de la
