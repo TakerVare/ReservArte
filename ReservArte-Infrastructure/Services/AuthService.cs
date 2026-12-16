@@ -237,6 +237,29 @@ public class AuthService : IAuthService
         return Result<AuthResponse>.Ok(response);
     }
 
+    public async Task RevokeRefreshTokenAsync(string refreshToken, string? ipAddress)
+    {
+        var stored = await _context.RefreshTokens
+            .FirstOrDefaultAsync(rt => rt.Token == refreshToken);
+
+        // Desconocido o ya revocado: nada que hacer. El endpoint es idempotente
+        // y no diferencia entre esos casos, para no revelar el estado de una
+        // sesión ajena al dispositivo que llama.
+        if (stored is null || stored.IsRevoked)
+        {
+            return;
+        }
+
+        // Solo ESTE token: cerrar sesión en un dispositivo no revoca los
+        // refrescos de los demás.
+        stored.IsRevoked = true;
+        await _context.SaveChangesAsync();
+
+        _logger.LogInformation(
+            "Refresh token revocado en el logout del usuario {UserId} (IP {Ip})",
+            stored.UserId, ipAddress);
+    }
+
     public async Task<Result<AuthResponse>> VerifyMfaAsync(
     string mfaTicket, string code, Guid organizationId, string? ipAddress)
     {

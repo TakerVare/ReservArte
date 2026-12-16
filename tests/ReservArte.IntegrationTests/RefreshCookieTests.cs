@@ -20,7 +20,8 @@ namespace ReservArte.IntegrationTests;
 /// registro, <c>mfa/verify</c> y <c>refresh-token</c> fijan <c>ra_refresh</c> con
 /// <c>HttpOnly; SameSite=Strict; Path=/api/v1/auth</c> y la caducidad del token; el cuerpo no
 /// cambia todavía. <c>refresh-token</c> lee la cookie y exige <c>X-Requested-With: ReservArte</c>
-/// cuando el token viene de ella (`1an3cktg5ze`); si falla, borra la cookie. Una sola instancia propia de la API para la clase: el límite de login (10/h) es
+/// cuando el token viene de ella (`1an3cktg5ze`); si falla, borra la cookie. <c>logout</c> revoca el
+/// token de la cookie y la borra, con la misma cabecera, y es idempotente (`1an3cktg5zf`). Una sola instancia propia de la API para la clase: el límite de login (10/h) es
 /// de toda la batería y cada variante abre vigilantes inotify. Tests de aceptación escritos por
 /// Claude (H-69): el implementador no los modifica.
 /// </summary>
@@ -387,5 +388,81 @@ public class RefreshCookieTests(ApiFactory factory)
         result.Status.Should().Be(HttpStatusCode.OK);
         CookieValue(RefreshCookie(result)!).Should().Be(result.Data.GetProperty("refreshToken").GetString());
         (await IsRevokedAsync(account, token)).Should().BeTrue();
+    }
+
+    // ── Logout (1an3cktg5zf) ──────────────────────────────────────────────
+
+    private Task<ApiResult> Logout(Guid org, string? cookieToken, string? csrfHeader = "ReservArte") =>
+        PostWithCookie($"{Auth}/logout", org, cookieToken, csrfHeader);
+
+    [Fact]
+    public async Task El_logout_revoca_y_un_refresh_posterior_da_401()
+    {
+        var account = await AccountAsync();
+        var token = await StoredRefreshTokenAsync(account);
+
+        var result = await Logout(account.Org, token);
+
+        result.Status.Should().Be(HttpStatusCode.OK);
+        result.ShouldBeEnvelope(success: true);
+        result.Body.GetProperty("data").ValueKind.Should().Be(JsonValueKind.Null);
+        IsDeletion(RefreshCookie(result)).Should().BeTrue("el logout borra la cookie");
+        (await IsRevokedAsync(account, token)).Should().BeTrue();
+
+        var refresh = await RefreshWithCookie(account.Org, token);
+        refresh.Status.Should().Be(HttpStatusCode.Unauthorized);
+        refresh.ErrorCode.Should().Be("AUTH_REFRESH_INVALID");
+    }
+
+    [Fact]
+    public async Task El_logout_solo_revoca_el_token_de_la_cookie()
+    {
+        var account = await AccountAsync();
+        var thisDevice = await StoredRefreshTokenAsync(account);
+        var otherDevice = await StoredRefreshTokenAsync(account);
+
+        (await Logout(account.Org, thisDevice)).Status.Should().Be(HttpStatusCode.OK);
+
+        (await IsRevokedAsync(account, thisDevice)).Should().BeTrue();
+        (await IsRevokedAsync(account, otherDevice)).Should().BeFalse("cerrar sesión en un dispositivo no cierra los demás");
+    }
+
+    [Theory]
+    [InlineData("sin cookie")]
+    [InlineData("revocado")]
+    [InlineData("desconocido")]
+    public async Task El_logout_es_idempotente_y_responde_200(string kind)
+    {
+        var account = await AccountAsync();
+        var token = kind switch
+        {
+            "revocado" => await StoredRefreshTokenAsync(account, revoked: true),
+            "desconocido" => Convert.ToBase64String(RandomNumberGenerator.GetBytes(64)),
+            _ => null,
+        };
+
+        var result = await Logout(account.Org, token);
+
+        result.Status.Should().Be(HttpStatusCode.OK);
+        result.ShouldBeEnvelope(success: true);
+        result.Body.GetProperty("data").ValueKind.Should().Be(JsonValueKind.Null);
+        IsDeletion(RefreshCookie(result)).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("XMLHttpRequest")]
+    public async Task El_logout_sin_cabecera_da_403_y_no_revoca(string? csrfHeader)
+    {
+        var account = await AccountAsync();
+        var token = await StoredRefreshTokenAsync(account);
+
+        var result = await Logout(account.Org, token, csrfHeader);
+
+        result.Status.Should().Be(HttpStatusCode.Forbidden);
+        result.ShouldBeEnvelope(success: false);
+        result.ErrorCode.Should().Be("AUTH_CSRF_REQUIRED");
+        RefreshCookie(result).Should().BeNull();
+        (await IsRevokedAsync(account, token)).Should().BeFalse();
     }
 }
