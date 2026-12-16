@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { useI18n } from 'vue-i18n';
-import { ChevronLeft, ChevronRight } from 'lucide-vue-next';
+import { CheckCircle2, ChevronLeft, ChevronRight } from 'lucide-vue-next';
 import { Banner } from '@components/ui/banner';
 import { PageTitle } from '@components/ui/page-title';
 import { Button } from '@components/ui/button';
@@ -14,6 +14,7 @@ import { AppointmentDetailDialog } from '@components/ui/appointment-detail';
 import { CancelAppointmentDialog } from '@components/ui/cancel-appointment';
 import { formatAppointmentDateTime } from '@lib/utils/date.utils';
 import { useAuthStore } from '@stores/authStore';
+import { useOrganizationStore } from '@stores/organizationStore';
 import { useUiStore } from '@stores/uiStore';
 import { useAgenda, type AgendaView } from '@features/appointments/composables/useAgenda';
 import {
@@ -46,7 +47,13 @@ import logo from '@assets/images/Logo_Recto_More_Than_Brows_SIN_fondo.png';
 const { t } = useI18n();
 const router = useRouter();
 const auth = useAuthStore();
+const organization = useOrganizationStore();
 const ui = useUiStore();
+
+// La confirmación de asistencia llega en UTC; se muestra en la hora del centro.
+onMounted(() => {
+  void organization.ensureLoaded();
+});
 
 const agenda = useAgenda();
 
@@ -256,7 +263,19 @@ function goBack() {
                       @click="openDetail(item)"
                     >
                       <span class="flex min-w-0 flex-col gap-1">
-                        <Text as="span" size="h4">{{ hours(item) }} · {{ item.customerName }}</Text>
+                        <span class="flex items-center gap-2">
+                          <Text as="span" size="h4"
+                            >{{ hours(item) }} · {{ item.customerName }}</Text
+                          >
+                          <CheckCircle2
+                            v-if="item.attendanceConfirmedAt"
+                            role="img"
+                            :aria-label="t('agenda.attendanceConfirmed')"
+                            class="h-4 w-4 shrink-0 text-primary"
+                          >
+                            <title>{{ t('agenda.attendanceConfirmed') }}</title>
+                          </CheckCircle2>
+                        </span>
                         <Text as="span" size="notes" class="text-muted-foreground">
                           {{ t('agenda.detail.employee', { name: item.employeeName }) }}
                         </Text>
@@ -280,6 +299,7 @@ function goBack() {
       :status-variant="detail ? STATUS_BADGE[detail.status] : 'default'"
       :status-label="detail ? statusLabel(detail.status) : ''"
       :transitions="detailTransitions"
+      :time-zone="organization.timeZone"
       :can-modify="detail ? canModify(detail.status) : false"
       :can-cancel="detail ? canCancel(detail.status) : false"
       :busy="busy"
