@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection.EntityFrameworkCore;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
@@ -10,7 +11,8 @@ namespace ReservArte.Infrastructure.Persistence;
 // UserLogin en vez de IdentityUserLogin<int>: el vínculo de login social lleva
 // la organización en su clave (RA-869f1xc0u).
 public class AppDbContext
-    : IdentityUserContext<User, int, IdentityUserClaim<int>, UserLogin, IdentityUserToken<int>>
+    : IdentityUserContext<User, int, IdentityUserClaim<int>, UserLogin, IdentityUserToken<int>>,
+      IDataProtectionKeyContext
 {
     private readonly ICurrentOrganizationService? _currentOrganization;
 
@@ -138,6 +140,14 @@ public class AppDbContext
     // Recordatorios (RA-869d7f5wx): solo el esquema; el job y los endpoints
     // llegan con RA-869d7f5zq y siguientes.
     public DbSet<OrganizationWhatsAppSettings> OrganizationWhatsAppSettings => Set<OrganizationWhatsAppSettings>();
+
+    /// <summary>
+    /// Claves de ASP.NET Core Data Protection (H-62): cifran los secretos de los centros (el token de
+    /// Meta) y los tokens de Identity. Tabla del SISTEMA, sin <c>OrganizationId</c> ni filtro de
+    /// tenant: las claves son de la aplicación, no de un centro. Van en la base para no perderse al
+    /// rehacer la EC2.
+    /// </summary>
+    public DbSet<DataProtectionKey> DataProtectionKeys => Set<DataProtectionKey>();
     public DbSet<MessageTemplate> MessageTemplates => Set<MessageTemplate>();
     public DbSet<ReminderConfiguration> ReminderConfigurations => Set<ReminderConfiguration>();
     public DbSet<ReminderLog> ReminderLogs => Set<ReminderLog>();

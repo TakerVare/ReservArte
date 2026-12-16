@@ -164,6 +164,20 @@ public class TenantQueryFilterTests : IDisposable
     }
 
     [Fact]
+    public void Las_claves_de_Data_Protection_son_una_tabla_de_sistema_sin_tenant()
+    {
+        using var context = AppDbContext.ForSystem(_options, "tests: preparar y comprobar datos de varios centros");
+
+        // Excepción documentada (H-62): las claves son de la aplicación, no de un centro. Cifran los
+        // secretos de todos los centros y los tokens de Identity; filtrarlas por tenant dejaría a la
+        // aplicación sin claves fuera de una petición.
+        var keys = context.Model.FindEntityType(typeof(Microsoft.AspNetCore.DataProtection.EntityFrameworkCore.DataProtectionKey))!;
+        keys.GetTableName().Should().Be("DataProtectionKeys");
+        keys.FindProperty("OrganizationId").Should().BeNull();
+        keys.GetDeclaredQueryFilters().Should().BeEmpty();
+    }
+
+    [Fact]
     public void RefreshToken_tiene_filtro_aunque_no_tenga_OrganizationId_propio()
     {
         using var context = AppDbContext.ForSystem(_options, "tests: preparar y comprobar datos de varios centros");

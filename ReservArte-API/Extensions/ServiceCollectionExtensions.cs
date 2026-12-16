@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.EntityFrameworkCore;
 using ReservArte.API.Services;
 using ReservArte.Application.Interfaces;
@@ -29,6 +30,15 @@ public static class ServiceCollectionExtensions
                         errorCodesToAdd: null);
                     npgsqlOptions.CommandTimeout(30);
                 }));
+
+        // Data Protection con las claves en la base (H-62): sobreviven a rehacer la EC2 y las
+        // comparten todas las instancias. El nombre de aplicación fijo evita que cambien con la
+        // ruta de despliegue. Cifra los secretos de los centros (ISecretProtector) y los tokens
+        // de Identity.
+        services.AddDataProtection()
+            .SetApplicationName("ReservArte")
+            .PersistKeysToDbContext<AppDbContext>();
+        services.AddSingleton<ISecretProtector, DataProtectionSecretProtector>();
 
         return services;
     }
