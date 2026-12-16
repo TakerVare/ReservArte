@@ -142,6 +142,13 @@ export const router = createRouter({
       meta: { requiresAuth: true },
     },
     { path: '/contacto', name: 'contact', component: ContactPage },
+    // Enlace del email de recordatorio (H-54): pública, sin sesión; la acción
+    // (confirmar o cancelar) solo ocurre al pulsar, nunca al cargar.
+    {
+      path: '/cita/enlace',
+      name: 'appointment-link',
+      component: () => import('@/pages/appointments/AppointmentLinkPage.vue'),
+    },
     // Listado de citas del personal (RA-869fajn7g): día, semana y mes, con detalle.
     {
       path: '/citas',
