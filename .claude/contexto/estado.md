@@ -52,8 +52,8 @@ Desbloquea `5xm` y `5xq` (F5c: tests de Claude, `ejecutor-local`, `fusion-manual
 `reservarte` del Ubuntu ya tiene `AddDataProtectionKeys` (aplicada por error en la verificación; Guillermo la da por buena).
 **GPU de la fábrica, causa raíz arreglada (16-dic, ia-local#16):** `ollama` pide las GPU por CDI; probado con un `sudo systemctl daemon-reload` real (testigo antiguo pierde las GPU, `ollama` las conserva al 100 %). `gpu.sh` (#15) queda de red. `5xm` hecha por Qwen a la primera (PR #190, fusionado).
 **F5c en curso (16-dic, noche):** WhatsApp backend hecho por la fábrica (PR #190 a #193 y #195). **Auth 6.1-6.3 publicada
-entera** (`5zd`-`5zm`, `ejecutor-local` y `fusion-manual`; detalle en `historial.md`): #194 y #196 fusionados, **PR #197
-(`5zf`, logout) espera a Guillermo**. Orden: `5zf` y `5zj` → `5zk` → `5zm`. **Al fusionar `5zk`, probar a mano el login con
+entera** (`5zd`-`5zm`, `ejecutor-local` y `fusion-manual`; detalle en `historial.md`): #194, #196 y #197 (`5zf`, logout)
+fusionados. Orden: `5zf` y `5zj` → `5zk` → `5zm`. **Al fusionar `5zk`, probar a mano el login con
 Google**; `5zm` cambia una línea en 10 specs E2E (listadas en la tarea). Deuda de WAHA `1an3ckth3vv` (H-70) reencolada tras
 un bloqueo justificado (le faltaba `MetaStatusTests` en las rutas); **al fusionarla, cambiar los User Secrets** (en la tarea).
 Quedan por re-atomizar: SPA de WhatsApp (`5xw`-`5xz`) y `5ya`-`5ye`. Propuesta pendiente: endurecer la revisión final de la

@@ -30,7 +30,7 @@
   - `5zm` lleva al personal a `/citas` tras el login, lo que obliga a cambiar una línea en 10 specs E2E existentes
     (listadas en la tarea, revisión en la fusión manual).
   - Evidencia con todas las referencias juntas: `verify.sh all` (unit 869, integración 312), E2E 109/109.
-- **Fábrica:** PR #194 (`5zd`) y #196 (`5ze`) fusionados por Guillermo; #197 (`5zf`) abierto. La revisión final es
+- **Fábrica:** PR #194 (`5zd`), #196 (`5ze`) y #197 (`5zf`) fusionados por Guillermo. La revisión final es
   superficial (Opus 13-27 s; Sonnet, al pasar el tope, unos 10 s sin leer ficheros): propuesta pendiente de endurecerla.
 - **Deudas nuevas:** `1an3ckth2ty` (avisos de WhatsApp sin proveedor: warning sin traza), `1an3ckth2vk` (vigilantes
   inotify en los tests de integración) y `1an3ckth3vv` (WAHA, H-70).
