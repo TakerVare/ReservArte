@@ -54,6 +54,13 @@ public static class ErrorCodes
     /// <summary>HTTP 400 — Código TOTP o de recuperación incorrecto.</summary>
     public const string AuthMfaInvalid = "AUTH_MFA_INVALID";
 
+    /// <summary>
+    /// HTTP 403 — Refresh token en la cookie <c>ra_refresh</c> sin la cabecera
+    /// <c>X-Requested-With: ReservArte</c> (anti-CSRF; H-64, D-17). No se rota
+    /// ni se borra la cookie.
+    /// </summary>
+    public const string AuthCsrfRequired = "AUTH_CSRF_REQUIRED";
+
     // ── Organización / multi-tenant ───────────────────────────────────────
     /// <summary>HTTP 400 — No se resolvió organización (subdominio / cabecera).</summary>
     public const string OrgTenantNotResolved = "ORG_TENANT_NOT_RESOLVED";

@@ -1,6 +1,7 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.RateLimiting;
 using ReservArte.API.Auth;
 using ReservArte.API.Extensions;
@@ -105,23 +106,63 @@ public class AuthController : ApiControllerBase
         return Ok(ApiResponse.Ok(result.Data, Meta));
     }
 
-    /// <summary>Renovación de tokens con rotación (el refresh usado queda revocado).</summary>
+    /// <summary>
+    /// Renovación de tokens con rotación (el refresh usado queda revocado). El
+    /// token sale de la cookie <c>ra_refresh</c> cuando existe —la cookie manda
+    /// sobre el cuerpo— y en ese caso exige la cabecera anti-CSRF
+    /// <c>X-Requested-With: ReservArte</c>; al fallar, la cookie se borra.
+    /// Mientras la SPA no use la cookie, sigue valiendo el token del cuerpo.
+    /// </summary>
     [HttpPost("refresh-token")]
     [ProducesResponseType(typeof(ApiResponse<AuthResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
-    public async Task<IActionResult> RefreshToken(RefreshTokenRequest request)
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> RefreshToken(
+        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RefreshTokenRequest? request)
     {
-        var invalid = await ValidateAsync(_refreshValidator, request);
-        if (invalid is not null)
+        if (request is not null)
         {
-            return invalid;
+            var invalid = await ValidateAsync(_refreshValidator, request);
+            if (invalid is not null)
+            {
+                return invalid;
+            }
         }
 
-        var result = await _authService.RefreshTokenAsync(request.RefreshToken, ClientIp);
+        var fromCookie = RefreshTokenCookie.Read(HttpContext.Request);
+
+        string token;
+        if (fromCookie is not null)
+        {
+            // La cookie la envía el navegador sola (SameSite=Strict): un sitio
+            // tercero no puede forzar la cabecera, así que se exige aquí.
+            if (HttpContext.Request.Headers[CsrfHeader] != CsrfValue)
+            {
+                return Failure(ErrorCodes.AuthCsrfRequired,
+                    "La renovación con la cookie requiere la cabecera X-Requested-With: ReservArte.");
+            }
+
+            token = fromCookie;
+        }
+        else
+        {
+            // TODO(869f6r6hc): se retira esta rama cuando la SPA use la cookie ra_refresh.
+            token = request?.RefreshToken ?? string.Empty;
+        }
+
+        if (string.IsNullOrEmpty(token))
+        {
+            DeleteRefreshTokenCookie();
+            return Failure(ErrorCodes.AuthRefreshInvalid,
+                "El refresh token es inválido o ha caducado.");
+        }
+
+        var result = await _authService.RefreshTokenAsync(token, ClientIp);
 
         if (!result.Success)
         {
+            DeleteRefreshTokenCookie();
             return FromFailure(result);
         }
 
@@ -247,4 +288,15 @@ public class AuthController : ApiControllerBase
     private void SetRefreshTokenCookie(AuthResponse response) =>
         RefreshTokenCookie.Append(HttpContext.Response, response.RefreshToken,
             response.RefreshTokenExpiresAt, secure: !_environment.IsDevelopment());
+
+    /// <summary>
+    /// Borra la cookie del refresh token (refresh fallido y sin token). Toca la
+    /// cookie aunque no viniera: deja el estado del navegador consistente.
+    /// </summary>
+    private void DeleteRefreshTokenCookie() =>
+        RefreshTokenCookie.Delete(HttpContext.Response, secure: !_environment.IsDevelopment());
+
+    /// <summary>Cabecera y valor exactos que legitiman un refresh desde la cookie (anti-CSRF).</summary>
+    private const string CsrfHeader = "X-Requested-With";
+    private const string CsrfValue = "ReservArte";
 }
