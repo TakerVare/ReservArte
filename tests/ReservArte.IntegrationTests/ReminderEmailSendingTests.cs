@@ -16,7 +16,7 @@ namespace ReservArte.IntegrationTests;
 /// <summary>
 /// Envío de los recordatorios por email (`1an3cktfxwn`): un aviso de email al que ya le toca sale
 /// con el HTML de <c>ReminderEmailLayout</c>, dos enlaces con tokens distintos guardados como hash, y
-/// queda <c>sent</c>; si el envío falla queda <c>failed</c> con el error; WhatsApp sigue pendiente; lo
+/// queda <c>sent</c>; si el envío falla queda <c>failed</c> con el error; un aviso de WhatsApp sin proveedor queda <c>failed</c> sin email (`1an3cktg5xp`); lo
 /// ya tratado no se reenvía. Tests de aceptación escritos por Claude (H-69): el implementador no los
 /// modifica.
 /// </summary>
@@ -171,14 +171,17 @@ public partial class ReminderEmailSendingTests(ApiFactory factory)
     }
 
     [Fact]
-    public async Task Un_aviso_de_WhatsApp_sigue_listo_y_pendiente_sin_enviar_email()
+    public async Task Un_aviso_de_WhatsApp_de_un_centro_sin_proveedor_queda_failed_sin_enviar_email()
     {
         var scene = await SceneAsync();
 
         var outcome = await ProcessAsync(scene, scene.WhatsAppId, ReminderChannels.WhatsApp);
 
-        outcome.Value.Should().Be(ReminderDueOutcomes.Ready);
-        (await LogAsync(scene, scene.WhatsAppId)).Status.Should().Be(ReminderLogStatuses.Pending);
+        outcome.Value.Should().Be(ReminderDueOutcomes.Failed);
+        var log = await LogAsync(scene, scene.WhatsAppId);
+        log.Status.Should().Be(ReminderLogStatuses.Failed);
+        log.SentAt.Should().BeNull();
+        log.ErrorMessage.Should().NotBeNullOrWhiteSpace();
         EmailsTo(scene.Customer).Should().BeEmpty();
         (await TokensAsync(scene)).Should().BeEmpty();
     }

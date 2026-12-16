@@ -4,6 +4,7 @@ using ReservArte.Application.Interfaces;
 using ReservArte.Domain.Entities;
 using ReservArte.Domain.Interfaces;
 using ReservArte.Infrastructure.Options;
+using ReservArte.Infrastructure.Services.WhatsApp;
 
 namespace ReservArte.Infrastructure.Services;
 
@@ -37,6 +38,7 @@ public class ReminderService : IReminderService
     private readonly IOrganizationRepository _organizations;
     private readonly IOrganizationSettingsRepository _settings;
     private readonly IOptions<AppOptions> _app;
+    private readonly IWhatsAppSenderResolver _whatsApp;
 
     public ReminderService(
         IReminderRepository reminders,
@@ -49,7 +51,8 @@ public class ReminderService : IReminderService
         IEmailService email,
         IOrganizationRepository organizations,
         IOrganizationSettingsRepository settings,
-        IOptions<AppOptions> app)
+        IOptions<AppOptions> app,
+        IWhatsAppSenderResolver whatsApp)
     {
         _reminders = reminders;
         _appointments = appointments;
@@ -62,6 +65,7 @@ public class ReminderService : IReminderService
         _organizations = organizations;
         _settings = settings;
         _app = app;
+        _whatsApp = whatsApp;
     }
 
     public async Task ScheduleForAppointmentAsync(int appointmentId, CancellationToken cancellationToken = default)
@@ -205,10 +209,16 @@ public class ReminderService : IReminderService
             await _reminders.SaveChangesAsync(cancellationToken);
         }
 
-        // El email se envía ya; el WhatsApp llega con la 5.9 y se queda pendiente.
+        // Cada canal se envía ya (H-51): el email con su layout y el WhatsApp por
+        // el proveedor que el centro ha elegido.
         if (channel == ReminderChannels.Email)
         {
             return await SendEmailAsync(appointmentId, configuration, log, cancellationToken);
+        }
+
+        if (channel == ReminderChannels.WhatsApp)
+        {
+            return await SendWhatsAppAsync(appointmentId, configuration, log, cancellationToken);
         }
 
         _logger.LogInformation(
@@ -284,6 +294,112 @@ public class ReminderService : IReminderService
 
             return new ReminderDueOutcome(ReminderDueOutcomes.Failed, log.Id);
         }
+    }
+
+    /// <summary>
+    /// Envía el aviso de WhatsApp por el proveedor que el centro ha elegido (H-51):
+    /// dos tokens de un solo uso (confirmar y cancelar), la plantilla del recordatorio
+    /// sin codificar HTML y los dos enlaces a continuación, con el nombre y los
+    /// parámetros de la plantilla de Meta. Sin proveedor o sin teléfono válido queda
+    /// <c>failed</c> sin crear enlaces; un fallo del proveedor queda <c>failed</c>
+    /// con el error recortado, sin relanzar: el aviso no se reintenta solo.
+    /// </summary>
+    private async Task<ReminderDueOutcome> SendWhatsAppAsync(
+        int appointmentId, ReminderConfiguration configuration, ReminderLog log, CancellationToken cancellationToken)
+    {
+        var now = _timeProvider.GetUtcNow().UtcDateTime;
+
+        try
+        {
+            // El remitente es el del centro; sin él no se crea ningún enlace ni
+            // se llama a nadie.
+            var sender = await _whatsApp.ResolveAsync(cancellationToken)
+                ?? throw new InvalidOperationException("El centro no tiene proveedor de WhatsApp configurado.");
+
+            // Con la clienta: la plantilla necesita su nombre y el destino su teléfono.
+            var appointment = (await _appointments.GetDetailAsync(appointmentId, cancellationToken))
+                ?? throw new InvalidOperationException("La cita ya no existe para enviar el recordatorio.");
+            var phone = PhoneNumbers.ToE164(appointment.Customer.Phone)
+                ?? throw new InvalidOperationException("La clienta no tiene un teléfono válido para WhatsApp.");
+            var organization = (await _organizations.GetCurrentAsync(cancellationToken))
+                ?? throw new InvalidOperationException("No hay centro resuelto para enviar el recordatorio.");
+
+            var (confirmToken, confirmPlain) = ConfirmationTokenFactory.Create(
+                appointmentId, ConfirmationTokenActions.Confirm, now);
+            var (cancelToken, cancelPlain) = ConfirmationTokenFactory.Create(
+                appointmentId, ConfirmationTokenActions.Cancel, now);
+            _reminders.AddConfirmationToken(confirmToken);
+            _reminders.AddConfirmationToken(cancelToken);
+
+            var variables = ReminderEmailVariables.Build(
+                appointment, organization.Name, _app.Value.FrontendBaseUrl, confirmPlain, cancelPlain);
+
+            // Sin codificar HTML: los nombres salen tal cual en un mensaje de texto,
+            // y los dos enlaces van detrás del texto de la plantilla.
+            var text = MessageTemplateRenderer.Render(
+                configuration.MessageTemplate.Body, variables, htmlEncode: false);
+            text += $"\n\n{variables["confirmUrl"]}\n{variables["cancelUrl"]}";
+
+            // La plantilla de Meta: su nombre y, en el orden que declara, el valor
+            // de sus variables.
+            var template = configuration.MessageTemplate;
+            IReadOnlyList<string> parameters = string.IsNullOrWhiteSpace(template.ExternalTemplateVariables)
+                ? []
+                : template.ExternalTemplateVariables
+                    .Split(',', StringSplitOptions.TrimEntries)
+                    .Select(key => variables.GetValueOrDefault(key) ?? string.Empty)
+                    .ToList();
+
+            var result = await sender.SendAsync(
+                appointment.OrganizationId,
+                new WhatsAppMessage(phone, text, template.ExternalTemplateName, parameters),
+                cancellationToken);
+
+            if (result.Success)
+            {
+                log.Status = ReminderLogStatuses.Sent;
+                log.SentAt = now;
+                log.ExternalMessageId = result.ExternalMessageId;
+                log.UpdatedAt = now;
+                await _reminders.SaveChangesAsync(cancellationToken);
+
+                return new ReminderDueOutcome(ReminderDueOutcomes.Sent, log.Id);
+            }
+
+            MarkFailed(log, result.Error, now);
+            await _reminders.SaveChangesAsync(cancellationToken);
+
+            _logger.LogError(
+                "No se ha podido enviar el recordatorio {ReminderLogId} de la cita {AppointmentId} por WhatsApp: {Error}",
+                log.Id, appointmentId, log.ErrorMessage);
+
+            return new ReminderDueOutcome(ReminderDueOutcomes.Failed, log.Id);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            MarkFailed(log, ex.Message, now);
+            await _reminders.SaveChangesAsync(cancellationToken);
+
+            _logger.LogError(
+                ex, "No se ha podido enviar el recordatorio {ReminderLogId} de la cita {AppointmentId} por WhatsApp",
+                log.Id, appointmentId);
+
+            return new ReminderDueOutcome(ReminderDueOutcomes.Failed, log.Id);
+        }
+    }
+
+    /// <summary>
+    /// Marca el aviso como <c>failed</c> con el motivo recortado a 500, como el
+    /// email; sin motivo del proveedor, un fijo.
+    /// </summary>
+    private static void MarkFailed(ReminderLog log, string? error, DateTime now)
+    {
+        log.Status = ReminderLogStatuses.Failed;
+        var message = string.IsNullOrWhiteSpace(error)
+            ? "El proveedor de WhatsApp no ha devuelto el motivo del fallo."
+            : error;
+        log.ErrorMessage = message.Length > 500 ? message[..500] : message;
+        log.UpdatedAt = now;
     }
 
     /// <summary>Un envío por canal: <c>both</c> son dos (H-49).</summary>
