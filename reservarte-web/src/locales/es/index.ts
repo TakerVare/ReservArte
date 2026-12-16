@@ -125,6 +125,16 @@ export default {
       transition: 'No se ha podido cambiar el estado de la cita.',
     },
   },
+  appointmentLink: {
+    loading: 'Cargando tus datos de la cita…',
+    title: 'Tu cita',
+    confirmAction: 'Confirmar asistencia',
+    cancelAction: 'Cancelar cita',
+    confirmed: 'Has confirmado tu asistencia a la cita.',
+    cancelled: 'Tu cita ha quedado cancelada.',
+    invalid: 'Este enlace ya no es válido.',
+    when: 'El {date} a las {time}, {service}, con {employee}.',
+  },
   cancel: {
     title: 'Cancelar cita',
     description: '¿Seguro que quieres cancelar la cita del {when}? Cancelar no tiene coste.',
