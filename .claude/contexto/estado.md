@@ -46,6 +46,7 @@
 Guillermo): rama `feature/1an3cktg5xg-data-protection`. Paquete `Microsoft.AspNetCore.DataProtection.EntityFrameworkCore`
 10.0.16 (MIT), claves en la base (H-62), migración y `ISecretProtector` con propósito `ReservArte.WhatsApp.v1`.
 Desbloquea `5xm` y `5xq` (re-atomizadas en F5c con tests, `ejecutor-local`).
+**PR #189 abierto, esperando revisión.** Batería: unit 829/829, integración 269/269. Deuda creada: `1an3ckth1p5` (cifrar las claves en reposo antes de producción). Aviso: el primer intento de verificación aplicó por error 3 migraciones a la base de desarrollo `reservarte` del Ubuntu (2 ya en `develop` y `AddDataProtectionKeys`, una tabla vacía); se queda así salvo que Guillermo pida revertirla.
 
 Anterior (sin actualizar desde el 15-dic):
 
