@@ -92,4 +92,18 @@ public static class ErrorCodes
     // ── Clientes ──────────────────────────────────────────────────────────
     /// <summary>HTTP 403 — Cliente bloqueado para reservar.</summary>
     public const string CustBlocked = "CUST_BLOCKED";
+
+    // ── WhatsApp ──────────────────────────────────────────────────────────
+    /// <summary>
+    /// HTTP 409 — El centro no tiene una sesión de WAHA que gestionar: sin
+    /// fila de configuración, otro proveedor o sin sesión (H-51). No se
+    /// llama al servidor de WAHA.
+    /// </summary>
+    public const string OrgWhatsappNotWaha = "ORG_WHATSAPP_NOT_WAHA";
+
+    /// <summary>
+    /// HTTP 502 — El servidor de WAHA no está disponible o respondió un
+    /// error (H-51): la sesión se gestiona después.
+    /// </summary>
+    public const string OrgWhatsappUnavailable = "ORG_WHATSAPP_UNAVAILABLE";
 }
