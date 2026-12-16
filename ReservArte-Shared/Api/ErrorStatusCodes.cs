@@ -42,6 +42,9 @@ public static class ErrorStatusCodes
         [ErrorCodes.PayRedsysDeclined] = HttpStatusCode.PaymentRequired,
 
         [ErrorCodes.CustBlocked] = HttpStatusCode.Forbidden,
+
+        [ErrorCodes.OrgWhatsappNotWaha] = HttpStatusCode.Conflict,
+        [ErrorCodes.OrgWhatsappUnavailable] = HttpStatusCode.BadGateway,
     };
 
     /// <summary>Códigos con status asignado (para el test de cobertura del catálogo).</summary>
