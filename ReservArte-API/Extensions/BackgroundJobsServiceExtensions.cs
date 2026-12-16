@@ -1,6 +1,7 @@
 using Hangfire;
 using Hangfire.PostgreSql;
 using ReservArte.API.Options;
+using ReservArte.API.Services;
 using ReservArte.Application.Interfaces;
 using ReservArte.Infrastructure.Jobs;
 
@@ -70,6 +71,10 @@ public static class BackgroundJobsServiceExtensions
         });
 
         services.AddScoped<IReminderJobScheduler, HangfireReminderJobScheduler>();
+
+        // Con el proveedor None no hay IRecurringJobManager que resolver, así que
+        // el servicio solo se registra en esta rama.
+        services.AddHostedService<RecurringJobsRegistrar>();
 
         return services;
     }
