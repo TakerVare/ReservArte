@@ -2,9 +2,11 @@ using Microsoft.EntityFrameworkCore;
 using ReservArte.API.Services;
 using ReservArte.Application.Interfaces;
 using ReservArte.Domain.Interfaces;
+using ReservArte.Infrastructure.Options;
 using ReservArte.Infrastructure.Persistence;
 using ReservArte.Infrastructure.Persistence.Repositories;
 using ReservArte.Infrastructure.Services;
+using ReservArte.Infrastructure.Services.WhatsApp;
 
 namespace ReservArte.API.Extensions;
 
@@ -72,6 +74,10 @@ public static class ServiceCollectionExtensions
 
         // Zona horaria del centro (RA-869f74u7y). Scoped: recuerda la zona de la petición.
         services.AddScoped<IBusinessClock, BusinessClock>();
+
+        // WhatsApp por WAHA (H-51). Cliente tipado, como CaptchaService. Aún no lo usa ReminderService.
+        services.AddOptions<WahaOptions>().BindConfiguration(WahaOptions.SectionName);
+        services.AddHttpClient<IWhatsAppSender, WahaWhatsAppSender>();
 
         services.AddScoped<IEmployeeService, EmployeeService>();
         services.AddScoped<ICustomerService, CustomerService>();
