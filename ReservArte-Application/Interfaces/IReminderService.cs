@@ -36,6 +36,12 @@ public static class ReminderDueOutcomes
     /// <summary>La cita se movió y a este aviso aún no le toca: lo enviará el job programado después.</summary>
     public const string NotYet = "not_yet";
 
+    /// <summary>El email se ha enviado al proveedor: su registro queda <c>sent</c>.</summary>
+    public const string Sent = "sent";
+
+    /// <summary>El envío ha fallado: su registro queda <c>failed</c> y no se reintenta solo.</summary>
+    public const string Failed = "failed";
+
     /// <summary>Ya se envió o falló: no se repite.</summary>
     public const string AlreadyHandled = "already_handled";
 }

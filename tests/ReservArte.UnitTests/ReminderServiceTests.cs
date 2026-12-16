@@ -1,9 +1,11 @@
 using AwesomeAssertions;
 using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
 using Moq;
 using ReservArte.Application.Interfaces;
 using ReservArte.Domain.Entities;
 using ReservArte.Domain.Interfaces;
+using ReservArte.Infrastructure.Options;
 using ReservArte.Infrastructure.Services;
 using Xunit;
 
@@ -80,7 +82,11 @@ public class ReminderServiceTests
             _clock.Object,
             _organization.Object,
             new FixedTimeProvider(now),
-            NullLogger<ReminderService>.Instance);
+            NullLogger<ReminderService>.Instance,
+            Mock.Of<IEmailService>(),
+            Mock.Of<IOrganizationRepository>(),
+            Mock.Of<IOrganizationSettingsRepository>(),
+            Options.Create(new AppOptions()));
 
     // ── Programar ─────────────────────────────────────────────────────────
 
@@ -187,16 +193,18 @@ public class ReminderServiceTests
 
     private static readonly DateTimeOffset AtSendTime = new(2031, 3, 2, 9, 0, 5, TimeSpan.Zero);
 
-    private void ExistingLog(ReminderLog? log) =>
-        _reminders.Setup(r => r.GetLogAsync(AppointmentId, 1, ReminderChannels.Email, It.IsAny<CancellationToken>()))
+    private void ExistingLog(ReminderLog? log, string channel = ReminderChannels.Email) =>
+        _reminders.Setup(r => r.GetLogAsync(AppointmentId, 1, channel, It.IsAny<CancellationToken>()))
             .ReturnsAsync(log);
 
     [Fact]
     public async Task A_su_hora_el_aviso_pendiente_esta_listo_para_enviar()
     {
-        ExistingLog(new ReminderLog { Id = 9 });
+        // WhatsApp: el canal que aún no se envía (el email, en ReminderEmailSendingTests).
+        Configurations(Reminder(1, 24, ReminderChannels.WhatsApp));
+        ExistingLog(new ReminderLog { Id = 9 }, ReminderChannels.WhatsApp);
 
-        var outcome = await Service(AtSendTime).ProcessDueAsync(AppointmentId, 1, ReminderChannels.Email);
+        var outcome = await Service(AtSendTime).ProcessDueAsync(AppointmentId, 1, ReminderChannels.WhatsApp);
 
         outcome.Should().Be(new ReminderDueOutcome(ReminderDueOutcomes.Ready, 9));
     }
@@ -258,9 +266,11 @@ public class ReminderServiceTests
     [Fact]
     public async Task Un_job_sin_registro_lo_crea_al_llegar_su_hora()
     {
-        ExistingLog(null);
+        // WhatsApp: el canal que aún no se envía (el email, en ReminderEmailSendingTests).
+        Configurations(Reminder(1, 24, ReminderChannels.WhatsApp));
+        ExistingLog(null, ReminderChannels.WhatsApp);
 
-        var outcome = await Service(AtSendTime).ProcessDueAsync(AppointmentId, 1, ReminderChannels.Email);
+        var outcome = await Service(AtSendTime).ProcessDueAsync(AppointmentId, 1, ReminderChannels.WhatsApp);
 
         outcome.Value.Should().Be(ReminderDueOutcomes.Ready);
         _added.Should().ContainSingle().Which.Status.Should().Be(ReminderLogStatuses.Pending);
