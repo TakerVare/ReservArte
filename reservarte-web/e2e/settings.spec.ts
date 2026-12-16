@@ -40,15 +40,30 @@ const EMAIL_REMINDER = {
   messageTemplateName: 'Recordatorio',
 };
 
+const WHATSAPP = '**/api/v1/organization/whatsapp';
+const WHATSAPP_DEFAULTS = {
+  provider: 'none',
+  wahaServerAssigned: true,
+  metaPhoneNumberId: null,
+  metaTokenConfigured: false,
+  wahaRiskAcceptedAt: null,
+};
+
 interface Calls {
   gets: number;
   puts: unknown[];
   reminderPuts: unknown[];
+  whatsappPuts: unknown[];
 }
 
 /** Sesión del rol indicado, en la pantalla de Usuario. La configuración responde lo guardado. */
-async function startSessionAs(page: Page, rol: string) {
-  const calls: Calls = { gets: 0, puts: [], reminderPuts: [] };
+async function startSessionAs(
+  page: Page,
+  rol: string,
+  whatsapp: Record<string, unknown> = WHATSAPP_DEFAULTS
+) {
+  const calls: Calls = { gets: 0, puts: [], reminderPuts: [], whatsappPuts: [] };
+  let savedWhatsapp = { ...whatsapp };
   let saved: Record<string, unknown> = { ...DEFAULTS };
 
   // Lo no simulado responde vacío (regla de frontend).
@@ -71,6 +86,22 @@ async function startSessionAs(page: Page, rol: string) {
       return route.fulfill(ok({ ...EMAIL_REMINDER, ...request.postDataJSON() }));
     }
     return route.fulfill(ok({ items: [EMAIL_REMINDER] }));
+  });
+  await page.route(WHATSAPP, (route) => {
+    const request = route.request();
+    if (request.method() === 'PUT') {
+      const body = request.postDataJSON();
+      calls.whatsappPuts.push(body);
+      savedWhatsapp = {
+        ...savedWhatsapp,
+        provider: body.provider,
+        wahaRiskAcceptedAt: body.acceptWahaRisk
+          ? '2026-12-16T10:00:00Z'
+          : savedWhatsapp.wahaRiskAcceptedAt,
+      };
+      return route.fulfill(ok(savedWhatsapp));
+    }
+    return route.fulfill(ok(savedWhatsapp));
   });
   await page.route(SETTINGS, (route) => {
     const request = route.request();
@@ -262,5 +293,103 @@ test.describe('Configuración del centro', () => {
     await page.getByRole('button', { name: 'Guardar', exact: true }).click();
     await expect(page.getByText('Indica las horas.')).toBeVisible();
     expect((await axe()).violations).toEqual([]);
+  });
+
+  test.describe('WhatsApp', () => {
+    test('elegir WAHA y cancelar no guarda y deja el valor anterior', async ({ page }) => {
+      const calls = await startSessionAs(page, 'Admin');
+      await openSettings(page);
+
+      await page.getByLabel('Proveedor de WhatsApp').click();
+      await page.getByRole('option', { name: 'WAHA (no oficial)' }).click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog).toContainText('incumple las condiciones de WhatsApp');
+      await dialog.getByRole('button', { name: 'Cancelar' }).click();
+
+      await expect(dialog).toHaveCount(0);
+      await expect(page.getByLabel('Proveedor de WhatsApp')).toContainText('Sin WhatsApp');
+      expect(calls.whatsappPuts).toEqual([]);
+    });
+
+    test('elegir WAHA y aceptar guarda con acceptWahaRisk y sin sesión', async ({ page }) => {
+      const calls = await startSessionAs(page, 'Admin');
+      await openSettings(page);
+
+      await page.getByLabel('Proveedor de WhatsApp').click();
+      await page.getByRole('option', { name: 'WAHA (no oficial)' }).click();
+      await page.getByRole('button', { name: 'Acepto el riesgo' }).click();
+
+      await expect(page.locator('[data-type="success"]')).toContainText(
+        'Proveedor de WhatsApp guardado.'
+      );
+      expect(calls.whatsappPuts).toEqual([
+        { provider: 'waha', metaPhoneNumberId: null, metaAccessToken: null, acceptWahaRisk: true },
+      ]);
+      expect(calls.whatsappPuts[0]).not.toHaveProperty('wahaSession');
+      await expect(page.getByLabel('Proveedor de WhatsApp')).toContainText('WAHA (no oficial)');
+      await expect(page.getByText('Riesgo aceptado el 16/12/2026')).toBeVisible();
+    });
+
+    test('sin servidor de WAHA asignado la opción está deshabilitada', async ({ page }) => {
+      const calls = await startSessionAs(page, 'Admin', {
+        ...WHATSAPP_DEFAULTS,
+        wahaServerAssigned: false,
+      });
+      await openSettings(page);
+
+      await expect(
+        page.getByText('Tu centro aún no tiene un servidor de WAHA asignado')
+      ).toBeVisible();
+      await page.getByLabel('Proveedor de WhatsApp').click();
+      await expect(page.getByRole('option', { name: 'WAHA (no oficial)' })).toHaveAttribute(
+        'aria-disabled',
+        'true'
+      );
+      await expect(page.getByRole('dialog')).toHaveCount(0);
+      expect(calls.whatsappPuts).toEqual([]);
+    });
+
+    test('un 409 de servidor de WAHA avisa y vuelve al valor anterior', async ({ page }) => {
+      await startSessionAs(page, 'Admin');
+      await openSettings(page);
+      await page.route(WHATSAPP, (route) =>
+        route.request().method() === 'PUT'
+          ? route.fulfill(
+              fail(409, 'ORG_WHATSAPP_NO_WAHA_SERVER', 'El centro no tiene servidor de WAHA.')
+            )
+          : route.fallback()
+      );
+
+      await page.getByLabel('Proveedor de WhatsApp').click();
+      await page.getByRole('option', { name: 'WAHA (no oficial)' }).click();
+      await page.getByRole('button', { name: 'Acepto el riesgo' }).click();
+
+      await expect(page.locator('[data-type="error"]')).toContainText(
+        'Tu centro aún no tiene un servidor de WAHA asignado'
+      );
+      await expect(page.getByLabel('Proveedor de WhatsApp')).toContainText('Sin WhatsApp');
+    });
+
+    test('una Manager no ve la sección de WhatsApp', async ({ page }) => {
+      await startSessionAs(page, 'Manager');
+      await openSettings(page);
+      await expect(page.getByLabel('Antelación (horas)')).toBeVisible();
+      await expect(page.getByLabel('Proveedor de WhatsApp')).toHaveCount(0);
+    });
+
+    // Con el diálogo abierto (no un Select): Reka oculta lo demás con aria-hidden.
+    test('el diálogo de riesgo cumple WCAG 2.1 AA', async ({ page }) => {
+      await startSessionAs(page, 'Admin');
+      await openSettings(page);
+      await page.getByLabel('Proveedor de WhatsApp').click();
+      await page.getByRole('option', { name: 'WAHA (no oficial)' }).click();
+      await expect(page.getByRole('dialog')).toBeVisible();
+
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .disableRules(['color-contrast'])
+        .analyze();
+      expect(results.violations).toEqual([]);
+    });
   });
 });
