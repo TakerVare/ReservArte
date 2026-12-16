@@ -89,6 +89,11 @@ public static class ServiceCollectionExtensions
         services.AddOptions<WahaOptions>().BindConfiguration(WahaOptions.SectionName);
         services.AddHttpClient<IWhatsAppSender, WahaWhatsAppSender>();
 
+        // WhatsApp por la Cloud API oficial de Meta (H-51, 1an3cktg5xm). Cliente tipado, como
+        // CaptchaService. Se suma al de WAHA: GetServices<IWhatsAppSender> da los dos.
+        services.AddOptions<MetaWhatsAppOptions>().BindConfiguration(MetaWhatsAppOptions.SectionName);
+        services.AddHttpClient<IWhatsAppSender, MetaWhatsAppSender>();
+
         services.AddScoped<IEmployeeService, EmployeeService>();
         services.AddScoped<ICustomerService, CustomerService>();
         services.AddScoped<IServiceCatalogService, ServiceCatalogService>();
