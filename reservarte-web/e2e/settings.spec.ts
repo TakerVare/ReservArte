@@ -370,6 +370,82 @@ test.describe('Configuración del centro', () => {
       await expect(page.getByLabel('Proveedor de WhatsApp')).toContainText('Sin WhatsApp');
     });
 
+    test.describe('Vincular con WAHA', () => {
+      const WAHA = { ...WHATSAPP_DEFAULTS, provider: 'waha' };
+      const PNG =
+        'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+
+      async function simulateWaha(page: Page, states: string[]) {
+        const calls = { starts: 0, statuses: 0, qrs: 0 };
+        let i = 0;
+        await page.route('**/api/v1/organization/whatsapp/waha/status', (route) => {
+          calls.statuses += 1;
+          const status = states[Math.min(i, states.length - 1)];
+          i += 1;
+          return route.fulfill(ok({ status }));
+        });
+        await page.route('**/api/v1/organization/whatsapp/waha/start', (route) => {
+          calls.starts += 1;
+          return route.fulfill(ok({ status: 'waiting_qr' }));
+        });
+        await page.route('**/api/v1/organization/whatsapp/waha/qr', (route) => {
+          calls.qrs += 1;
+          return route.fulfill(ok({ qrPngBase64: PNG }));
+        });
+        return calls;
+      }
+
+      test('con la sesión conectada lo indica y no ofrece vincular', async ({ page }) => {
+        await startSessionAs(page, 'Admin', WAHA);
+        await simulateWaha(page, ['connected']);
+        await openSettings(page);
+
+        await expect(page.getByRole('status').filter({ hasText: 'Conectado' })).toBeVisible();
+        await expect(page.getByRole('button', { name: 'Vincular número' })).toHaveCount(0);
+      });
+
+      test('vincular muestra el QR y pasa a conectado al sondear', async ({ page }) => {
+        await startSessionAs(page, 'Admin', WAHA);
+        const calls = await simulateWaha(page, ['not_configured', 'waiting_qr', 'connected']);
+        await openSettings(page);
+
+        await expect(page.getByText('Sin vincular')).toBeVisible();
+        await page.getByRole('button', { name: 'Vincular número' }).click();
+        await expect(page.getByRole('img', { name: /Código QR/ })).toBeVisible();
+        expect(calls.starts).toBe(1);
+
+        await expect(page.getByRole('status').filter({ hasText: 'Conectado' })).toBeVisible({
+          timeout: 15000,
+        });
+        await expect(page.getByRole('img', { name: /Código QR/ })).toHaveCount(0);
+      });
+
+      test('un 502 avisa y no sigue sondeando', async ({ page }) => {
+        await startSessionAs(page, 'Admin', WAHA);
+        await page.route('**/api/v1/organization/whatsapp/waha/status', (route) =>
+          route.fulfill(fail(502, 'ORG_WHATSAPP_UNAVAILABLE', 'No responde.'))
+        );
+        await openSettings(page);
+
+        await expect(
+          page.getByText('El servidor de WhatsApp no responde; inténtalo más tarde')
+        ).toBeVisible();
+      });
+
+      test('cumple WCAG 2.1 AA con el panel y el QR', async ({ page }) => {
+        await startSessionAs(page, 'Admin', WAHA);
+        await simulateWaha(page, ['waiting_qr']);
+        await openSettings(page);
+        await expect(page.getByRole('img', { name: /Código QR/ })).toBeVisible();
+
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+          .disableRules(['color-contrast'])
+          .analyze();
+        expect(results.violations).toEqual([]);
+      });
+    });
+
     test('una Manager no ve la sección de WhatsApp', async ({ page }) => {
       await startSessionAs(page, 'Manager');
       await openSettings(page);

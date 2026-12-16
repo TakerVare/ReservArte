@@ -636,6 +636,26 @@ export default {
         save: 'No se ha podido guardar el proveedor de WhatsApp.',
         noWahaServer: 'Tu centro aún no tiene un servidor de WAHA asignado',
       },
+      waha: {
+        title: 'Número vinculado con WAHA',
+        link: 'Vincular número',
+        qrAlt: 'Código QR para vincular el número de WhatsApp del centro con WAHA',
+        scanHelp:
+          'Abre WhatsApp en el móvil del centro, entra en Dispositivos vinculados y escanea el código.',
+        timedOut: 'El código ha caducado. Vuelve a vincular el número.',
+        status: {
+          connected: 'Conectado',
+          waiting_qr: 'Esperando que escanees el QR',
+          starting: 'Arrancando…',
+          disconnected: 'Desconectado',
+          notLinked: 'Sin vincular',
+        },
+        errors: {
+          noServer: 'Tu centro aún no tiene un servidor de WAHA asignado',
+          unavailable: 'El servidor de WhatsApp no responde; inténtalo más tarde',
+          generic: 'No se ha podido consultar WhatsApp.',
+        },
+      },
       risk: {
         title: 'WAHA no es un servicio oficial',
         description:
