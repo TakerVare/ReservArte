@@ -12,7 +12,7 @@ using ReservArte.Infrastructure.Persistence;
 namespace ReservArte.Infrastructure.Persistence.Migrations
 {
     [DbContext(typeof(AppDbContext))]
-    [Migration("20261216005732_AddWhatsAppSettings")]
+    [Migration("20261216051807_AddWhatsAppSettings")]
     partial class AddWhatsAppSettings
     {
         /// <inheritdoc />
@@ -78,6 +78,9 @@ namespace ReservArte.Infrastructure.Persistence.Migrations
 
                     b.Property<DateOnly>("AppointmentDate")
                         .HasColumnType("date");
+
+                    b.Property<DateTime?>("AttendanceConfirmedAt")
+                        .HasColumnType("timestamp with time zone");
 
                     b.Property<string>("CancellationReason")
                         .HasMaxLength(500)

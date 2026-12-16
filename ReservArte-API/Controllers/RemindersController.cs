@@ -73,4 +73,44 @@ public class RemindersController : ApiControllerBase
 
         return result.Success ? Ok(ApiResponse.Ok(result.Data!, Meta)) : FromFailure(result);
     }
+
+    /// <summary>
+    /// Historial de avisos del centro (`1an3cktg5xb`): qué avisos salieron, cuáles
+    /// fallaron y por qué. Paginado, filtrado por estado, canal y rango de creación
+    /// (UTC con zona obligatoria; `both` no vale, cada aviso es de un canal), del más
+    /// reciente al más antiguo. La hora de la cita sale en UTC, convertida desde la
+    /// hora local del centro.
+    /// </summary>
+    [HttpGet("logs")]
+    [ProducesResponseType(typeof(ApiResponse<ApiItems<ReminderLogDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    public async Task<IActionResult> GetLogs(
+        [FromQuery] string? status,
+        [FromQuery] string? channel,
+        [FromQuery] DateTime? from,
+        [FromQuery] DateTime? to,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        CancellationToken cancellationToken = default)
+    {
+        var result = await _configurationService.GetLogsAsync(
+            status, channel, from, to, page, pageSize, cancellationToken);
+        if (!result.Success)
+        {
+            return FromFailure(result);
+        }
+
+        var paged = result.Data!;
+        var pagination = new ApiPagination
+        {
+            Page = paged.Page,
+            PageSize = paged.PageSize,
+            TotalCount = paged.TotalCount,
+            TotalPages = paged.TotalPages,
+        };
+
+        return Ok(ApiResponse.Ok(
+            new ApiItems<ReminderLogDto> { Items = paged.Items },
+            ApiMeta.Create(HttpContext.TraceIdentifier, pagination)));
+    }
 }

@@ -1,3 +1,4 @@
+using ReservArte.Domain.Common;
 using ReservArte.Domain.Entities;
 
 namespace ReservArte.Domain.Interfaces;
@@ -25,6 +26,16 @@ public interface IReminderRepository
     /// <summary>Los avisos ya registrados de una cita. Con seguimiento.</summary>
     Task<IReadOnlyList<ReminderLog>> GetLogsForAppointmentAsync(
         int appointmentId, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Los avisos enviados del centro, paginados y filtrados por estado, canal y rango
+    /// de creación en UTC semiabierto [fromUtc, toUtc), del más reciente al más antiguo,
+    /// con la cita y su clienta. Sin seguimiento. `page` mínimo 1; `pageSize` entre 1
+    /// y 100 (se acota, no da error).
+    /// </summary>
+    Task<PagedResult<ReminderLog>> GetLogsPageAsync(
+        string? status, string? channel, DateTime? fromUtc, DateTime? toUtc,
+        int page, int pageSize, CancellationToken ct = default);
 
     /// <summary>El aviso de una cita, recordatorio y canal, si existe. Con seguimiento.</summary>
     Task<ReminderLog?> GetLogAsync(

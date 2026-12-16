@@ -41,6 +41,7 @@ public static class BackgroundJobsServiceExtensions
         // El job se registra siempre: sin cola no lo dispara nadie, pero los
         // tests lo ejecutan a mano.
         services.AddScoped<ReminderJob>();
+        services.AddScoped<ConfirmationTokenCleanupJob>();
 
         if (!IsProvider(options, HangfireOptions.ProviderPostgreSql))
         {
