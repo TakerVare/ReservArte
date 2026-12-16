@@ -625,7 +625,21 @@ public class AuthService : IAuthService
 
         // Un solo uso: los tokens de Identity van firmados con el security
         // stamp, así que renovarlo invalida el enlace aunque no haya caducado.
-        await _userManager.UpdateSecurityStampAsync(user);
+        var stampResult = await _userManager.UpdateSecurityStampAsync(user);
+
+        if (!stampResult.Succeeded)
+        {
+            // Sin sello nuevo el enlace seguiría siendo válido: no se da por
+            // canjeado. No se guarda nada más sobre este contexto.
+            _logger.LogWarning(
+                "No se pudo renovar el sello de seguridad tras establecer la contraseña del usuario {UserId}: {Errors}",
+                user.Id,
+                string.Join("; ", stampResult.Errors.Select(e => e.Code)));
+
+            return Result<object>.Fail(
+                ErrorCodes.GenInternalError,
+                "No se pudo completar la operación. Inténtalo de nuevo.");
+        }
 
         _logger.LogInformation(
             "Contraseña establecida desde la invitación para el usuario {UserId}", user.Id);
