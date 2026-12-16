@@ -50,6 +50,7 @@ sistema `DataProtectionKeys` (H-62), `ISecretProtector` con propósito `ReservAr
 Desbloquea `5xm` y `5xq` (F5c: tests de Claude, `ejecutor-local`, `fusion-manual`; las coge la fábrica). Deuda
 `1an3ckth1p5`: cifrar las claves en reposo antes de producción (KMS o certificado; Fase 6). La base de desarrollo
 `reservarte` del Ubuntu ya tiene `AddDataProtectionKeys` (aplicada por error en la verificación; Guillermo la da por buena).
+**GPU de la fábrica, causa raíz arreglada (16-dic, ia-local#16):** `ollama` pide las GPU por CDI; probado con un `sudo systemctl daemon-reload` real (testigo antiguo pierde las GPU, `ollama` las conserva al 100 %). `gpu.sh` (#15) queda de red. `5xm` hecha por Qwen a la primera (PR #190, fusionado).
 **F5c en curso:** listas con tests `5xm` y `5xq`; siguen `5xp`, `5xr`, `5xt`, SPA (`5xw`-`5xz`) y auth (`5ya`…`5zm`).
 
 Anterior (sin actualizar desde el 15-dic):
