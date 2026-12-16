@@ -3,6 +3,26 @@ import { test, expect } from '@playwright/test';
 // Al aterrizar en Mis citas, la página pide las citas (RA-869faaunu): sin este
 // stub la petición iría a la API real con un token falso.
 test.beforeEach(async ({ page }) => {
+  // Sin cookie de sesión (H-64): el refresh del arranque responde 401 y el logout, 200.
+  await page.route('**/api/v1/auth/refresh-token', (route) =>
+    route.fulfill({
+      status: 401,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: false,
+        data: null,
+        error: { code: 'AUTH_REFRESH_INVALID', message: 'stub', details: null },
+        meta: null,
+      }),
+    })
+  );
+  await page.route('**/api/v1/auth/logout', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: true, data: null, error: null, meta: null }),
+    })
+  );
   await page.route(/\/api\/v1\/appointments(\?|$)/, (route) =>
     route.fulfill({
       status: 200,
@@ -44,15 +64,16 @@ test.describe('OAuthCallbackPage', () => {
       });
     });
 
+    const appointments = page.waitForRequest(/\/api\/v1\/appointments(\?|$)/);
     await page.goto('/auth/callback#access_token=fake-access&refresh_token=fake-refresh');
 
     // Sesión iniciada: aterriza en el área privada (el guard requiresAuth
     // la habría devuelto a /login si el store no tuviera sesión).
     await expect(page).toHaveURL('/mis-citas');
 
-    // El token queda disponible para el interceptor Bearer de client.ts.
-    const storedToken = await page.evaluate(() => localStorage.getItem('authToken'));
-    expect(storedToken).toBe('fake-access');
+    // El token queda en memoria para el interceptor Bearer de client.ts, nunca en localStorage.
+    expect((await appointments).headers().authorization).toBe('Bearer fake-access');
+    expect(await page.evaluate(() => localStorage.getItem('authToken'))).toBeNull();
 
     // Los tokens no sobreviven en la barra de direcciones ni en el historial.
     const hash = await page.evaluate(() => window.location.hash);

@@ -199,11 +199,16 @@ export const router = createRouter({
 // requiresAuth: sin sesión → /login.
 // requiresMfa: sesión con verificación TOTP pendiente → /login/two-factor
 // (no se entra al área privada hasta superar el 2FA).
-router.beforeEach((to) => {
+router.beforeEach(async (to) => {
   // El store se resuelve AQUÍ dentro, no en el import del módulo: cuando
   // este archivo se carga, Pinia todavía no está instalada (main.ts la
   // registra antes que el router, pero los imports se evalúan antes)
   const authStore = useAuthStore();
+
+  // Al recargar el store arranca vacío: antes de evaluar `requiresAuth` se
+  // recupera la sesión con la cookie de refresh (H-64). `restoreSession` es
+  // de una sola vez, así que solo la primera navegación paga el refresh.
+  await authStore.restoreSession();
 
   if (to.meta.requiresAuth && !authStore.isAuthenticated) {
     return { name: 'login', query: to.fullPath !== '/' ? { redirect: to.fullPath } : undefined };

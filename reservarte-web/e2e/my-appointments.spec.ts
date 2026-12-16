@@ -130,8 +130,27 @@ test.describe('Mis citas', () => {
     await page.getByRole('link', { name: 'Inicio' }).click();
     await expect(page).toHaveURL('/mis-citas');
 
+    // Recarga: la sesión vuelve con la cookie del refresh token (H-64), simulada aquí.
+    await page.route('**/api/v1/auth/refresh-token', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: {
+            accessToken: 'fake-access',
+            refreshToken: 'fake-refresh',
+            user: { id: 1, email: 'a@b.com', firstName: 'Ana', lastName: 'López', rol: 'Customer' },
+            mfaRequired: false,
+            mfaTicket: null,
+          },
+          error: null,
+          meta: null,
+        }),
+      })
+    );
     await page.goto('/');
-    // Tras recargar, la sesión sigue en localStorage: la raíz redirige a Mis citas.
+    // Tras recargar, la sesión vuelve con la cookie: la raíz redirige a Mis citas.
     await expect(page).toHaveURL('/mis-citas');
   });
 

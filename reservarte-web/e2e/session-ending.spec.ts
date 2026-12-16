@@ -3,6 +3,26 @@ import { test, expect } from '@playwright/test';
 // Al aterrizar en Mis citas, la página pide las citas (RA-869faaunu): sin este
 // stub la petición iría a la API real con un token falso.
 test.beforeEach(async ({ page }) => {
+  // Sin cookie de sesión (H-64): el refresh del arranque responde 401 y el logout, 200.
+  await page.route('**/api/v1/auth/refresh-token', (route) =>
+    route.fulfill({
+      status: 401,
+      contentType: 'application/json',
+      body: JSON.stringify({
+        success: false,
+        data: null,
+        error: { code: 'AUTH_REFRESH_INVALID', message: 'stub', details: null },
+        meta: null,
+      }),
+    })
+  );
+  await page.route('**/api/v1/auth/logout', (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      body: JSON.stringify({ success: true, data: null, error: null, meta: null }),
+    })
+  );
   await page.route(/\/api\/v1\/appointments(\?|$)/, (route) =>
     route.fulfill({
       status: 200,
@@ -63,6 +83,16 @@ async function stubAccountMe(
   });
 }
 
+/**
+ * Token con forma de JWT (con `sub`): sin usuario cargado (el `/account/me` falla), Mis citas
+ * saca de él de quién es la sesión y pide sus citas, cuya cabecera `Authorization` muestra que
+ * el token sigue en memoria (H-64).
+ */
+function fakeJwt(sub: string): string {
+  const encode = (value: object) => Buffer.from(JSON.stringify(value)).toString('base64url');
+  return `${encode({ alg: 'HS256' })}.${encode({ sub })}.firma`;
+}
+
 /** Deja una sesión iniciada y aterriza en el área privada vía callback OAuth. */
 async function startSession(page: import('@playwright/test').Page) {
   await page.route('**/api/v1/account/me', (route) =>
@@ -87,6 +117,7 @@ test.describe('Fin de sesión: 401 por status, 403 por error.code', () => {
   test('403 ORG_TENANT_MISMATCH cierra la sesión y vuelve a login', async ({ page }) => {
     await startSession(page);
     await stubAccountMe(page, 403, 'ORG_TENANT_MISMATCH');
+    const logout = page.waitForRequest('**/api/v1/auth/logout');
 
     // Provoca una llamada al endpoint protegido desde la propia app.
     await page.evaluate(() => {
@@ -95,8 +126,9 @@ test.describe('Fin de sesión: 401 por status, 403 por error.code', () => {
 
     await expect(page).toHaveURL(/\/login/);
 
-    const token = await page.evaluate(() => localStorage.getItem('authToken'));
-    expect(token).toBeNull();
+    // Antes de volver a login se revoca la cookie: si no, la recarga recuperaría la sesión.
+    expect((await logout).headers()['x-requested-with']).toBe('ReservArte');
+    expect(await page.evaluate(() => localStorage.getItem('authToken'))).toBeNull();
   });
 
   test('403 SIN cuerpo (p. ej. de un proxy) no rompe el interceptor ni cierra la sesión', async ({
@@ -108,13 +140,16 @@ test.describe('Fin de sesión: 401 por status, 403 por error.code', () => {
     // romperse ni cerrar sesión. La API ya no lo emite (RA-869f1anz3), pero
     // un intermediario sí podría.
     await stubAccountMe(page, 403, null);
+    const appointments = page.waitForRequest(/\/api\/v1\/appointments(\?|$)/);
 
-    await page.goto('/auth/callback#access_token=token-sin-envelope&refresh_token=r');
+    const token = fakeJwt('7');
+    await page.goto(`/auth/callback#access_token=${token}&refresh_token=r`);
 
     await expect(page).toHaveURL('/mis-citas');
 
-    const token = await page.evaluate(() => localStorage.getItem('authToken'));
-    expect(token).toBe('token-sin-envelope');
+    // La sesión sigue: la siguiente llamada lleva el token (en memoria, no en localStorage).
+    expect((await appointments).headers().authorization).toBe(`Bearer ${token}`);
+    expect(await page.evaluate(() => localStorage.getItem('authToken'))).toBeNull();
   });
 
   // Forma real del 403 de rol desde RA-869f1anz3: envelope con GEN_FORBIDDEN
@@ -124,16 +159,18 @@ test.describe('Fin de sesión: 401 por status, 403 por error.code', () => {
   }) => {
     await startSession(page);
     await stubAccountMe(page, 403, 'GEN_FORBIDDEN');
+    const appointments = page.waitForRequest(/\/api\/v1\/appointments(\?|$)/);
 
     // Se provoca la llamada DESDE la app (el callback consulta /me con el
     // mismo cliente Axios), que es la única forma de ejercitar el interceptor:
     // un fetch suelto no pasaría por él y el test no probaría nada.
-    await page.goto('/auth/callback#access_token=token-tras-403&refresh_token=r');
+    const token = fakeJwt('8');
+    await page.goto(`/auth/callback#access_token=${token}&refresh_token=r`);
 
     // La página tolera que /me falle y sigue a la app: la sesión NO se cierra.
     await expect(page).toHaveURL('/mis-citas');
 
-    const token = await page.evaluate(() => localStorage.getItem('authToken'));
-    expect(token).toBe('token-tras-403');
+    expect((await appointments).headers().authorization).toBe(`Bearer ${token}`);
+    expect(await page.evaluate(() => localStorage.getItem('authToken'))).toBeNull();
   });
 });
