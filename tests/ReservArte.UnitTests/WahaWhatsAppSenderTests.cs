@@ -7,6 +7,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 using ReservArte.Application.Interfaces;
 using ReservArte.Domain.Entities;
+using ReservArte.Domain.Interfaces;
 using ReservArte.Infrastructure.Options;
 using ReservArte.Infrastructure.Persistence;
 using ReservArte.Infrastructure.Services.WhatsApp;
@@ -55,6 +56,12 @@ public class WahaWhatsAppSenderTests : IDisposable
             _responseBody = responseBody;
         }
 
+        /// <summary>Si se fija, se lanza en vez de responder (red caída, timeout o cancelación).</summary>
+        public Exception? Throw { get; init; }
+
+        /// <summary>Se ejecuta justo antes de lanzar (p. ej., cancelar el token del llamador en pleno envío).</summary>
+        public Action? BeforeThrow { get; init; }
+
         public HttpRequestMessage? Request { get; private set; }
 
         public string? RequestBody { get; private set; }
@@ -67,6 +74,12 @@ public class WahaWhatsAppSenderTests : IDisposable
             Calls++;
             Request = request;
             RequestBody = request.Content is null ? null : await request.Content.ReadAsStringAsync(cancellationToken);
+            if (Throw is not null)
+            {
+                BeforeThrow?.Invoke();
+                throw Throw;
+            }
+
             return new HttpResponseMessage(_status)
             {
                 Content = new StringContent(_responseBody, Encoding.UTF8, "application/json"),
@@ -74,9 +87,19 @@ public class WahaWhatsAppSenderTests : IDisposable
         }
     }
 
-    private WahaWhatsAppSender BuildSender(FakeHandler handler)
+    private sealed class Tenant(Guid? organizationId) : ICurrentOrganizationService
     {
-        var context = new AppDbContext(_dbOptions);
+        public Guid? OrganizationId { get; private set; } = organizationId;
+
+        public bool IsResolved => OrganizationId.HasValue;
+
+        public void SetOrganization(Guid organizationId) => OrganizationId = organizationId;
+    }
+
+    /// <summary>Como el job de recordatorios: el tenant es el centro de la cita.</summary>
+    private WahaWhatsAppSender BuildSender(FakeHandler handler, Guid? tenant = null)
+    {
+        var context = new AppDbContext(_dbOptions, new Tenant(tenant ?? OrgConSesion));
         var options = Microsoft.Extensions.Options.Options.Create(
             new WahaOptions { BaseUrl = "http://waha.local:3000/", ApiKey = "clave-de-prueba" });
         return new WahaWhatsAppSender(
@@ -135,5 +158,62 @@ public class WahaWhatsAppSenderTests : IDisposable
         result.Success.Should().BeFalse();
         result.Error.Should().NotBeNullOrWhiteSpace();
         handler.Calls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task No_lee_la_sesion_de_otro_centro()
+    {
+        // El job fijó el tenant de otra cita: pedir el envío del centro con sesión no debe verla.
+        var handler = new FakeHandler(HttpStatusCode.Created);
+
+        var result = await BuildSender(handler, tenant: OrgSinSesion).SendAsync(OrgConSesion, Message());
+
+        result.Success.Should().BeFalse();
+        handler.Calls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Sin_tenant_falla_sin_llamar_a_WAHA()
+    {
+        var handler = new FakeHandler(HttpStatusCode.Created);
+        var context = new AppDbContext(_dbOptions, new Tenant(null));
+        var sender = new WahaWhatsAppSender(
+            new HttpClient(handler), context,
+            Microsoft.Extensions.Options.Options.Create(new WahaOptions { BaseUrl = "http://waha.local:3000/", ApiKey = "k" }),
+            NullLogger<WahaWhatsAppSender>.Instance);
+
+        var result = await sender.SendAsync(OrgConSesion, Message());
+
+        result.Success.Should().BeFalse();
+        handler.Calls.Should().Be(0);
+    }
+
+    [Fact]
+    public async Task Un_error_de_red_o_un_timeout_devuelven_fallo_sin_lanzar()
+    {
+        foreach (var error in new Exception[] { new HttpRequestException("sin red"), new TaskCanceledException("timeout") })
+        {
+            var handler = new FakeHandler(HttpStatusCode.Created) { Throw = error };
+
+            var result = await BuildSender(handler).SendAsync(OrgConSesion, Message());
+
+            result.Success.Should().BeFalse();
+            result.Error.Should().NotBeNullOrWhiteSpace();
+        }
+    }
+
+    [Fact]
+    public async Task La_cancelacion_del_llamador_se_relanza()
+    {
+        using var cts = new CancellationTokenSource();
+        var handler = new FakeHandler(HttpStatusCode.Created)
+        {
+            Throw = new TaskCanceledException("cancelada"),
+            BeforeThrow = cts.Cancel,
+        };
+
+        var act = () => BuildSender(handler).SendAsync(OrgConSesion, Message(), cts.Token);
+
+        await act.Should().ThrowAsync<OperationCanceledException>();
     }
 }

@@ -40,10 +40,10 @@ public class WahaWhatsAppSender : IWhatsAppSender
         WhatsAppMessage message,
         CancellationToken cancellationToken = default)
     {
-        // El envío puede ocurrir fuera de una petición (recordatorios): se filtra por la
-        // organización recibida, no por la del contexto.
+        // Con el filtro de tenant: el job de recordatorios fija el centro de la cita
+        // (ICurrentOrganizationService.SetOrganization) antes de enviar. Sin él, o con otro
+        // centro, no se ve ninguna sesión y el envío falla sin llamar a WAHA.
         var session = await _context.OrganizationWhatsAppSettings
-            .IgnoreQueryFilters()
             .Where(s => s.OrganizationId == organizationId && s.Provider == WhatsAppProviders.Waha)
             .Select(s => s.WahaSession)
             .FirstOrDefaultAsync(cancellationToken);
@@ -80,7 +80,9 @@ public class WahaWhatsAppSender : IWhatsAppSender
             var body = await response.Content.ReadAsStringAsync(cancellationToken);
             return new WhatsAppSendResult(true, WahaPayloads.MessageId(body), null);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
+        // Un timeout del HttpClient es un fallo de envío; la cancelación del llamador se relanza.
+        catch (Exception ex) when (ex is HttpRequestException
+            || (ex is TaskCanceledException && !cancellationToken.IsCancellationRequested))
         {
             _logger.LogWarning(ex, "No se pudo contactar con WAHA.");
             return new WhatsAppSendResult(false, null, "No se pudo contactar con WAHA.");
