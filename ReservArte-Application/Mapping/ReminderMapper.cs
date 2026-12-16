@@ -20,4 +20,21 @@ public static partial class ReminderMapper
     [MapperIgnoreSource(nameof(ReminderConfiguration.CreatedAt))]
     [MapperIgnoreSource(nameof(ReminderConfiguration.UpdatedAt))]
     public static partial ReminderConfigurationDto ToDto(ReminderConfiguration source);
+
+    [MapPropertyFromSource(nameof(ReminderLogDto.CustomerName), Use = nameof(CustomerName))]
+    [MapperIgnoreSource(nameof(ReminderLog.OrganizationId))]
+    [MapperIgnoreSource(nameof(ReminderLog.Organization))]
+    [MapperIgnoreSource(nameof(ReminderLog.ReminderConfigurationId))]
+    [MapperIgnoreSource(nameof(ReminderLog.ReminderConfiguration))]
+    [MapperIgnoreSource(nameof(ReminderLog.ExternalMessageId))]
+    [MapperIgnoreSource(nameof(ReminderLog.UpdatedAt))]
+    [MapperIgnoreSource(nameof(ReminderLog.Appointment))]
+    public static partial ReminderLogDto ToDto(ReminderLog source, DateTime appointmentStart);
+
+    /// <summary>
+    /// Nombre completo de la clienta de la cita, sin el hueco si falta un
+    /// apellido. Exige la cita y su clienta cargadas (las trae el repositorio).
+    /// </summary>
+    private static string CustomerName(ReminderLog log) =>
+        $"{log.Appointment.Customer.FirstName} {log.Appointment.Customer.LastName}".Trim();
 }
