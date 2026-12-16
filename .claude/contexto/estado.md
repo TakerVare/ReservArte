@@ -54,10 +54,11 @@ Desbloquea `5xm` y `5xq` (F5c: tests de Claude, `ejecutor-local`, `fusion-manual
 **F5c en curso (16-dic, noche):** WhatsApp backend hecho por la fábrica (PR #190 a #193 y #195). **Auth 6.1-6.3 publicada
 entera** (`5zd`-`5zm`, `ejecutor-local` y `fusion-manual`; detalle en `historial.md`): #194, #196 y #197 (`5zf`, logout)
 fusionados. Orden: `5zf` y `5zj` → `5zk` → `5zm`. **Al fusionar `5zk`, probar a mano el login con
-Google**; `5zm` cambia una línea en 10 specs E2E (listadas en la tarea). Deuda de WAHA `1an3ckth3vv` (H-70) reencolada tras
-un bloqueo justificado (le faltaba `MetaStatusTests` en las rutas); **al fusionarla, cambiar los User Secrets** (en la tarea).
-Quedan por re-atomizar: SPA de WhatsApp (`5xw`-`5xz`) y `5ya`-`5ye`. Propuesta pendiente: endurecer la revisión final de la
-fábrica (Opus y Sonnet no leen los ficheros).
+Google**; `5zm` cambia una línea en 10 specs E2E (listadas en la tarea). `5zg` (PR #198) y deuda de WAHA `1an3ckth3vv` (H-70, PR #199)
+fusionados tras revisión de Claude. **Pendiente en cada equipo: User Secrets** `WhatsApp:Waha:Servers:<id del piloto>:BaseUrl`
+y `:ApiKey` (quitar `WhatsApp:Waha:BaseUrl` y `ApiKey`). Deuda nueva `1an3ckth5ae`: retirar la columna `WahaSession` (migración).
+Quedan por re-atomizar: SPA de WhatsApp (`5xw`-`5xz`) y `5ya`-`5ye`. **Revisión final exigente desde el 16-dic** (ia-local#17 y
+PR #200): cita `ruta:línea` de cada fichero o queda `SIN_EVIDENCIA`; Opus solo para los PR que se pueden fusionar solos.
 
 Anterior (sin actualizar desde el 15-dic):
 

@@ -7,6 +7,19 @@
 
 ## Entradas
 
+### 2026-12-16 — Revisión final exigente de la fábrica (ia-local#17 y PR #200)
+
+- **Qué:** `agente/tarea/revision.sh`. El revisor lee cada fichero de código cambiado y a quién lo llama, repasa una lista
+  de seguridad (entrada del usuario en URL, rutas o SQL; aislamiento entre centros; roles; secretos) y cita `ruta:línea`.
+  Un APROBADO que no cita cada fichero de código se repite una vez; si siguen faltando, queda `SIN_EVIDENCIA` y no se
+  fusiona solo. Opus solo cuando la revisión decide la fusión; si el PR esperará a Guillermo, revisa Sonnet.
+- **Por qué:** el 16-dic hubo 36 revisiones de 6 a 24 s (Opus agotó su tope antes de las 03:11), y Sonnet aprobó en 6 s el
+  PR #193 con la sesión de WAHA compartible e inyectable.
+- **Evidencia:** la revisión del PR #193 repetida con el prompt nuevo da CAMBIOS con los dos fallos, con Sonnet (25 s) y con
+  Opus (38 s); `revision-test.sh` 13/13; `revisar()` simulado en 6 escenarios. `~/ia-local` actualizado entre tareas.
+- **Mismo día:** revisados y fusionados #198 (`5zg`) y #199 (`3vv`, A2). Su CI había fallado por un fallo de Docker Hub al
+  bajar la imagen de PostgreSQL (349 tests sin ejecutar); al relanzarlo, verde. Deuda `1an3ckth5ae` (retirar `WahaSession`).
+
 ### 2026-12-16 — GPU por CDI, F5c de WhatsApp y de auth, PR #190 a #197 de la fábrica
 
 - **C, GPU de la fábrica (ia-local#16):** `ollama` pide las GPU por CDI, así que un `systemctl daemon-reload` ya no se las
