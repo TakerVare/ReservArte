@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text.Json;
 using AwesomeAssertions;
+using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using ReservArte.Application.Interfaces;
@@ -16,8 +17,10 @@ namespace ReservArte.IntegrationTests;
 /// WhatsApp del centro (`1an3cktg5xq`, H-51, H-62, H-66): <c>GET|PUT /api/v1/organization/whatsapp</c>,
 /// solo Admin. El token de Meta se guarda cifrado con <see cref="ISecretProtector"/> y nunca se
 /// devuelve; vacío conserva el guardado. Pasar a WAHA exige aceptar el riesgo y registra quién y
-/// cuándo. Cada test usa un centro propio. Tests de aceptación escritos por Claude (H-69): el
-/// implementador no los modifica.
+/// cuándo. Desde `1an3ckth3vv` (A2) el centro no elige sesión de WAHA (es siempre <c>default</c>):
+/// pasar a WAHA exige que el operador le haya asignado un servidor (<see cref="WahaServers"/>), y la
+/// lectura dice si lo tiene (<c>wahaServerAssigned</c>). Cada test usa un centro propio. Tests de
+/// aceptación escritos por Claude (H-69): el implementador no los modifica.
 /// </summary>
 [Collection(ApiCollection.Name)]
 public class WhatsAppSettingsTests(ApiFactory factory)
@@ -25,26 +28,32 @@ public class WhatsAppSettingsTests(ApiFactory factory)
     private const string Url = "/api/v1/organization/whatsapp";
     private const string Token = "EAAG-token-de-meta-en-claro-987";
 
-    private async Task<(Guid Org, int AdminId, string AdminToken)> CentreAsync()
+    // Una sola variante de la API por clase (inotify), con los servidores de WAHA del grupo de centros.
+    private static WebApplicationFactory<Program>? _api;
+
+    private WebApplicationFactory<Program> Api => _api ??= factory.WithWebHostBuilder(WahaServers.Configure);
+
+    /// <summary>Centro nuevo con su Admin; con <paramref name="wahaServer"/>, con servidor de WAHA asignado.</summary>
+    private async Task<(Guid Org, int AdminId, string AdminToken)> CentreAsync(bool wahaServer = false)
     {
-        var org = await factory.CreateOrganizationAsync();
+        var org = wahaServer ? (await factory.CreateCentreWithServerAsync()).Org : await factory.CreateOrganizationAsync();
         var admin = await factory.CreateEmployeeAsync(org, Roles.Admin);
         return (org, admin.Id, await factory.TokenForAsync(org, admin.Id));
     }
 
-    private Task<ApiResult> Get(Guid org, string? token) => factory.SendAsync(HttpMethod.Get, Url, org, token);
+    private Task<ApiResult> Get(Guid org, string? token) => Api.SendAsync(HttpMethod.Get, Url, org, token);
 
     private Task<ApiResult> Put(Guid org, string? token, object body) =>
-        factory.SendAsync(HttpMethod.Put, Url, org, token, body);
+        Api.SendAsync(HttpMethod.Put, Url, org, token, body);
 
     private static object Meta(string phoneNumberId = "106540352242922", string? token = Token) =>
-        new { provider = "meta", wahaSession = (string?)null, metaPhoneNumberId = phoneNumberId, metaAccessToken = token, acceptWahaRisk = false };
+        new { provider = "meta", metaPhoneNumberId = phoneNumberId, metaAccessToken = token, acceptWahaRisk = false };
 
-    private static object Waha(string session = "centro-1", bool accept = true) =>
-        new { provider = "waha", wahaSession = session, metaPhoneNumberId = (string?)null, metaAccessToken = (string?)null, acceptWahaRisk = accept };
+    private static object Waha(bool accept = true) =>
+        new { provider = "waha", metaPhoneNumberId = (string?)null, metaAccessToken = (string?)null, acceptWahaRisk = accept };
 
     private static object None() =>
-        new { provider = "none", wahaSession = (string?)null, metaPhoneNumberId = (string?)null, metaAccessToken = (string?)null, acceptWahaRisk = false };
+        new { provider = "none", metaPhoneNumberId = (string?)null, metaAccessToken = (string?)null, acceptWahaRisk = false };
 
     private async Task<List<OrganizationWhatsAppSettings>> RowsAsync(Guid organizationId)
     {
@@ -75,7 +84,8 @@ public class WhatsAppSettingsTests(ApiFactory factory)
         result.Status.Should().Be(HttpStatusCode.OK);
         result.ShouldBeEnvelope(success: true);
         result.Data.GetProperty("provider").GetString().Should().Be("none");
-        result.Data.GetProperty("wahaSession").ValueKind.Should().Be(JsonValueKind.Null);
+        result.Data.TryGetProperty("wahaSession", out _).Should().BeFalse("la sesión ya no la elige el centro");
+        result.Data.GetProperty("wahaServerAssigned").GetBoolean().Should().BeFalse();
         result.Data.GetProperty("metaPhoneNumberId").ValueKind.Should().Be(JsonValueKind.Null);
         result.Data.GetProperty("metaTokenConfigured").GetBoolean().Should().BeFalse();
         result.Data.GetProperty("wahaRiskAcceptedAt").ValueKind.Should().Be(JsonValueKind.Null);
@@ -159,7 +169,7 @@ public class WhatsAppSettingsTests(ApiFactory factory)
     [Fact]
     public async Task Pasar_a_WAHA_sin_aceptar_el_riesgo_da_400_y_no_guarda_nada()
     {
-        var (org, _, token) = await CentreAsync();
+        var (org, _, token) = await CentreAsync(wahaServer: true);
 
         var result = await Put(org, token, Waha(accept: false));
 
@@ -173,30 +183,74 @@ public class WhatsAppSettingsTests(ApiFactory factory)
     [Fact]
     public async Task Pasar_a_WAHA_aceptando_el_riesgo_registra_quien_y_cuando()
     {
-        var (org, adminId, token) = await CentreAsync();
+        var (org, adminId, token) = await CentreAsync(wahaServer: true);
         var before = DateTime.UtcNow.AddSeconds(-5);
 
         var result = await Put(org, token, Waha());
 
         result.Status.Should().Be(HttpStatusCode.OK);
         result.Data.GetProperty("provider").GetString().Should().Be("waha");
-        result.Data.GetProperty("wahaSession").GetString().Should().Be("centro-1");
+        result.Data.GetProperty("wahaServerAssigned").GetBoolean().Should().BeTrue();
+        result.Data.TryGetProperty("wahaSession", out _).Should().BeFalse();
         result.Data.GetProperty("wahaRiskAcceptedAt").GetString().Should().EndWith("Z");
 
         var row = (await RowsAsync(org)).Single();
         row.Provider.Should().Be(WhatsAppProviders.Waha);
-        row.WahaSession.Should().Be("centro-1");
+        row.WahaSession.Should().BeNull("la sesión ya no se guarda: es siempre default");
         row.WahaRiskAcceptedByUserId.Should().Be(adminId);
         row.WahaRiskAcceptedAt.Should().NotBeNull().And.BeOnOrAfter(before).And.BeOnOrBefore(DateTime.UtcNow.AddSeconds(5));
 
         var get = await Get(org, token);
         get.Data.GetProperty("wahaRiskAcceptedAt").GetString().Should().EndWith("Z");
+        get.Data.GetProperty("wahaServerAssigned").GetBoolean().Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task Pasar_a_WAHA_sin_servidor_asignado_da_409_y_no_guarda_nada()
+    {
+        var (org, _, token) = await CentreAsync();
+
+        var result = await Put(org, token, Waha());
+
+        result.Status.Should().Be(HttpStatusCode.Conflict);
+        result.ShouldBeEnvelope(success: false);
+        result.ErrorCode.Should().Be("ORG_WHATSAPP_NO_WAHA_SERVER");
+        (await RowsAsync(org)).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task Una_sesion_enviada_en_el_cuerpo_se_ignora()
+    {
+        var (org, _, token) = await CentreAsync(wahaServer: true);
+
+        var result = await Put(org, token, new
+        {
+            provider = "waha",
+            wahaSession = "../sessions?all=true#",
+            metaPhoneNumberId = (string?)null,
+            metaAccessToken = (string?)null,
+            acceptWahaRisk = true,
+        });
+
+        result.Status.Should().Be(HttpStatusCode.OK);
+        (await RowsAsync(org)).Single().WahaSession.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task Un_centro_con_servidor_lo_ve_en_la_lectura_aunque_use_otro_proveedor()
+    {
+        var (org, _, token) = await CentreAsync(wahaServer: true);
+
+        var result = await Get(org, token);
+
+        result.Data.GetProperty("provider").GetString().Should().Be("none");
+        result.Data.GetProperty("wahaServerAssigned").GetBoolean().Should().BeTrue();
     }
 
     [Fact]
     public async Task Volver_a_none_se_guarda()
     {
-        var (org, _, token) = await CentreAsync();
+        var (org, _, token) = await CentreAsync(wahaServer: true);
         (await Put(org, token, Waha())).Status.Should().Be(HttpStatusCode.OK);
 
         var result = await Put(org, token, None());
@@ -243,12 +297,12 @@ public class WhatsAppSettingsTests(ApiFactory factory)
     public async Task El_whatsapp_de_un_centro_no_toca_ni_muestra_el_de_otro()
     {
         var (one, _, tokenOne) = await CentreAsync();
-        var (other, _, tokenOther) = await CentreAsync();
-        (await Put(other, tokenOther, Waha("sesion-del-otro"))).Status.Should().Be(HttpStatusCode.OK);
+        var (other, _, tokenOther) = await CentreAsync(wahaServer: true);
+        (await Put(other, tokenOther, Waha())).Status.Should().Be(HttpStatusCode.OK);
 
         (await Put(one, tokenOne, Meta())).Status.Should().Be(HttpStatusCode.OK);
 
-        (await RowsAsync(other)).Single().Should().BeEquivalentTo(new { Provider = "waha", WahaSession = "sesion-del-otro" });
+        (await RowsAsync(other)).Single().Provider.Should().Be("waha");
         var readOther = await Get(other, tokenOther);
         readOther.Data.GetProperty("provider").GetString().Should().Be("waha");
         readOther.Data.GetProperty("metaTokenConfigured").GetBoolean().Should().BeFalse();

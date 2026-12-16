@@ -45,6 +45,7 @@ public static class ErrorStatusCodes
         [ErrorCodes.CustBlocked] = HttpStatusCode.Forbidden,
 
         [ErrorCodes.OrgWhatsappNotWaha] = HttpStatusCode.Conflict,
+        [ErrorCodes.OrgWhatsappNoWahaServer] = HttpStatusCode.Conflict,
         [ErrorCodes.OrgWhatsappUnavailable] = HttpStatusCode.BadGateway,
     };
 

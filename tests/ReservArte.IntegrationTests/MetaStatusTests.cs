@@ -157,9 +157,14 @@ public class MetaStatusTests(ApiFactory factory)
         if (provider == "waha")
         {
             // Conserva el número y el token de Meta guardados: lo que cuenta es el proveedor.
-            (await factory.SendAsync(HttpMethod.Put, "/api/v1/organization/whatsapp", org, token,
-                new { provider = "waha", wahaSession = "centro-1", metaPhoneNumberId = (string?)null, metaAccessToken = (string?)null, acceptWahaRisk = true }))
-                .Status.Should().Be(HttpStatusCode.OK);
+            // Centro sin servidor de WAHA: el cambio se escribe en la base, no con un PUT.
+            await using (var scope = factory.CreateTenantScope(org))
+            {
+                var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
+                var row = await db.OrganizationWhatsAppSettings.SingleAsync();
+                row.Provider = "waha";
+                await db.SaveChangesAsync();
+            }
         }
 
         var (api, graph) = Api(_ => Json(HttpStatusCode.OK, Connected));

@@ -10,10 +10,14 @@ using ReservArte.Shared.Api;
 namespace ReservArte.Infrastructure.Services.WhatsApp;
 
 /// <summary>
-/// Configuración de WhatsApp del centro (H-51, H-62, H-66). Leer no crea la
-/// fila. El token de Meta se guarda cifrado con <see cref="ISecretProtector"/>
-/// y nunca se devuelve: la respuesta solo indica si hay uno guardado. Pasar a
-/// WAHA exige aceptar el riesgo (el validador) y registra quién y cuándo.
+/// Configuración de WhatsApp del centro (H-51, H-62, H-66, 1an3ckth3vv A2).
+/// Leer no crea la fila. El token de Meta se guarda cifrado con
+/// <see cref="ISecretProtector"/> y nunca se devuelve: la respuesta solo
+/// indica si hay uno guardado. Pasar a WAHA exige aceptar el riesgo (el
+/// validador) y que el operador haya asignado al centro un servidor (409
+/// <c>ORG_WHATSAPP_NO_WAHA_SERVER</c> si no); registra quién y cuándo. La
+/// sesión de WAHA ya no la elige el centro (es siempre <c>default</c>): al
+/// guardar, la columna queda vacía.
 /// </summary>
 public class WhatsAppSettingsService : IWhatsAppSettingsService
 {
@@ -21,6 +25,7 @@ public class WhatsAppSettingsService : IWhatsAppSettingsService
     private readonly ICurrentOrganizationService _currentOrganization;
     private readonly ISecretProtector _secretProtector;
     private readonly ICurrentUserService _currentUser;
+    private readonly IWahaServerResolver _serverResolver;
     private readonly TimeProvider _timeProvider;
 
     public WhatsAppSettingsService(
@@ -28,12 +33,14 @@ public class WhatsAppSettingsService : IWhatsAppSettingsService
         ICurrentOrganizationService currentOrganization,
         ISecretProtector secretProtector,
         ICurrentUserService currentUser,
+        IWahaServerResolver serverResolver,
         TimeProvider timeProvider)
     {
         _context = context;
         _currentOrganization = currentOrganization;
         _secretProtector = secretProtector;
         _currentUser = currentUser;
+        _serverResolver = serverResolver;
         _timeProvider = timeProvider;
     }
 
@@ -60,6 +67,14 @@ public class WhatsAppSettingsService : IWhatsAppSettingsService
         }
 
         var settings = await _context.OrganizationWhatsAppSettings.FirstOrDefaultAsync(cancellationToken);
+
+        // Pasar a WAHA exige que el operador haya asignado al centro un
+        // servidor (1an3ckth3vv, A2); sin él, no se guarda nada.
+        if (request.Provider == WhatsAppProviders.Waha &&
+            _serverResolver.For(_currentOrganization.OrganizationId!.Value) is null)
+        {
+            return NoWahaServer();
+        }
 
         // Sin token guardado, no se puede pasar a Meta con token vacío o
         // nulo: se exige el primero. Si hay uno guardado, el vacío lo conserva.
@@ -92,8 +107,10 @@ public class WhatsAppSettingsService : IWhatsAppSettingsService
 
             // El validador exige la aceptación en cada PUT con proveedor waha,
             // así que cada guardado registra quién aceptó el aviso y cuándo.
+            // La sesión ya no se guarda (1an3ckth3vv, A2): es siempre
+            // `default`; la columna se retira en la migración correspondiente.
             case WhatsAppProviders.Waha:
-                settings.WahaSession = request.WahaSession;
+                settings.WahaSession = null;
                 settings.WahaRiskAcceptedAt = now;
                 settings.WahaRiskAcceptedByUserId = _currentUser.UserId;
                 break;
@@ -116,15 +133,29 @@ public class WhatsAppSettingsService : IWhatsAppSettingsService
         return Result<WhatsAppSettingsDto>.Ok(ToDto(settings));
     }
 
-    private static WhatsAppSettingsDto ToDto(OrganizationWhatsAppSettings? settings) =>
-        settings is null
-            ? new WhatsAppSettingsDto(WhatsAppProviders.None, null, null, false, null)
+    /// <summary>
+    /// La lectura dice si el operador le ha asignado un servidor de WAHA
+    /// (1an3ckth3vv, A2), con o sin fila de configuración.
+    /// </summary>
+    private WhatsAppSettingsDto ToDto(OrganizationWhatsAppSettings? settings)
+    {
+        var wahaServerAssigned =
+            _serverResolver.For(_currentOrganization.OrganizationId!.Value) is not null;
+
+        return settings is null
+            ? new WhatsAppSettingsDto(WhatsAppProviders.None, wahaServerAssigned, null, false, null)
             : new WhatsAppSettingsDto(
                 settings.Provider,
-                settings.WahaSession,
+                wahaServerAssigned,
                 settings.MetaPhoneNumberId,
                 settings.MetaAccessTokenProtected is not null,
                 settings.WahaRiskAcceptedAt);
+    }
+
+    private static Result<WhatsAppSettingsDto> NoWahaServer() =>
+        Result<WhatsAppSettingsDto>.Fail(
+            ErrorCodes.OrgWhatsappNoWahaServer,
+            "Al centro no se le ha asignado un servidor de WAHA.");
 
     private static Result<WhatsAppSettingsDto> TokenRequired() =>
         Result<WhatsAppSettingsDto>.Fail(

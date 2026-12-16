@@ -15,10 +15,18 @@ using Xunit;
 
 namespace ReservArte.UnitTests;
 
+/// <summary>
+/// Remitente de WAHA (H-51). Desde `1an3ckth3vv` (A2) cada centro tiene su servidor WAHA Core,
+/// asignado por el operador en <c>WhatsApp:Waha:Servers</c> (<see cref="IWahaServerResolver"/>), y la
+/// sesión es siempre <c>default</c>: la guardada en la fila no se usa. Tests de aceptación escritos por
+/// Claude (H-69): no se modifican.
+/// </summary>
 public class WahaWhatsAppSenderTests : IDisposable
 {
     private static readonly Guid OrgConSesion = new("AAAAAAAA-BBBB-CCCC-DDDD-EEEEEEEEEEEE");
     private static readonly Guid OrgSinSesion = new("11111111-2222-3333-4444-555555555555");
+    private static readonly Guid OrgSinServidor = new("22222222-3333-4444-5555-666666666666");
+    private static readonly Guid OrgOtroServidor = new("33333333-4444-5555-6666-777777777777");
 
     private readonly SqliteConnection _connection;
     private readonly DbContextOptions<AppDbContext> _dbOptions;
@@ -33,13 +41,19 @@ public class WahaWhatsAppSenderTests : IDisposable
         context.Database.EnsureCreated();
         context.Organizations.AddRange(
             new Organization { Id = OrgConSesion, Name = "Con sesión", Subdomain = "consesion" },
-            new Organization { Id = OrgSinSesion, Name = "Sin sesión", Subdomain = "sinsesion" });
-        context.OrganizationWhatsAppSettings.Add(new OrganizationWhatsAppSettings
-        {
-            OrganizationId = OrgConSesion,
-            Provider = WhatsAppProviders.Waha,
-            WahaSession = "centro-1",
-        });
+            new Organization { Id = OrgSinSesion, Name = "Sin sesión", Subdomain = "sinsesion" },
+            new Organization { Id = OrgSinServidor, Name = "Sin servidor", Subdomain = "sinservidor" },
+            new Organization { Id = OrgOtroServidor, Name = "Otro servidor", Subdomain = "otroservidor" });
+        context.OrganizationWhatsAppSettings.AddRange(
+            // La sesión guardada (anterior a A2, aquí con intento de inyección) no se usa.
+            new OrganizationWhatsAppSettings
+            {
+                OrganizationId = OrgConSesion,
+                Provider = WhatsAppProviders.Waha,
+                WahaSession = "../api/sessions?x=",
+            },
+            new OrganizationWhatsAppSettings { OrganizationId = OrgSinServidor, Provider = WhatsAppProviders.Waha },
+            new OrganizationWhatsAppSettings { OrganizationId = OrgOtroServidor, Provider = WhatsAppProviders.Waha });
         context.SaveChanges();
     }
 
@@ -96,14 +110,24 @@ public class WahaWhatsAppSenderTests : IDisposable
         public void SetOrganization(Guid organizationId) => OrganizationId = organizationId;
     }
 
+    /// <summary>Servidores asignados por el operador: uno por centro (OrgSinServidor no tiene).</summary>
+    private static IWahaServerResolver Servers() =>
+        new WahaServerResolver(Microsoft.Extensions.Options.Options.Create(new WahaOptions
+        {
+            Servers = new Dictionary<string, WahaServerOptions>
+            {
+                [OrgConSesion.ToString()] = new() { BaseUrl = "http://waha.local:3000/", ApiKey = "clave-de-prueba" },
+                [OrgSinSesion.ToString()] = new() { BaseUrl = "http://waha-sin-fila.local:3000", ApiKey = "clave-sin-fila" },
+                [OrgOtroServidor.ToString()] = new() { BaseUrl = "http://waha-otro.local:3000", ApiKey = "clave-otro" },
+            },
+        }));
+
     /// <summary>Como el job de recordatorios: el tenant es el centro de la cita.</summary>
     private WahaWhatsAppSender BuildSender(FakeHandler handler, Guid? tenant = null)
     {
         var context = new AppDbContext(_dbOptions, new Tenant(tenant ?? OrgConSesion));
-        var options = Microsoft.Extensions.Options.Options.Create(
-            new WahaOptions { BaseUrl = "http://waha.local:3000/", ApiKey = "clave-de-prueba" });
         return new WahaWhatsAppSender(
-            new HttpClient(handler), context, options, NullLogger<WahaWhatsAppSender>.Instance);
+            new HttpClient(handler), context, Servers(), NullLogger<WahaWhatsAppSender>.Instance);
     }
 
     private static WhatsAppMessage Message() =>
@@ -121,7 +145,33 @@ public class WahaWhatsAppSenderTests : IDisposable
         handler.Request.RequestUri!.ToString().Should().Be("http://waha.local:3000/api/sendText");
         handler.Request.Headers.GetValues("X-Api-Key").Should().ContainSingle().Which.Should().Be("clave-de-prueba");
         handler.RequestBody.Should().Be(
-            WahaPayloads.SendTextBody("centro-1", "+34600123456", "Tu cita es mañana"));
+            WahaPayloads.SendTextBody("default", "+34600123456", "Tu cita es mañana"));
+        WahaOptions.DefaultSession.Should().Be("default");
+    }
+
+    [Fact]
+    public async Task Cada_centro_envia_por_su_servidor_con_su_clave()
+    {
+        var handler = new FakeHandler(HttpStatusCode.Created, "{\"id\":\"x\"}");
+
+        var result = await BuildSender(handler, tenant: OrgOtroServidor).SendAsync(OrgOtroServidor, Message());
+
+        result.Success.Should().BeTrue();
+        handler.Request!.RequestUri!.ToString().Should().Be("http://waha-otro.local:3000/api/sendText");
+        handler.Request.Headers.GetValues("X-Api-Key").Should().ContainSingle().Which.Should().Be("clave-otro");
+        handler.RequestBody.Should().Be(WahaPayloads.SendTextBody("default", "+34600123456", "Tu cita es mañana"));
+    }
+
+    [Fact]
+    public async Task Un_centro_en_WAHA_sin_servidor_asignado_falla_sin_llamar_a_nada()
+    {
+        var handler = new FakeHandler(HttpStatusCode.Created);
+
+        var result = await BuildSender(handler, tenant: OrgSinServidor).SendAsync(OrgSinServidor, Message());
+
+        result.Success.Should().BeFalse();
+        result.Error.Should().NotBeNullOrWhiteSpace();
+        handler.Calls.Should().Be(0);
     }
 
     [Fact]
@@ -149,11 +199,12 @@ public class WahaWhatsAppSenderTests : IDisposable
     }
 
     [Fact]
-    public async Task Un_centro_sin_sesion_falla_sin_llamar_a_WAHA()
+    public async Task Un_centro_sin_WAHA_falla_sin_llamar_aunque_tenga_servidor()
     {
+        // OrgSinSesion tiene servidor asignado pero no ha elegido WAHA (sin fila).
         var handler = new FakeHandler(HttpStatusCode.Created);
 
-        var result = await BuildSender(handler).SendAsync(OrgSinSesion, Message());
+        var result = await BuildSender(handler, tenant: OrgSinSesion).SendAsync(OrgSinSesion, Message());
 
         result.Success.Should().BeFalse();
         result.Error.Should().NotBeNullOrWhiteSpace();
@@ -178,9 +229,7 @@ public class WahaWhatsAppSenderTests : IDisposable
         var handler = new FakeHandler(HttpStatusCode.Created);
         var context = new AppDbContext(_dbOptions, new Tenant(null));
         var sender = new WahaWhatsAppSender(
-            new HttpClient(handler), context,
-            Microsoft.Extensions.Options.Options.Create(new WahaOptions { BaseUrl = "http://waha.local:3000/", ApiKey = "k" }),
-            NullLogger<WahaWhatsAppSender>.Instance);
+            new HttpClient(handler), context, Servers(), NullLogger<WahaWhatsAppSender>.Instance);
 
         var result = await sender.SendAsync(OrgConSesion, Message());
 

@@ -109,6 +109,12 @@ public static class ErrorCodes
     public const string OrgWhatsappNotWaha = "ORG_WHATSAPP_NOT_WAHA";
 
     /// <summary>
+    /// HTTP 409 — El centro usa WAHA pero el operador no le ha asignado
+    /// servidor (1an3ckth3vv, A2): no se llama a nada.
+    /// </summary>
+    public const string OrgWhatsappNoWahaServer = "ORG_WHATSAPP_NO_WAHA_SERVER";
+
+    /// <summary>
     /// HTTP 502 — El servidor de WAHA no está disponible o respondió un
     /// error (H-51): la sesión se gestiona después.
     /// </summary>
