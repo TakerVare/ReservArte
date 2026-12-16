@@ -7,9 +7,16 @@ import { PageTitle } from '@components/ui/page-title';
 import { Button } from '@components/ui/button';
 import { Text } from '@components/ui/text';
 import { SettingsForm } from '@components/ui/settings-form';
+import { ReminderSettingsForm } from '@components/ui/reminder-settings-form';
 import { ApiRequestError } from '@lib/api/request';
 import { useOrganizationStore } from '@stores/organizationStore';
 import { useUiStore } from '@stores/uiStore';
+import {
+  getReminderConfigurations,
+  updateReminderConfiguration,
+} from '@features/reminders/api/reminders.api';
+import type { ReminderConfiguration } from '@features/reminders/types/reminder.types';
+import type { ReminderSettingsFormValues } from '@features/reminders/validation/reminder-settings.schema';
 import type { SettingsFormValues } from '@features/organization/validation/settings.schema';
 import ArrowLeftIcon from '@assets/icons/arrow-left.svg';
 import logo from '@assets/images/Logo_Recto_More_Than_Brows_SIN_fondo.png';
@@ -49,7 +56,72 @@ async function load() {
     loadState.value = 'failed';
   }
 }
-onMounted(load);
+
+// Recordatorios: solo el primero de canal email (WhatsApp y varios, fuera de alcance).
+const emailReminder = ref<ReminderConfiguration | null>(null);
+const remindersFailed = ref(false);
+const reminderBusy = ref(false);
+const reminderServerErrors = ref<Partial<Record<keyof ReminderSettingsFormValues, string>>>();
+
+const reminderInitial = computed<ReminderSettingsFormValues | null>(() =>
+  emailReminder.value
+    ? {
+        isActive: emailReminder.value.isActive,
+        hoursBeforeAppointment: emailReminder.value.hoursBeforeAppointment,
+      }
+    : null
+);
+
+async function loadReminders() {
+  remindersFailed.value = false;
+  try {
+    const items = await getReminderConfigurations();
+    emailReminder.value =
+      items
+        .filter((r) => r.channel === 'email')
+        .sort((a, b) => a.reminderOrder - b.reminderOrder)[0] ?? null;
+  } catch {
+    remindersFailed.value = true;
+  }
+}
+
+onMounted(() => {
+  load();
+  loadReminders();
+});
+
+async function saveReminder(values: ReminderSettingsFormValues) {
+  const current = emailReminder.value;
+  if (!current) return;
+  reminderBusy.value = true;
+  reminderServerErrors.value = undefined;
+  try {
+    emailReminder.value = await updateReminderConfiguration(current.id, {
+      hoursBeforeAppointment: values.hoursBeforeAppointment,
+      channel: current.channel,
+      isActive: values.isActive,
+      allowedSendStartTime: current.allowedSendStartTime,
+      allowedSendEndTime: current.allowedSendEndTime,
+    });
+    ui.addToast(t('settings.reminders.done'), 'success');
+  } catch (err) {
+    if (err instanceof ApiRequestError) {
+      if (err.code === 'GEN_VALIDATION_FAILED' && err.details.some((d) => d.field)) {
+        reminderServerErrors.value = Object.fromEntries(
+          err.details.filter((d) => d.field).map((d) => [d.field, d.message])
+        );
+        return;
+      }
+      if (err.code === 'GEN_FORBIDDEN') {
+        ui.addToast(err.message, 'error');
+        return;
+      }
+    }
+    ui.addToast(t('settings.reminders.errors.save'), 'error');
+  } finally {
+    reminderBusy.value = false;
+  }
+}
 
 async function save(values: SettingsFormValues) {
   busy.value = true;
@@ -114,6 +186,23 @@ async function save(values: SettingsFormValues) {
           :server-errors="serverErrors"
           @submit="save"
         />
+        <template v-if="loadState === 'ready' && initial">
+          <Text v-if="remindersFailed" size="paragraph" role="alert" class="py-8 text-center">
+            {{ t('settings.reminders.errors.load') }}
+          </Text>
+          <ReminderSettingsForm
+            v-else-if="reminderInitial"
+            class="pt-6"
+            :initial="reminderInitial"
+            :busy="reminderBusy"
+            :server-errors="reminderServerErrors"
+            @submit="saveReminder"
+          />
+          <div v-else class="flex flex-col gap-6 pt-6">
+            <Text as="h2" size="h3" class="py-2.5">{{ t('settings.reminders.legend') }}</Text>
+            <Text size="paragraph">{{ t('settings.reminders.none') }}</Text>
+          </div>
+        </template>
       </div>
     </main>
   </div>

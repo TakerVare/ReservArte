@@ -27,14 +27,28 @@ const DEFAULTS = {
   updatedAt: null,
 };
 
+const REMINDERS = '**/api/v1/reminders/configuration**';
+const EMAIL_REMINDER = {
+  id: 7,
+  reminderOrder: 1,
+  hoursBeforeAppointment: 24,
+  channel: 'email',
+  isActive: true,
+  allowedSendStartTime: '09:00:00',
+  allowedSendEndTime: '20:00:00',
+  messageTemplateId: 3,
+  messageTemplateName: 'Recordatorio',
+};
+
 interface Calls {
   gets: number;
   puts: unknown[];
+  reminderPuts: unknown[];
 }
 
 /** Sesión del rol indicado, en la pantalla de Usuario. La configuración responde lo guardado. */
 async function startSessionAs(page: Page, rol: string) {
-  const calls: Calls = { gets: 0, puts: [] };
+  const calls: Calls = { gets: 0, puts: [], reminderPuts: [] };
   let saved: Record<string, unknown> = { ...DEFAULTS };
 
   // Lo no simulado responde vacío (regla de frontend).
@@ -50,6 +64,14 @@ async function startSessionAs(page: Page, rol: string) {
       })
     )
   );
+  await page.route(REMINDERS, (route) => {
+    const request = route.request();
+    if (request.method() === 'PUT') {
+      calls.reminderPuts.push(request.postDataJSON());
+      return route.fulfill(ok({ ...EMAIL_REMINDER, ...request.postDataJSON() }));
+    }
+    return route.fulfill(ok({ items: [EMAIL_REMINDER] }));
+  });
   await page.route(SETTINGS, (route) => {
     const request = route.request();
     if (request.method() === 'PUT') {
@@ -91,7 +113,7 @@ test.describe('Configuración del centro', () => {
     await page.getByRole('option', { name: 'Canarias (Atlantic/Canary)' }).click();
     await page.getByLabel('Cancelación tardía (horas)').fill('48');
     await page.getByLabel('No presentaciones antes de bloquear').fill('5');
-    await page.getByRole('button', { name: 'Guardar' }).click();
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 
     await expect(page.locator('[data-type="success"]')).toContainText('Configuración guardada.');
     expect(calls.puts).toEqual([
@@ -109,13 +131,37 @@ test.describe('Configuración del centro', () => {
     expect(calls.gets).toBe(2);
   });
 
+  test('carga el recordatorio por email y guarda 48 h conservando canal y franja', async ({
+    page,
+  }) => {
+    const calls = await startSessionAs(page, 'Admin');
+    await openSettings(page);
+
+    await expect(page.getByLabel('Enviar recordatorio por email')).toBeChecked();
+    await expect(page.getByLabel('Antelación (horas)')).toHaveValue('24');
+
+    await page.getByLabel('Antelación (horas)').fill('48');
+    await page.getByRole('button', { name: 'Guardar recordatorio' }).click();
+
+    await expect(page.locator('[data-type="success"]')).toContainText('Recordatorio guardado.');
+    expect(calls.reminderPuts).toEqual([
+      {
+        hoursBeforeAppointment: 48,
+        channel: 'email',
+        isActive: true,
+        allowedSendStartTime: '09:00:00',
+        allowedSendEndTime: '20:00:00',
+      },
+    ]);
+  });
+
   test('valida los rangos antes de enviar y admite 0 horas', async ({ page }) => {
     const calls = await startSessionAs(page, 'Manager');
     await openSettings(page);
 
     await page.getByLabel('Cancelación tardía (horas)').fill('');
     await page.getByLabel('No presentaciones antes de bloquear').fill('0');
-    await page.getByRole('button', { name: 'Guardar' }).click();
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 
     await expect(page.getByText('Indica las horas.')).toBeVisible();
     await expect(page.getByText('Debe estar entre 1 y 99.')).toBeVisible();
@@ -126,7 +172,7 @@ test.describe('Configuración del centro', () => {
 
     await page.getByLabel('Cancelación tardía (horas)').fill('0');
     await page.getByLabel('No presentaciones antes de bloquear').fill('1');
-    await page.getByRole('button', { name: 'Guardar' }).click();
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
 
     await expect(page.locator('[data-type="success"]')).toContainText('Configuración guardada.');
     expect(calls.puts).toEqual([
@@ -151,7 +197,7 @@ test.describe('Configuración del centro', () => {
           )
         : route.fallback()
     );
-    await page.getByRole('button', { name: 'Guardar' }).click();
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
     await expect(page.getByText('La zona horaria no es válida.')).toBeVisible();
 
     await page.unroute(SETTINGS);
@@ -162,7 +208,7 @@ test.describe('Configuración del centro', () => {
           )
         : route.fulfill(ok(DEFAULTS))
     );
-    await page.getByRole('button', { name: 'Guardar' }).click();
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
     await expect(page.locator('[data-type="error"]')).toContainText(
       'No tienes permiso para realizar esta operación.'
     );
@@ -178,7 +224,7 @@ test.describe('Configuración del centro', () => {
     await page.getByRole('link', { name: 'Configuración' }).first().click();
 
     await expect(page.getByText('No se ha podido cargar la configuración.')).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Guardar' })).toHaveCount(0);
+    await expect(page.getByRole('button', { name: 'Guardar', exact: true })).toHaveCount(0);
 
     await page.unroute(SETTINGS);
     await page.route(SETTINGS, (route) => route.fulfill(ok(DEFAULTS)));
@@ -209,10 +255,11 @@ test.describe('Configuración del centro', () => {
         .disableRules(['color-contrast'])
         .analyze();
 
+    await expect(page.getByLabel('Antelación (horas)')).toBeVisible();
     expect((await axe()).violations).toEqual([]);
     await page.getByLabel('Cancelación tardía (horas)').fill('');
     await page.getByLabel('No presentaciones antes de bloquear').fill('0');
-    await page.getByRole('button', { name: 'Guardar' }).click();
+    await page.getByRole('button', { name: 'Guardar', exact: true }).click();
     await expect(page.getByText('Indica las horas.')).toBeVisible();
     expect((await axe()).violations).toEqual([]);
   });
