@@ -26,6 +26,12 @@ o Claude. Plan, fases y arquitectura en `.claude/contexto/fabrica-local.md`; for
      (`IA_REVISION_MAX_DIA`, 12). Pasado el tope, o si Opus no responde, revisa **Sonnet**. Cada
      revisión queda en `~/ia-local/agente/logs/cuota-claude.tsv`. Si pide cambios, Qwen3.6 hace un
      segundo intento con esa revisión y se vuelve a revisar.
+     **Exigente desde el 16-dic (ia-local#17):** el revisor lee cada fichero de código entero y a
+     quién lo llama, repasa la lista de seguridad (entrada del usuario en URL, rutas o SQL;
+     aislamiento entre centros; roles; secretos) y cita `ruta:línea`. Un APROBADO sin citas de cada
+     fichero de código se repite una vez; si siguen faltando, queda `SIN_EVIDENCIA` y no se fusiona
+     solo. Opus se reserva para los PR que la fábrica puede fusionar sola; los que esperan a Guillermo
+     por otros motivos los revisa Sonnet.
 - **Continua, 24 h (F5b, 2026-12-16):** sin cron ni ciclos de día y noche. El servicio de usuario
   `agente-fabrica.service` encadena vueltas de la cola con el perfil único de Ollama (128k × 1), un
   tope diario de tareas con Claude como ejecutor (`IA_MAX_CLAUDE_DIA`, 4) y, cada día, la salud de
