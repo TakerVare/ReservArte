@@ -57,7 +57,8 @@ fusionados. Orden: `5zf` y `5zj` → `5zk` → `5zm`. **Al fusionar `5zk`, proba
 Google**; `5zm` cambia una línea en 10 specs E2E (listadas en la tarea). `5zg` (PR #198) y deuda de WAHA `1an3ckth3vv` (H-70, PR #199)
 fusionados tras revisión de Claude. **Pendiente en cada equipo: User Secrets** `WhatsApp:Waha:Servers:<id del piloto>:BaseUrl`
 y `:ApiKey` (quitar `WhatsApp:Waha:BaseUrl` y `ApiKey`). Deuda nueva `1an3ckth5ae`: retirar la columna `WahaSession` (migración).
-Quedan por re-atomizar: SPA de WhatsApp (`5xw`-`5xz`) y `5ya`-`5ye`. **Revisión final exigente desde el 16-dic** (ia-local#17 y
+SPA de WhatsApp: `5xw` con tests (16-dic, 16/16 mutaciones; `ejecutor-local`); `5xx` y `5xy` (`ejecutor-claude`)
+ajustadas a H-70 (centro sin servidor de WAHA). Quedan por re-atomizar `5ya`-`5ye`. **Revisión final exigente desde el 16-dic** (ia-local#17 y
 PR #200): cita `ruta:línea` de cada fichero o queda `SIN_EVIDENCIA`; Opus solo para los PR que se pueden fusionar solos.
 
 Anterior (sin actualizar desde el 15-dic):
