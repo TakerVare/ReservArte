@@ -8,13 +8,17 @@ import { Button } from '@components/ui/button';
 import { Text } from '@components/ui/text';
 import { SettingsForm } from '@components/ui/settings-form';
 import { ReminderSettingsForm } from '@components/ui/reminder-settings-form';
+import { WhatsAppProviderSwitch } from '@components/ui/whatsapp-provider';
 import { ApiRequestError } from '@lib/api/request';
 import { useOrganizationStore } from '@stores/organizationStore';
 import { useUiStore } from '@stores/uiStore';
+import { useAuthStore } from '@stores/authStore';
 import {
   getReminderConfigurations,
   updateReminderConfiguration,
 } from '@features/reminders/api/reminders.api';
+import { getWhatsAppSettings, updateWhatsAppSettings } from '@features/whatsapp/api/whatsapp.api';
+import type { WhatsAppProvider, WhatsAppSettings } from '@features/whatsapp/types/whatsapp.types';
 import type { ReminderConfiguration } from '@features/reminders/types/reminder.types';
 import type { ReminderSettingsFormValues } from '@features/reminders/validation/reminder-settings.schema';
 import type { SettingsFormValues } from '@features/organization/validation/settings.schema';
@@ -31,6 +35,7 @@ const { t } = useI18n();
 const router = useRouter();
 const ui = useUiStore();
 const organization = useOrganizationStore();
+const authStore = useAuthStore();
 
 const loadState = ref<'loading' | 'ready' | 'failed'>('loading');
 const busy = ref(false);
@@ -85,9 +90,50 @@ async function loadReminders() {
   }
 }
 
+// WhatsApp: solo Admin (la API responde 403 al resto).
+const isAdmin = computed(() => authStore.user?.rol === 'Admin');
+const whatsapp = ref<WhatsAppSettings | null>(null);
+const whatsappFailed = ref(false);
+const whatsappBusy = ref(false);
+
+async function loadWhatsApp() {
+  whatsappFailed.value = false;
+  try {
+    whatsapp.value = await getWhatsAppSettings();
+  } catch {
+    whatsappFailed.value = true;
+  }
+}
+
+async function saveWhatsApp(provider: WhatsAppProvider, acceptWahaRisk: boolean) {
+  const current = whatsapp.value;
+  if (!current) return;
+  whatsappBusy.value = true;
+  try {
+    whatsapp.value = await updateWhatsAppSettings({
+      provider,
+      metaPhoneNumberId: current.metaPhoneNumberId,
+      metaAccessToken: null,
+      acceptWahaRisk,
+    });
+    ui.addToast(t('settings.whatsapp.done'), 'success');
+  } catch (err) {
+    if (err instanceof ApiRequestError && err.code === 'ORG_WHATSAPP_NO_WAHA_SERVER') {
+      ui.addToast(t('settings.whatsapp.errors.noWahaServer'), 'error');
+    } else if (err instanceof ApiRequestError && err.code === 'GEN_FORBIDDEN') {
+      ui.addToast(err.message, 'error');
+    } else {
+      ui.addToast(t('settings.whatsapp.errors.save'), 'error');
+    }
+  } finally {
+    whatsappBusy.value = false;
+  }
+}
+
 onMounted(() => {
   load();
   loadReminders();
+  if (isAdmin.value) loadWhatsApp();
 });
 
 async function saveReminder(values: ReminderSettingsFormValues) {
@@ -202,6 +248,18 @@ async function save(values: SettingsFormValues) {
             <Text as="h2" size="h3" class="py-2.5">{{ t('settings.reminders.legend') }}</Text>
             <Text size="paragraph">{{ t('settings.reminders.none') }}</Text>
           </div>
+          <template v-if="isAdmin">
+            <Text v-if="whatsappFailed" size="paragraph" role="alert" class="py-8 text-center">
+              {{ t('settings.whatsapp.errors.load') }}
+            </Text>
+            <WhatsAppProviderSwitch
+              v-else-if="whatsapp"
+              class="pt-6"
+              :settings="whatsapp"
+              :busy="whatsappBusy"
+              @submit="saveWhatsApp"
+            />
+          </template>
         </template>
       </div>
     </main>

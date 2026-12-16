@@ -620,6 +620,30 @@ export default {
         save: 'No se ha podido guardar el recordatorio.',
       },
     },
+    whatsapp: {
+      legend: 'WhatsApp',
+      provider: 'Proveedor de WhatsApp',
+      providers: {
+        none: 'Sin WhatsApp',
+        waha: 'WAHA (no oficial)',
+        meta: 'API oficial de Meta',
+      },
+      noWahaServer: 'Tu centro aún no tiene un servidor de WAHA asignado',
+      riskAcceptedAt: 'Riesgo aceptado el {date}',
+      done: 'Proveedor de WhatsApp guardado.',
+      errors: {
+        load: 'No se ha podido cargar la configuración de WhatsApp.',
+        save: 'No se ha podido guardar el proveedor de WhatsApp.',
+        noWahaServer: 'Tu centro aún no tiene un servidor de WAHA asignado',
+      },
+      risk: {
+        title: 'WAHA no es un servicio oficial',
+        description:
+          'WAHA no es oficial e incumple las condiciones de WhatsApp: el número puede quedar restringido o bloqueado, y los mensajes a contactos nuevos pueden no llegar.',
+        accept: 'Acepto el riesgo',
+        cancel: 'Cancelar',
+      },
+    },
   },
   payments: {
     redsys: {
