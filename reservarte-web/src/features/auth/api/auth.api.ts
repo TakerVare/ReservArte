@@ -10,6 +10,17 @@ import type {
   OAuthProvider,
   UserRole,
 } from '../types/auth.types';
+import type { AuthUser } from '@stores/authStore';
+
+/**
+ * Cabecera anti-CSRF de la sesión por cookie: se envía en las llamadas que
+ * tocan la cookie de refresh (refresh/logout), de modo que un sitio de
+ * terceros no pueda rotar ni revocar la sesión con una petición
+ * cross-origin.
+ */
+export const CSRF_HEADER: Record<string, string> = {
+  'X-Requested-With': 'ReservArte',
+};
 
 interface ApiEnvelope<T> {
   success: boolean;
@@ -238,6 +249,53 @@ export async function fetchCurrentUser(): Promise<CurrentUserClaims> {
     }
 
     return envelope.data;
+  } catch (err) {
+    if (err instanceof AuthApiError) throw err;
+    throw toAuthApiError(err);
+  }
+}
+
+/**
+ * POST /api/v1/auth/refresh-token. Sin cuerpo: el refresh token viaja en la
+ * cookie httpOnly que el backend fija en el login/registro, no en el
+ * localStorage (por eso `withCredentials`). Devuelve el access token nuevo
+ * (el refresh rota) y los datos del usuario.
+ */
+export async function refreshSession(): Promise<{
+  accessToken: string;
+  user: AuthUser | null;
+}> {
+  try {
+    const { data: envelope } = await apiClient.post<
+      ApiEnvelope<{ accessToken: string; user: AuthUser | null }>
+    >('/api/v1/auth/refresh-token', undefined, { headers: CSRF_HEADER, withCredentials: true });
+
+    if (!envelope.success || !envelope.data) {
+      throw new AuthApiError(envelope.error ?? UNKNOWN_ERROR);
+    }
+
+    return envelope.data;
+  } catch (err) {
+    if (err instanceof AuthApiError) throw err;
+    throw toAuthApiError(err);
+  }
+}
+
+/**
+ * POST /api/v1/auth/logout. El backend revoca el refresh token de la cookie
+ * (la siguiente refresh fallará); no devuelve datos útiles, solo importa que
+ * complete sin error.
+ */
+export async function logout(): Promise<void> {
+  try {
+    const { data: envelope } = await apiClient.post<ApiEnvelope<unknown>>(
+      '/api/v1/auth/logout',
+      undefined,
+      { headers: CSRF_HEADER }
+    );
+    if (!envelope.success) {
+      throw new AuthApiError(envelope.error ?? UNKNOWN_ERROR);
+    }
   } catch (err) {
     if (err instanceof AuthApiError) throw err;
     throw toAuthApiError(err);
