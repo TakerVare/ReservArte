@@ -27,6 +27,8 @@ export interface AppointmentSummary {
   status: AppointmentStatus;
   customerName: string;
   employeeName: string;
+  /** Instante UTC (ISO) en que la clienta confirmó su asistencia desde el enlace (H-54). */
+  attendanceConfirmedAt?: string | null;
 }
 
 /** Línea de servicio de una cita (AppointmentServiceItemDto). */

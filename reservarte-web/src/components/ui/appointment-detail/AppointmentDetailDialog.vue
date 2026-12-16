@@ -7,6 +7,7 @@ import { Button } from '@components/ui/button';
 import { Text } from '@components/ui/text';
 import { formatCurrencyEur } from '@lib/utils/currency.utils';
 import { formatAppointmentDateTime } from '@lib/utils/date.utils';
+import { utcToCenter } from '@features/employees/utils/absence-dates';
 import type {
   AppointmentDetail,
   AppointmentTransition,
@@ -24,6 +25,8 @@ const props = withDefaults(
     statusLabel: string;
     transitions: AppointmentTransition[];
     canModify: boolean;
+    /** Zona del centro (`organizationStore.timeZone`): la confirmación llega en UTC. */
+    timeZone: string;
     canCancel?: boolean;
     busy?: boolean;
   }>(),
@@ -44,6 +47,15 @@ const when = computed(() =>
     ? `${formatAppointmentDateTime(props.appointment.appointmentDate, props.appointment.startTime)} – ${props.appointment.endTime.slice(0, 5)}h`
     : ''
 );
+
+/** Cuándo confirmó la clienta su asistencia (H-54), en hora del centro. */
+const attendanceConfirmedAt = computed(() => {
+  const iso = props.appointment?.attendanceConfirmedAt;
+  if (!iso) return null;
+  const { date, time } = utcToCenter(iso, props.timeZone);
+  const [year, month, day] = date.split('-') as [string, string, string];
+  return t('agenda.detail.attendanceConfirmedAt', { date: `${day}/${month}/${year}`, time });
+});
 </script>
 
 <template>
@@ -55,6 +67,10 @@ const when = computed(() =>
         }}</Text>
         <Badge :variant="statusVariant">{{ statusLabel }}</Badge>
       </div>
+
+      <Text v-if="attendanceConfirmedAt" size="notes" class="text-primary">
+        {{ attendanceConfirmedAt }}
+      </Text>
 
       <ul class="flex flex-col border-y border-border" :aria-label="t('agenda.detail.services')">
         <li

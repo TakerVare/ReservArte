@@ -95,6 +95,7 @@ export default {
       next: { day: 'Día siguiente', week: 'Semana siguiente', month: 'Mes siguiente' },
     },
     filter: { label: 'Empleada', all: 'Todas' },
+    attendanceConfirmed: 'Asistencia confirmada por la clienta',
     status: {
       pending: 'Pendiente',
       confirmed: 'Confirmada',
@@ -105,7 +106,12 @@ export default {
       cancelled_by_business: 'Cancelada por el centro',
       no_show: 'No presentada',
     },
-    detail: { employee: 'Con {name}', services: 'Servicios', total: 'Total' },
+    detail: {
+      employee: 'Con {name}',
+      services: 'Servicios',
+      total: 'Total',
+      attendanceConfirmedAt: 'Asistencia confirmada el {date} a las {time}',
+    },
     actions: {
       modify: 'Modificar',
       cancel: 'Cancelar cita',
