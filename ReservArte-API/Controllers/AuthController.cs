@@ -171,6 +171,37 @@ public class AuthController : ApiControllerBase
     }
 
     /// <summary>
+    /// Cierra la sesión (1an3cktg5zf): revoca el refresh token de la cookie
+    /// <c>ra_refresh</c> y SIEMPRE borra esa cookie. Anónimo, sin cuerpo e
+    /// idempotente: sin cookie, o con token revocado o desconocido, responde
+    /// el mismo 200. Exige la cabecera anti-CSRF
+    /// <c>X-Requested-With: ReservArte</c>; sin ella, 403 y no toca nada.
+    /// </summary>
+    [HttpPost("logout")]
+    [ProducesResponseType(typeof(ApiResponse<object?>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> Logout()
+    {
+        // La cabecera se comprueba antes de tocar la cookie o la base: un 403
+        // no revoca ni borra nada.
+        if (HttpContext.Request.Headers[CsrfHeader] != CsrfValue)
+        {
+            return Failure(ErrorCodes.AuthCsrfRequired,
+                "El cierre de sesión requiere la cabecera X-Requested-With: ReservArte.");
+        }
+
+        var fromCookie = RefreshTokenCookie.Read(HttpContext.Request);
+
+        if (fromCookie is not null)
+        {
+            await _authService.RevokeRefreshTokenAsync(fromCookie, ClientIp);
+        }
+
+        DeleteRefreshTokenCookie();
+        return Ok(ApiResponse.Ok<object?>(null, Meta));
+    }
+
+    /// <summary>
     /// Canjea el ticket intermedio de 2FA + el código (TOTP o de recuperación)
     /// por el par de tokens definitivo. Anónimo: el usuario aún no tiene sesión.
     /// </summary>

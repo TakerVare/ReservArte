@@ -15,6 +15,16 @@ public interface IAuthService
     Task<Result<AuthResponse>> RegisterAsync(RegisterRequest request, Guid organizationId, string? ipAddress);
 
     Task<Result<AuthResponse>> RefreshTokenAsync(string refreshToken, string? ipAddress);
+
+    /// <summary>
+    /// Revoca el refresh token dado (logout, 1an3cktg5zf): solo si existe y no
+    /// está ya revocado. Los demás tokens del mismo usuario siguen vivos —
+    /// cerrar sesión en un dispositivo no cierra las demás sesiones—. Si el
+    /// token es desconocido, ya revocado o caducado, termina igualmente: el
+    /// endpoint es idempotente y no diferencia entre esos casos.
+    /// </summary>
+    Task RevokeRefreshTokenAsync(string refreshToken, string? ipAddress);
+
     /// <summary>
     /// Canjea el ticket intermedio de 2FA (mfa_pending) + el código (TOTP o
     /// de recuperación) por el par de tokens definitivo. Vol. 1 §4.4.2.
