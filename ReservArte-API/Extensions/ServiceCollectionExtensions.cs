@@ -82,6 +82,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IAppointmentService, AppointmentService>();
         services.AddScoped<IAppointmentBookingService, AppointmentBookingService>();
         services.AddScoped<IOrganizationSettingsService, OrganizationSettingsService>();
+        services.AddScoped<IAppointmentLinkService, AppointmentLinkService>();
         services.AddScoped<IReminderConfigurationService, ReminderConfigurationService>();
         services.AddScoped<IReminderService, ReminderService>();
 
