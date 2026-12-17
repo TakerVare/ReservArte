@@ -45,7 +45,8 @@
 **Ninguna. Fábrica y desarrollo EN PAUSA desde el 17-dic, 09:21**, por decisión de Guillermo, hasta que reúna lo que falta.
 Servicio `agente-fabrica.service` parado (sigue habilitado) y `~/ia-local/agente/PAUSA` creado: aunque el equipo se reinicie, no coge
 tareas. Reanudar: `rm ~/ia-local/agente/PAUSA && systemctl --user start agente-fabrica.service`. Parada limpia: ninguna tarea a medias.
-Espera a Guillermo: PR #209 (`5zj`, `fusion-manual`). #202, #206 y #207, fusionados el 17-dic.
+Espera a Guillermo: PR #209 (`5zj`, `fusion-manual`). #202, #206 y #207, fusionados el 17-dic; #202 probado a mano por Guillermo
+en el Ubuntu (17-dic): con sesión, recargar la conserva; tras cerrarla, recargar no la recupera.
 
 Último cierre: `1an3cktg5xg` **Data Protection e `ISecretProtector`** (PR #189, 16-dic, Ubuntu): claves en la tabla del
 sistema `DataProtectionKeys` (H-62), `ISecretProtector` con propósito `ReservArte.WhatsApp.v1`, paquete
@@ -244,6 +245,9 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
   textos legales (`869f6r7e7`).
 
 ## Pendiente menor
+
+- **CRUD de categorías en el Área de administración** (`1an3ckthc8d`, Frontend, backlog, ≈ 3 h; pedido por Guillermo el
+  17-dic): entrada «Categorías» junto a Servicios. La API ya existe; falta re-atomizarla con tests antes de darle `agente-listo`.
 
 - ClickUp al día el 30-sep: cierres de la migración (`869f8pmpn`, `869f8pmq4` publish, épica
   `869f8pm99`), de la opción B (`869f8ewx5`, `869f8hpfj`) y de citas (`869d7f519`, `869d7f53r`,
