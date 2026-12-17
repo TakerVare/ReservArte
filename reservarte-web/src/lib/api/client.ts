@@ -1,5 +1,6 @@
 import axios from 'axios';
-import { getAccessToken, setAccessToken } from './accessToken';
+import type { InternalAxiosRequestConfig } from 'axios';
+import { getAccessToken, setAccessToken, getSessionRefresher } from './accessToken';
 
 // Contrato API (volumen 1 §5.1.1): las respuestas llegan con el envelope
 // { success, data, error, meta }. Su manejo corresponde a cada servicio
@@ -96,10 +97,22 @@ function endSession() {
     });
 }
 
-// Response: 401 en un endpoint protegido → sesión inválida o expirada:
-// revocar la cookie y volver a login.
-// 403 con código de fin de sesión → mismo tratamiento. El 403, como el 401,
-// excluye los endpoints de auth: si el propio /auth/logout respondiera
+// Petición con su marca de reintento: un 401 en una petición YA repetida
+// después de renovar no renueva otra vez — la sesión no se puede salvar
+// (1an3cktg5zj).
+type RetryableConfig = InternalAxiosRequestConfig & { isRetryAfterRefresh?: boolean };
+
+// Promesa de renovación COMPARTIDA (1an3cktg5zj): varias peticiones que fallen
+// a la vez con 401 renuevan UNA sola vez con la cookie del refresh token, se
+// repiten todas con el token nuevo, y la promesa se libera al terminar para
+// que la caducidad siguiente pueda renovar de nuevo.
+let refreshing: Promise<string | null> | null = null;
+
+// Response: 401 en un endpoint protegido → sesión caducada: se renueva el
+// access token con la cookie del refresh (el refresher que registra main.ts)
+// y se repite la petición una sola vez; sin token nuevo, fin de sesión.
+// 403 con código de fin de sesión → fin de sesión directo. El 403, como el
+// 401, excluye los endpoints de auth: si el propio /auth/logout respondiera
 // ORG_TENANT_MISMATCH, endSession() se volvería a disparar sin fin.
 apiClient.interceptors.response.use(
   (response) => response,
@@ -107,18 +120,61 @@ apiClient.interceptors.response.use(
     const isAuthEndpoint = AUTH_ENDPOINTS_WITHOUT_SESSION.some((path) =>
       error.config?.url?.includes(path)
     );
+    const status = error.response?.status;
+    const config = error.config as RetryableConfig | undefined;
 
-    if (error.response?.status === 401 && !isAuthEndpoint) {
-      endSession();
+    if (status === 401 && !isAuthEndpoint) {
+      // La petición repetida vuelve a 401 con el token nuevo: renovar no
+      // salva la sesión, fin de sesión como hoy. Un 401 sin config tampoco
+      // se puede repetir.
+      if (!config || config.isRetryAfterRefresh) {
+        endSession();
+        return Promise.reject(error);
+      }
+
+      // Otra petición ya renovó el token mientras esta iba y venía: se
+      // repite con el actual, sin renovar otra vez.
+      const current = getAccessToken();
+      const sent = config.headers.Authorization?.toString();
+      if (current && sent && sent !== `Bearer ${current}`) {
+        config.headers.Authorization = `Bearer ${current}`;
+        config.isRetryAfterRefresh = true;
+        return apiClient(config);
+      }
+
+      // Sin refresher registrado no hay forma de renovar: fin de sesión.
+      const refresher = getSessionRefresher();
+      if (!refresher) {
+        endSession();
+        return Promise.reject(error);
+      }
+
+      // Una única renovación por oleada de 401s a la vez: las peticiones que
+      // fallen mientras se renueva esperan la misma promesa.
+      if (!refreshing) {
+        refreshing = Promise.resolve()
+          .then(() => refresher())
+          .catch(() => null)
+          .finally(() => {
+            refreshing = null;
+          });
+      }
+
+      return refreshing.then((token) => {
+        if (!token) {
+          endSession();
+          return Promise.reject(error);
+        }
+        setAccessToken(token);
+        config.headers.Authorization = `Bearer ${token}`;
+        config.isRetryAfterRefresh = true;
+        return apiClient(config);
+      });
     }
 
     const errorCode = error.response?.data?.error?.code;
 
-    if (
-      error.response?.status === 403 &&
-      !isAuthEndpoint &&
-      SESSION_ENDING_ERROR_CODES.includes(errorCode)
-    ) {
+    if (status === 403 && !isAuthEndpoint && SESSION_ENDING_ERROR_CODES.includes(errorCode)) {
       endSession();
     }
 

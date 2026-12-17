@@ -15,7 +15,8 @@ import { logout as logoutApi, refreshSession } from '@features/auth/api/auth.api
  * Store de sesión (H-64, `1an3cktg5zh`). El access token vive solo en memoria (`accessToken.ts`,
  * que lee el interceptor de client.ts); nada de la sesión va a localStorage. Al cargar, la sesión
  * se recupera con la cookie del refresh token (`restoreSession`, una vez), y el router la espera
- * antes de evaluar `requiresAuth`. Tests de aceptación escritos por Claude (H-69): no se modifican.
+ * antes de evaluar `requiresAuth`. `refreshAccessToken` renueva el token al recibir un 401
+ * (`1an3cktg5zj`). Tests de aceptación escritos por Claude (H-69): no se modifican.
  */
 
 const user: AuthUser = {
@@ -145,6 +146,47 @@ describe('restoreSession', () => {
     expect(store.isAuthenticated).toBe(false);
     expect(store.user).toBeNull();
     expect(getAccessToken()).toBeNull();
+  });
+});
+
+describe('refreshAccessToken (1an3cktg5zj)', () => {
+  it('con la cookie válida devuelve el token nuevo y actualiza la sesión', async () => {
+    refreshMock.mockResolvedValue({ accessToken: 'jwt-nuevo', user });
+    const store = useAuthStore();
+    store.login({ user, accessToken: 'jwt-viejo' });
+
+    await expect(store.refreshAccessToken()).resolves.toBe('jwt-nuevo');
+
+    expect(store.accessToken).toBe('jwt-nuevo');
+    expect(getAccessToken()).toBe('jwt-nuevo');
+    expect(store.isAuthenticated).toBe(true);
+    expect(localStorage.length).toBe(0);
+  });
+
+  it('si la respuesta no trae usuario, conserva el cargado', async () => {
+    refreshMock.mockResolvedValue({ accessToken: 'jwt-nuevo', user: null });
+    const store = useAuthStore();
+    store.login({ user, accessToken: 'jwt-viejo' });
+
+    await store.refreshAccessToken();
+
+    expect(store.user).toEqual(user);
+  });
+
+  it.each([
+    ['un 401', () => Promise.reject(new Error('AUTH_REFRESH_INVALID'))],
+    [
+      'una respuesta sin token',
+      () => Promise.resolve({ accessToken: undefined as unknown as string, user: null }),
+    ],
+  ])('con %s devuelve null sin lanzar', async (_, outcome) => {
+    refreshMock.mockImplementation(outcome);
+    const store = useAuthStore();
+    store.login({ user, accessToken: 'jwt-viejo' });
+
+    await expect(store.refreshAccessToken()).resolves.toBeNull();
+
+    expect(getAccessToken()).toBe('jwt-viejo');
   });
 });
 

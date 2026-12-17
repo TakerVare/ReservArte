@@ -153,12 +153,28 @@ export const useAuthStore = defineStore('auth', {
     },
 
     /**
-     * TODO(Auth): renovará el access token al recibir un 401 (5zj), llamando
-     * a `refreshSession()` y rotando el par de tokens. Punto de extensión del
-     * interceptor 401 de client.ts.
+     * Renovación del access token al recibir un 401 (1an3cktg5zj): llama a
+     * `refreshSession()` con la cookie httpOnly del refresh token y rota el
+     * access token. Lo usa el interceptor de `client.ts`, que se lo inyecta
+     * con `setSessionRefresher()` (sin importarlo: evitaría el ciclo
+     * client → store → auth.api → client). Con la respuesta, refresca la
+     * sesión con el usuario que trae O el ya cargado (tras recargar, la
+     * respuesta puede no traerlo); devuelve el token nuevo. Cualquier fallo
+     * (401, error de red, respuesta sin token) devuelve null sin lanzar: el
+     * interceptor hará el fin de sesión.
      */
-    async refreshAccessToken(): Promise<void> {
-      // Pendiente: la página/composable que lo necesite (interceptor 401).
+    async refreshAccessToken(): Promise<string | null> {
+      try {
+        const { accessToken, user } = await refreshSession();
+        if (!accessToken) return null;
+        // Si la usuaria cerró sesión mientras la renovación estaba en vuelo,
+        // no reabrimos la sesión (1an3cktg5zj, revisión).
+        if (!this.isAuthenticated) return null;
+        this.login({ user: user ?? this.user, accessToken });
+        return accessToken;
+      } catch {
+        return null;
+      }
     },
 
     /**
