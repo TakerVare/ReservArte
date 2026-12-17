@@ -75,7 +75,7 @@ public class ErrorHandlingTests(ApiFactory factory)
     public async Task Pasado_el_limite_de_login_da_429_GEN_RATE_LIMITED_con_envelope_y_Retry_After()
     {
         // Variante propia: el contador de intentos vive en sus servicios, no en los del resto.
-        await using var limited = factory.WithWebHostBuilder(_ => { });
+        await using var limited = factory.WithWebHostBuilder(b => b.UseSetting("RateLimiting:LoginPerHour", "10"));
         var wrong = new { email = TestData.AdminA.Email, password = "No-Es-La-Buena-1" };
 
         var statuses = new List<HttpStatusCode>();

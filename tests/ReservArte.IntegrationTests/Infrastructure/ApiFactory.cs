@@ -103,6 +103,10 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // Sin Hangfire: un servidor de jobs disparando en mitad de los tests los
         // haría depender del reloj. Lo que se programa se captura (ReminderJobs).
         builder.UseSetting("Hangfire:Storage:Provider", "None");
+        // Los límites de intentos los comparten todos los tests (en el TestServer todas las
+        // peticiones tienen la misma IP): se elevan; el test del 429 fija el suyo.
+        builder.UseSetting("RateLimiting:LoginPerHour", "1000");
+        builder.UseSetting("RateLimiting:MfaVerifyPerHour", "1000");
         builder.UseSetting("Serilog:MinimumLevel:Default", "Warning");
         builder.UseSetting("Serilog:MinimumLevel:Override:Microsoft.EntityFrameworkCore.Database.Command", "Warning");
         builder.UseSetting("Serilog:MinimumLevel:Override:Microsoft.Hosting.Lifetime", "Warning");
