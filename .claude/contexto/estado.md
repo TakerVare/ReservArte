@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-16, noche · Ubuntu (F5c: WhatsApp y auth 6.1-6.3 publicadas para la fábrica; H-70).
+**Última actualización:** 2026-12-17, mañana · Ubuntu (revisión de los PR #202 a #208 de la fábrica).
 
 ## Dónde estamos
 
@@ -58,7 +58,11 @@ Google**; `5zm` cambia una línea en 10 specs E2E (listadas en la tarea). `5zg` 
 fusionados tras revisión de Claude. **Pendiente en cada equipo: User Secrets** `WhatsApp:Waha:Servers:<id del piloto>:BaseUrl`
 y `:ApiKey` (quitar `WhatsApp:Waha:BaseUrl` y `ApiKey`). Deuda nueva `1an3ckth5ae`: retirar la columna `WahaSession` (migración).
 SPA de WhatsApp: `5xw` con tests (16-dic, 16/16 mutaciones; `ejecutor-local`); `5xx` y `5xy` (`ejecutor-claude`)
-ajustadas a H-70 (centro sin servidor de WAHA). Quedan por re-atomizar `5ya`-`5ye`. **Revisión final exigente desde el 16-dic** (ia-local#17 y
+ajustadas a H-70 (centro sin servidor de WAHA). **17-dic, revisión de los PR de la noche:** `5xw` (#201) y `5xx` (#203) fusionados solos. **Esperan a Guillermo, revisados y fusionables:**
+#202 (`5zh`; título a `feat(auth)` y probar a mano recargar con sesión y tras cerrarla), #206 (`5ya`) y #207 (`5yc`). #204 (`5xy`), #205 (`5xz`) y
+#208 (`5yd`) cerrados sin fusionar por fallos reales de la revisión final; añadidos a sus tareas («Correcciones de la revisión»), de vuelta en
+`backlog` con `agente-listo` (tope de Claude agotado el 17-dic: se rehacen desde el 18-dic). El de `5xz` venía del reparto de `5xx`: elegir Meta
+sin credenciales guardadas daba 400. `5ya`, `5yc` y `5yd` se hicieron sin tests de Claude (ejecutor Claude); queda `5ye`. **Revisión final exigente desde el 16-dic** (ia-local#17 y
 PR #200): cita `ruta:línea` de cada fichero o queda `SIN_EVIDENCIA`; Opus solo para los PR que se pueden fusionar solos.
 
 Anterior (sin actualizar desde el 15-dic):
