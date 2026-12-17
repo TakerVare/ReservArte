@@ -156,6 +156,7 @@ Cierre de bloque: demo de la agenda a More Than Brows y prompt de documentación
 | 6.9 | `869f6r6uu` + `869eqxm7w` + `869f18uta` E2E de producto y E2E en CI | 12 | |
 | 6.10 | Infra según D-29 (AWS simplificado): `869d7ewec`, `869d7exff`, `869d7exag`, `869d7excz`, `869d7exmk`, `869d7exqg`, `869d7ewnz`, `869d7exj4` | ~20 | ajustadas el 29-sep y renombradas el 30-sep; ALB + CloudFront (`869d7ew72`) fuera del piloto: vía de escalado |
 | opc. | `869f6r6nx` + `869f7axcv` + `869fb3r11` Dashboard | 17 | decide DP-02; la pantalla se trasladó desde `869d7fc7e` el 2-oct |
+| 6.12 | `1an3ckthc8f` (API) + `1an3ckthc8g` (SPA) Área de usuario mínima: Mis datos, cambio de contraseña, 2FA y Privacidad | 16 | H-71 (17-dic); Métodos de pago y Notificaciones siguen en la Fase 7 |
 | 6.11 | `869f6r4zt` Hito: MVP piloto en producción | — | |
 
 ### Fase 7 — Tras el piloto (orden provisional)

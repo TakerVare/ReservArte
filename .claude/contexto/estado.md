@@ -246,6 +246,9 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
 
 ## Pendiente menor
 
+- **Área de usuario mínima en el piloto** (H-71, 17-dic; paso 6.12, ≈ 16 h): `1an3ckthc8f` (API) y `1an3ckthc8g` (SPA, espera a la API),
+  en backlog y sin `agente-listo`. Al reanudar: re-atomizarlas con tests de Claude; la supresión de datos por email al centro, a confirmar.
+
 - **CRUD de categorías en el Área de administración** (`1an3ckthc8d`, Frontend, backlog, ≈ 3 h; pedido por Guillermo el
   17-dic): entrada «Categorías» junto a Servicios. La API ya existe; falta re-atomizarla con tests antes de darle `agente-listo`.
 
