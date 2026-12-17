@@ -42,9 +42,11 @@
 
 ## Tarea en curso
 
-**Ninguna. Fábrica y desarrollo EN PAUSA desde el 17-dic, 09:21**, por decisión de Guillermo, hasta que reúna lo que falta.
-Servicio `agente-fabrica.service` parado (sigue habilitado) y `~/ia-local/agente/PAUSA` creado: aunque el equipo se reinicie, no coge
-tareas. Reanudar: `rm ~/ia-local/agente/PAUSA && systemctl --user start agente-fabrica.service`. Parada limpia: ninguna tarea a medias.
+**Ninguna en sesión. Fábrica REANUDADA el 17-dic por la noche** (estuvo en pausa desde las 09:21; pausa: `touch ~/ia-local/agente/PAUSA`).
+**Área de usuario (H-71) atomizada el 17-dic, todo con `agente-listo`:** API `1an3ckthc93`-`c96` (perfil, contraseña, consentimientos,
+supresión por email al centro; Claude, `fusion-manual`, en cadena) y SPA `1an3ckthc97` (`account.api.ts`, local con tests de Claude:
+16 + tipos, 19/19 mutaciones, `verify.sh frontend` OK), `c98` Mis datos, `c99` contraseña, `c9a` 2FA con QR (`qrcode` 1.5.4, MIT) y
+`c9b` Privacidad (Claude). Como las de la API llevan `fusion-manual` y van en cadena, cada una espera a que Guillermo fusione la anterior.
 Espera a Guillermo: PR #209 (`5zj`, `fusion-manual`). #202, #206 y #207, fusionados el 17-dic; #202 probado a mano por Guillermo
 en el Ubuntu (17-dic): con sesión, recargar la conserva; tras cerrarla, recargar no la recupera.
 
@@ -246,8 +248,6 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
 
 ## Pendiente menor
 
-- **Área de usuario mínima en el piloto** (H-71, 17-dic; paso 6.12, ≈ 16 h): `1an3ckthc8f` (API) y `1an3ckthc8g` (SPA, espera a la API),
-  en backlog y sin `agente-listo`. Al reanudar: re-atomizarlas con tests de Claude; la supresión de datos por email al centro, a confirmar.
 
 - **CRUD de categorías en el Área de administración** (`1an3ckthc8d`, Frontend, backlog, ≈ 3 h; pedido por Guillermo el
   17-dic): entrada «Categorías» junto a Servicios. La API ya existe; falta re-atomizarla con tests antes de darle `agente-listo`.
