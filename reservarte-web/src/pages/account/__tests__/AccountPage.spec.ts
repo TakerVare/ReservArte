@@ -6,6 +6,7 @@ import { i18n } from '@/i18n';
 import { router as appRouter } from '@/router';
 import { useAuthStore, type AuthUser } from '@stores/authStore';
 import type { UserRole } from '@features/auth/types/auth.types';
+import { getAccessToken } from '@lib/api/accessToken';
 import AccountPage from '../AccountPage.vue';
 
 /**
@@ -89,6 +90,7 @@ describe('AccountPage', () => {
 
     expect(wrapper.get('button').text()).toBe('Cerrar sesión');
     expect(store.isAuthenticated).toBe(false);
+    expect(getAccessToken()).toBeNull();
     expect(localStorage.getItem('authToken')).toBeNull();
     expect(router.currentRoute.value.name).toBe('login');
   });

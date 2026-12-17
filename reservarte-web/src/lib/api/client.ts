@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getAccessToken, setAccessToken } from './accessToken';
 
 // Contrato API (volumen 1 §5.1.1): las respuestas llegan con el envelope
 // { success, data, error, meta }. Su manejo corresponde a cada servicio
@@ -15,10 +16,11 @@ const apiClient = axios.create({
   },
 });
 
-// Request: adjunta el token Bearer si existe sesión iniciada
+// Request: adjunta el token Bearer si existe sesión iniciada. El token se lee
+// de memoria (`accessToken.ts`, H-64), nunca de `localStorage`.
 apiClient.interceptors.request.use(
   (config) => {
-    const token = localStorage.getItem('authToken');
+    const token = getAccessToken();
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -69,21 +71,36 @@ const SESSION_ENDING_ERROR_CODES = [
 // auth es una sesión que ya no vale, traiga el cuerpo que traiga.
 
 function endSession() {
-  localStorage.removeItem('authToken');
+  setAccessToken(null);
 
-  // `window.location.href` (y no `router.push`) a propósito: la recarga
-  // completa descarta el estado en memoria de Pinia, de modo que no hace falta
-  // llamar a `authStore.logout()` desde aquí —lo que ataría este módulo al
-  // store y crearía una dependencia circular (client → store → client).
-  // OJO si algún día se cambia a navegación SPA sin recarga: entonces SÍ habría
-  // que limpiar el store explícitamente o quedaría con la sesión anterior.
-  window.location.href = '/login';
+  // Primero se revoca la cookie de refresh (POST /auth/logout con su
+  // cabecera anti-CSRF): sin esto, la recarga recuperaría la sesión con la
+  // cookie (`restoreSession`). Se ignora su error: la sesión ya está muerta
+  // y a /login se vuelve de todos modos.
+  apiClient
+    .post('/api/v1/auth/logout', undefined, {
+      headers: { 'X-Requested-With': 'ReservArte' },
+    })
+    .catch(() => {
+      // Un fallo de la revocación no impide volver a login.
+    })
+    .finally(() => {
+      // `window.location.href` (y no `router.push`) a propósito: la recarga
+      // completa descarta el estado en memoria de Pinia, de modo que no hace
+      // falta llamar a `authStore.logout()` desde aquí —lo que ataría este
+      // módulo al store y crearía una dependencia circular
+      // (client → store → client). OJO si algún día se cambia a navegación SPA
+      // sin recarga: entonces SÍ habría que limpiar el store explícitamente o
+      // quedaría con la sesión anterior.
+      window.location.href = '/login';
+    });
 }
 
 // Response: 401 en un endpoint protegido → sesión inválida o expirada:
-// limpiar credencial y volver a login. (El flujo de refresh token se
-// incorporará aquí en la tarea de Auth.)
-// 403 con código de fin de sesión → mismo tratamiento.
+// revocar la cookie y volver a login.
+// 403 con código de fin de sesión → mismo tratamiento. El 403, como el 401,
+// excluye los endpoints de auth: si el propio /auth/logout respondiera
+// ORG_TENANT_MISMATCH, endSession() se volvería a disparar sin fin.
 apiClient.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -97,7 +114,11 @@ apiClient.interceptors.response.use(
 
     const errorCode = error.response?.data?.error?.code;
 
-    if (error.response?.status === 403 && SESSION_ENDING_ERROR_CODES.includes(errorCode)) {
+    if (
+      error.response?.status === 403 &&
+      !isAuthEndpoint &&
+      SESSION_ENDING_ERROR_CODES.includes(errorCode)
+    ) {
       endSession();
     }
 

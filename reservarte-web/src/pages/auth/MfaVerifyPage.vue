@@ -71,8 +71,10 @@ function toggleRecoveryCode() {
 }
 
 function cancel() {
-  // Descarta la sesión pendiente y vuelve al login limpio
-  authStore.logout();
+  // Descarta la sesión pendiente y vuelve al login limpio. `clearSession`
+  // (y no `logout`): todavía no hay cookie de refresh que revocar, el login
+  // con mfaRequired solo devolvió el ticket (H-64).
+  authStore.clearSession();
   router.push({ name: 'login' });
 }
 </script>

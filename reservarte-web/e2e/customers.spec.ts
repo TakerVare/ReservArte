@@ -534,6 +534,25 @@ test.describe('Gestión de clientes', () => {
     await page.getByRole('tab', { name: 'Datos' }).click();
     await page.getByRole('button', { name: 'Bloquear', exact: true }).click();
     expect((await axe()).violations).toEqual([]);
+    // Recarga: la sesión vuelve con la cookie del refresh token (H-64), simulada aquí.
+    await page.route('**/api/v1/auth/refresh-token', (route) =>
+      route.fulfill({
+        status: 200,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: true,
+          data: {
+            accessToken: 'fake-access',
+            refreshToken: 'fake-refresh',
+            user: { id: 1, email: 'a@b.com', firstName: 'Ana', lastName: 'López', rol: 'Admin' },
+            mfaRequired: false,
+            mfaTicket: null,
+          },
+          error: null,
+          meta: null,
+        }),
+      })
+    );
     await page.goto('/clientes/nuevo');
     await expect(page.getByLabel('Nombre')).toBeVisible();
     expect((await axe()).violations).toEqual([]);
