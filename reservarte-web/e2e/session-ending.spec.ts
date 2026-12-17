@@ -174,3 +174,90 @@ test.describe('Fin de sesión: 401 por status, 403 por error.code', () => {
     expect(await page.evaluate(() => localStorage.getItem('authToken'))).toBeNull();
   });
 });
+
+test.describe('Token caducado: renovación con la cookie (1an3cktg5zj)', () => {
+  const ok = (data: unknown) => ({
+    status: 200,
+    contentType: 'application/json',
+    body: JSON.stringify({ success: true, data, error: null, meta: null }),
+  });
+
+  test('un 401 renueva el token, repite la petición y la página carga sin salir', async ({
+    page,
+  }) => {
+    const expired = fakeJwt('7');
+    const renewed = fakeJwt('7') + 'nuevo';
+    const seen: (string | undefined)[] = [];
+    let expiredServed = false;
+    await page.route(/\/api\/v1\/appointments(\?|$)/, (route) => {
+      const auth = route.request().headers().authorization;
+      seen.push(auth);
+      if (auth === `Bearer ${renewed}`) {
+        return route.fulfill(ok({ items: [] }));
+      }
+      expiredServed = true;
+      return route.fulfill({
+        status: 401,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: false,
+          data: null,
+          error: { code: 'GEN_UNAUTHORIZED', message: 'stub', details: null },
+          meta: null,
+        }),
+      });
+    });
+    await page.route('**/api/v1/account/me', (route) =>
+      route.fulfill(ok({ id: '7', email: 'a@b.com', role: 'Customer', organizationId: 'org' }))
+    );
+    const refreshes: string[] = [];
+    await page.route('**/api/v1/auth/refresh-token', (route) => {
+      if (!expiredServed) {
+        // El refresh del arranque de cada carga: todavía sin cookie.
+        return route.fulfill({ status: 401, body: '' });
+      }
+      refreshes.push(route.request().headers()['x-requested-with'] ?? '');
+      return route.fulfill(
+        ok({
+          accessToken: renewed,
+          refreshToken: 'r',
+          user: { id: 7, email: 'a@b.com', firstName: 'Ana', lastName: 'López', rol: 'Customer' },
+          mfaRequired: false,
+          mfaTicket: null,
+        })
+      );
+    });
+    await page.goto(`/auth/callback#access_token=${expired}&refresh_token=r`);
+
+    await expect(page).toHaveURL('/mis-citas');
+    await expect.poll(() => seen).toContain(`Bearer ${renewed}`);
+    expect(seen[0]).toBe(`Bearer ${expired}`);
+    expect(refreshes).toEqual(['ReservArte']);
+    await expect(page).toHaveURL('/mis-citas');
+    await expect(page.getByText('No hay citas asignadas')).toBeVisible();
+  });
+
+  test('si la renovación falla, cierra la sesión y vuelve a login', async ({ page }) => {
+    await page.route(/\/api\/v1\/appointments(\?|$)/, (route) =>
+      route.fulfill({
+        status: 401,
+        contentType: 'application/json',
+        body: JSON.stringify({
+          success: false,
+          data: null,
+          error: { code: 'GEN_UNAUTHORIZED', message: 'stub', details: null },
+          meta: null,
+        }),
+      })
+    );
+    await page.route('**/api/v1/account/me', (route) =>
+      route.fulfill(ok({ id: '7', email: 'a@b.com', role: 'Customer', organizationId: 'org' }))
+    );
+    const logout = page.waitForRequest('**/api/v1/auth/logout');
+
+    await page.goto(`/auth/callback#access_token=${fakeJwt('7')}&refresh_token=r`);
+
+    await expect(page).toHaveURL(/\/login/);
+    expect((await logout).headers()['x-requested-with']).toBe('ReservArte');
+  });
+});
