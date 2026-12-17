@@ -5,7 +5,7 @@
 > haya una rama en curso, se actualiza solo en esa rama. Corto: la historia va a `historial.md` y el
 > orden a `plan.md`.
 
-**Última actualización:** 2026-12-17, mañana · Ubuntu (revisión de los PR #202 a #208 de la fábrica).
+**Última actualización:** 2026-12-17, 09:25 · Ubuntu (fábrica y desarrollo en pausa).
 
 ## Dónde estamos
 
@@ -42,7 +42,10 @@
 
 ## Tarea en curso
 
-**Ninguna en sesión.** La fábrica sigue con su cola (servicio `agente-fabrica.service`, tope de Claude 6/día).
+**Ninguna. Fábrica y desarrollo EN PAUSA desde el 17-dic, 09:21**, por decisión de Guillermo, hasta que reúna lo que falta.
+Servicio `agente-fabrica.service` parado (sigue habilitado) y `~/ia-local/agente/PAUSA` creado: aunque el equipo se reinicie, no coge
+tareas. Reanudar: `rm ~/ia-local/agente/PAUSA && systemctl --user start agente-fabrica.service`. Parada limpia: ninguna tarea a medias.
+Espera a Guillermo: PR #209 (`5zj`, `fusion-manual`). #202, #206 y #207, fusionados el 17-dic.
 
 Último cierre: `1an3cktg5xg` **Data Protection e `ISecretProtector`** (PR #189, 16-dic, Ubuntu): claves en la tabla del
 sistema `DataProtectionKeys` (H-62), `ISecretProtector` con propósito `ReservArte.WhatsApp.v1`, paquete
