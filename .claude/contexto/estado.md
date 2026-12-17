@@ -47,7 +47,11 @@
 supresión por email al centro; Claude, `fusion-manual`, en cadena) y SPA `1an3ckthc97` (`account.api.ts`, local con tests de Claude:
 16 + tipos, 19/19 mutaciones, `verify.sh frontend` OK), `c98` Mis datos, `c99` contraseña, `c9a` 2FA con QR (`qrcode` 1.5.4, MIT) y
 `c9b` Privacidad (Claude). Como las de la API llevan `fusion-manual` y van en cadena, cada una espera a que Guillermo fusione la anterior.
-Espera a Guillermo: PR #209 (`5zj`, `fusion-manual`). #202, #206 y #207, fusionados el 17-dic; #202 probado a mano por Guillermo
+**Noche del 17 al 18-dic: Guillermo delega en Claude la revisión y fusión a `develop` de los PR de la fábrica que esperan fusión
+manual** (para no atascar la cadena); los que no estén bien vuelven a la fábrica con «Correcciones de la revisión». **CRUD de
+categorías** `1an3ckthc8d` dividida: `1an3ckthcam` (`categories.api.ts`, local con tests de Claude: 9 + tipos, 13/13 mutaciones) y
+`1an3ckthcan` (pantalla `/categorias` y entrada en el Área de administración, Claude), con `agente-listo`. #209 (`5zj`) fusionado.
+#202, #206 y #207, fusionados el 17-dic; #202 probado a mano por Guillermo
 en el Ubuntu (17-dic): con sesión, recargar la conserva; tras cerrarla, recargar no la recupera.
 
 Último cierre: `1an3cktg5xg` **Data Protection e `ISecretProtector`** (PR #189, 16-dic, Ubuntu): claves en la tabla del
@@ -249,8 +253,6 @@ ocupa el 3000, `docker stop waha-waha-1` antes de la SPA. Los E2E arrancan la SP
 ## Pendiente menor
 
 
-- **CRUD de categorías en el Área de administración** (`1an3ckthc8d`, Frontend, backlog, ≈ 3 h; pedido por Guillermo el
-  17-dic): entrada «Categorías» junto a Servicios. La API ya existe; falta re-atomizarla con tests antes de darle `agente-listo`.
 
 - ClickUp al día el 30-sep: cierres de la migración (`869f8pmpn`, `869f8pmq4` publish, épica
   `869f8pm99`), de la opción B (`869f8ewx5`, `869f8hpfj`) y de citas (`869d7f519`, `869d7f53r`,
