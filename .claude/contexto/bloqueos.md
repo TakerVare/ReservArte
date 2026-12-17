@@ -5,13 +5,13 @@
 > resolverse, pasa a «Resueltos» con su fecha. El resumen va en `estado.md` → «Espera a Guillermo».
 > Se completa a medida que avanza la re-atomización de F5c, bloque a bloque.
 
-**Última actualización:** 2026-12-15 (versión inicial, con los bloqueos ya conocidos; F5c acaba de empezar).
+**Última actualización:** 2026-12-17 (B-01: AWS concede la salida del sandbox de SES).
 
 ## Frenan tareas
 
 | # | Bloqueo | Qué hace falta de Guillermo | Frena | Tipo |
 |---|---|---|---|---|
-| B-01 | Salida del sandbox de SES (`869d7exqg`): solicitud enviada el 15-dic, **PENDING** en AWS | Nada hasta que responda AWS; después, abrir el email de prueba que envíe Claude y confirmar que llega a la bandeja de entrada | Envío real del email de recordatorio (5.7, `5x6`), en sesión | Trámite externo |
+| B-01 | Salida del sandbox de SES (`869d7exqg`): **concedida** (comprobado el 17-dic: caso 179733501000292 `GRANTED`; 50.000 correos/24 h, 14/s; identidad, DKIM y MAIL FROM correctos) | Solo queda abrir el email de prueba que envíe Claude y confirmar que llega a la bandeja de entrada | Envío real del email de recordatorio (5.7, `5x6`), en sesión | Trámite externo |
 | B-02 | App de desarrollador en Meta con número de pruebas | Crear la app y el número de pruebas, y pasar las credenciales a User Secrets (Claude guía el paso a paso) | Prueba real de WhatsApp con la Cloud API (`5xm`, `5xt`), en sesión | Trámite externo y credenciales |
 | B-03 | WAHA: vincular un número real con el QR | Escanear el QR con un móvil de pruebas cuando Claude lo pida | Prueba real de WAHA (`5xu`, `5xr`), en sesión | Prueba real |
 | B-04 | Textos legales (`869f6r7e7`), RGPD y EIPD (`869f6r7b3`) | Revisar o encargar los textos; Claude puede preparar borradores | Puesta en producción con clientas reales | Legal |
