@@ -392,4 +392,186 @@ test.describe('Configuración del centro', () => {
       expect(results.violations).toEqual([]);
     });
   });
+
+  test.describe('Vinculación de WAHA', () => {
+    const WAHA_PROVIDER = { ...WHATSAPP_DEFAULTS, provider: 'waha' };
+    const STATUS = '**/api/v1/organization/whatsapp/waha/status';
+    const START = '**/api/v1/organization/whatsapp/waha/start';
+    const QR = '**/api/v1/organization/whatsapp/waha/qr';
+    // PNG de 1x1 distintos: basta con que el base64 cambie.
+    const PNG_A =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGP4z8DwHwAFAAH/iZk9HQAAAABJRU5ErkJggg==';
+    const PNG_B =
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR4nGNgYGD4DwABBAEAHnOcQAAAAABJRU5ErkJggg==';
+
+    interface WahaCalls {
+      status: number;
+      qr: number;
+      start: number;
+    }
+
+    /** Simula los tres endpoints; `statuses` se consume en orden y repite el último. */
+    async function mockWaha(
+      page: Page,
+      options: {
+        statuses: string[];
+        start?: string | ReturnType<typeof fail>;
+        qr?: (n: number) => ReturnType<typeof ok> | ReturnType<typeof fail>;
+      }
+    ) {
+      const calls: WahaCalls = { status: 0, qr: 0, start: 0 };
+      await page.route(STATUS, (route) => {
+        const status = options.statuses[Math.min(calls.status, options.statuses.length - 1)];
+        calls.status += 1;
+        return route.fulfill(ok({ status }));
+      });
+      await page.route(START, (route) => {
+        calls.start += 1;
+        const start = options.start ?? 'waiting_qr';
+        return route.fulfill(typeof start === 'string' ? ok({ status: start }) : start);
+      });
+      await page.route(QR, (route) => {
+        calls.qr += 1;
+        return route.fulfill(
+          options.qr ? options.qr(calls.qr) : ok({ qrPngBase64: calls.qr % 2 ? PNG_A : PNG_B })
+        );
+      });
+      return calls;
+    }
+
+    test('con la sesión conectada muestra el estado y no ofrece vincular', async ({ page }) => {
+      await startSessionAs(page, 'Admin', WAHA_PROVIDER);
+      const calls = await mockWaha(page, { statuses: ['connected'] });
+      await openSettings(page);
+
+      await expect(page.getByRole('status').filter({ hasText: 'Conectado' })).toBeVisible();
+      await expect(page.getByRole('button', { name: 'Vincular número' })).toHaveCount(0);
+      expect(calls.start).toBe(0);
+    });
+
+    test('sin proveedor WAHA no aparece el panel', async ({ page }) => {
+      await startSessionAs(page, 'Admin');
+      await openSettings(page);
+      await expect(page.getByLabel('Proveedor de WhatsApp')).toBeVisible();
+      await expect(page.getByTestId('waha-link-panel')).toHaveCount(0);
+    });
+
+    test('vincula: sin vincular → QR que se renueva → conectado', async ({ page }) => {
+      await page.clock.install();
+      await startSessionAs(page, 'Admin', WAHA_PROVIDER);
+      const calls = await mockWaha(page, {
+        statuses: ['not_configured', 'waiting_qr', 'waiting_qr', 'connected'],
+      });
+      await openSettings(page);
+
+      await expect(page.getByText('Sin vincular')).toBeVisible();
+      await page.getByRole('button', { name: 'Vincular número' }).click();
+      const qr = page.getByAltText('Código QR para vincular el número de WhatsApp del centro');
+      await expect(qr).toBeVisible();
+      const first = await qr.getAttribute('src');
+
+      await page.clock.runFor(3100);
+      await expect.poll(() => qr.getAttribute('src')).not.toBe(first);
+      expect(calls.qr).toBeGreaterThanOrEqual(2);
+
+      await page.clock.runFor(3100);
+      await page.clock.runFor(3100);
+      await expect(page.getByRole('status').filter({ hasText: 'Conectado' })).toBeVisible();
+      await expect(qr).toHaveCount(0);
+      await expect(page.getByRole('button', { name: 'Vincular número' })).toHaveCount(0);
+    });
+
+    test('un 502 al pedir el QR detiene el sondeo y avisa', async ({ page }) => {
+      await page.clock.install();
+      await startSessionAs(page, 'Admin', WAHA_PROVIDER);
+      const calls = await mockWaha(page, {
+        statuses: ['not_configured', 'waiting_qr'],
+        qr: () => fail(502, 'ORG_WHATSAPP_UNAVAILABLE', 'WAHA no responde.'),
+      });
+      await openSettings(page);
+      await page.getByRole('button', { name: 'Vincular número' }).click();
+
+      const alert = page
+        .getByRole('alert')
+        .filter({ hasText: 'El servidor de WhatsApp no responde' });
+      await expect(alert).toContainText('inténtalo más tarde');
+      await expect(page.getByRole('button', { name: 'Vincular número' })).toBeVisible();
+      const before = { status: calls.status, qr: calls.qr };
+
+      await page.clock.runFor(30_000);
+      await expect(alert).toBeVisible();
+      expect({ status: calls.status, qr: calls.qr }).toEqual(before);
+    });
+
+    test('un 409 sin servidor asignado al arrancar avisa y no sondea', async ({ page }) => {
+      await page.clock.install();
+      await startSessionAs(page, 'Admin', WAHA_PROVIDER);
+      const calls = await mockWaha(page, {
+        statuses: ['not_configured'],
+        start: fail(409, 'ORG_WHATSAPP_NO_WAHA_SERVER', 'Sin servidor.'),
+      });
+      await openSettings(page);
+      await page.getByRole('button', { name: 'Vincular número' }).click();
+
+      const alert = page.getByRole('alert').filter({ hasText: 'aún no tiene un servidor de WAHA' });
+      await expect(alert).toBeVisible();
+      const before = { status: calls.status, qr: calls.qr };
+      await page.clock.runFor(30_000);
+      await expect(alert).toBeVisible();
+      expect({ status: calls.status, qr: calls.qr }).toEqual(before);
+    });
+
+    test('un error de red durante el sondeo avisa y permite reintentar', async ({ page }) => {
+      await page.clock.install();
+      await startSessionAs(page, 'Admin', WAHA_PROVIDER);
+      let statusCalls = 0;
+      await page.route(STATUS, (route) => {
+        statusCalls += 1;
+        return statusCalls === 1
+          ? route.fulfill(ok({ status: 'not_configured' }))
+          : route.abort('failed');
+      });
+      await page.route(START, (route) => route.fulfill(ok({ status: 'starting' })));
+      await openSettings(page);
+      await page.getByRole('button', { name: 'Vincular número' }).click();
+
+      await page.clock.runFor(3100);
+      await expect(page.getByRole('alert')).toContainText('No se ha podido comprobar');
+      await expect(page.getByRole('button', { name: 'Vincular número' })).toBeVisible();
+      const before = statusCalls;
+      await page.clock.runFor(30_000);
+      expect(statusCalls).toBe(before);
+    });
+
+    test('a los 2 minutos oculta el QR y avisa de que caducó', async ({ page }) => {
+      await page.clock.install();
+      await startSessionAs(page, 'Admin', WAHA_PROVIDER);
+      await mockWaha(page, { statuses: ['not_configured', 'waiting_qr'] });
+      await openSettings(page);
+      await page.getByRole('button', { name: 'Vincular número' }).click();
+      const qr = page.getByAltText('Código QR para vincular el número de WhatsApp del centro');
+      await expect(qr).toBeVisible();
+
+      for (let i = 0; i < 42; i += 1) await page.clock.runFor(3000);
+
+      await expect(qr).toHaveCount(0);
+      await expect(page.getByRole('alert')).toContainText('ha caducado');
+      await expect(page.getByRole('button', { name: 'Vincular número' })).toBeVisible();
+    });
+
+    test('con el QR visible cumple WCAG 2.1 AA', async ({ page }) => {
+      await startSessionAs(page, 'Admin', WAHA_PROVIDER);
+      await mockWaha(page, { statuses: ['waiting_qr'] });
+      await openSettings(page);
+      await expect(
+        page.getByAltText('Código QR para vincular el número de WhatsApp del centro')
+      ).toBeVisible();
+
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .disableRules(['color-contrast'])
+        .analyze();
+      expect(results.violations).toEqual([]);
+    });
+  });
 });
