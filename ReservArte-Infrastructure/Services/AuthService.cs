@@ -598,34 +598,59 @@ public class AuthService : IAuthService
             return InvalidInvitation();
         }
 
-        var result = await _userManager.AddPasswordAsync(user, request.NewPassword);
-
-        if (!result.Succeeded)
+        // Contraseña y sello en UNA transacción (RA-869f1811u): el UserManager
+        // guarda en cada operación, así que sin ella un sello rechazado dejaba
+        // la contraseña puesta y el reintento daba «enlace no válido». Un
+        // fallo de cualquiera de las dos deshace todo y el enlace sigue vivo.
+        var done = await _unitOfWork.ExecuteInTransactionAsync(async _ =>
         {
-            if (result.Errors.Any(e => e.Code.Contains("Password")))
-            {
-                var details = result.Errors
-                    .Where(e => e.Code.Contains("Password"))
-                    .Select(e => new ApiErrorDetail
-                    {
-                        Field = "newPassword",
-                        Code = e.Code,
-                        Message = e.Description,
-                    })
-                    .ToList();
+            var result = await _userManager.AddPasswordAsync(user, request.NewPassword);
 
-                return Result<object>.Fail(
-                    ErrorCodes.GenValidationFailed,
-                    "La contraseña no cumple los requisitos.",
-                    details);
+            if (!result.Succeeded)
+            {
+                if (result.Errors.Any(e => e.Code.Contains("Password")))
+                {
+                    var details = result.Errors
+                        .Where(e => e.Code.Contains("Password"))
+                        .Select(e => new ApiErrorDetail
+                        {
+                            Field = "newPassword",
+                            Code = e.Code,
+                            Message = e.Description,
+                        })
+                        .ToList();
+
+                    return Result<object>.Fail(
+                        ErrorCodes.GenValidationFailed,
+                        "La contraseña no cumple los requisitos.",
+                        details);
+                }
+
+                return InvalidInvitation();
             }
 
-            return InvalidInvitation();
-        }
+            // Un solo uso: los tokens de Identity van firmados con el security
+            // stamp, así que renovarlo invalida el enlace aunque no haya caducado.
+            var stampResult = await _userManager.UpdateSecurityStampAsync(user);
 
-        // Un solo uso: los tokens de Identity van firmados con el security
-        // stamp, así que renovarlo invalida el enlace aunque no haya caducado.
-        await _userManager.UpdateSecurityStampAsync(user);
+            if (!stampResult.Succeeded)
+            {
+                _logger.LogWarning(
+                    "No se pudo renovar el sello de seguridad al establecer la contraseña del usuario {UserId}: {ErrorCodes}",
+                    user.Id, string.Join(", ", stampResult.Errors.Select(e => e.Code)));
+
+                return Result<object>.Fail(
+                    ErrorCodes.GenInternalError,
+                    "No se pudo establecer la contraseña. Inténtalo de nuevo.");
+            }
+
+            return Result<object>.Ok(new { message = "Contraseña establecida correctamente." });
+        });
+
+        if (!done.Success)
+        {
+            return done;
+        }
 
         _logger.LogInformation(
             "Contraseña establecida desde la invitación para el usuario {UserId}", user.Id);
