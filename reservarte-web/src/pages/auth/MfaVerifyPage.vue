@@ -49,7 +49,6 @@ async function handleSubmit() {
     authStore.setMfaVerified({
       user: result.user,
       accessToken: result.accessToken,
-      refreshToken: result.refreshToken,
     });
 
     router.push({ name: 'my-appointments' });

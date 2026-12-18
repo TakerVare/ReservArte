@@ -14,10 +14,11 @@ export interface AuthApiUser {
   rol: UserRole;
 }
 
-/** Espejo de AuthResponse (ReservArte-Application/DTOs/Auth/AuthResponse.cs). */
+/** Espejo de AuthResponse (ReservArte-Application/DTOs/Auth/AuthResponse.cs).
+ *  El refresh token ya no viaja en la respuesta (1an3cktg5zk): va en la
+ *  cookie httpOnly que el backend fija. */
 export interface AuthApiResponse {
   accessToken: string;
-  refreshToken: string;
   user: AuthApiUser | null;
   mfaRequired: boolean;
   mfaTicket: string | null;

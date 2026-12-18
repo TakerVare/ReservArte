@@ -3,15 +3,21 @@ using System.Text.Json.Serialization;
 namespace ReservArte.Application.DTOs.Auth;
 
 /// <summary>
-/// Respuesta de un login/registro. En el caso normal trae el par de tokens
-/// y el usuario. Si la cuenta tiene 2FA activo, en su lugar viaja
-/// MfaRequired = true + MfaTicket (canjeable en /auth/mfa/verify); los
-/// campos de token quedan vacíos hasta superar el segundo factor.
+/// Respuesta de un login/registro. En el caso normal trae el access token y
+/// el usuario; el refresh token solo viaja en la cookie httpOnly que el
+/// controlador fija (H-64, 1an3cktg5zk). Si la cuenta tiene 2FA activo, en su
+/// lugar viaja MfaRequired = true + MfaTicket (canjeable en /auth/mfa/verify);
+/// los campos de token quedan vacíos hasta superar el segundo factor.
 /// </summary>
 public class AuthResponse
 {
     public string AccessToken { get; set; } = string.Empty;
 
+    /// <summary>
+    /// Solo interno (1an3cktg5zk): la API lo escribe en la cookie httpOnly
+    /// <c>ra_refresh</c>; ya no entra en el contrato JSON.
+    /// </summary>
+    [JsonIgnore]
     public string RefreshToken { get; set; } = string.Empty;
 
     /// <summary>

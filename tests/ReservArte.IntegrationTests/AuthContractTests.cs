@@ -1,5 +1,7 @@
 using System.Net;
+using System.Net.Http.Headers;
 using AwesomeAssertions;
+using Microsoft.AspNetCore.Mvc.Testing;
 using ReservArte.IntegrationTests.Infrastructure;
 using ReservArte.Shared.Api;
 
@@ -22,19 +24,36 @@ public class AuthContractTests(ApiFactory factory)
         var registered = await Register(TestData.UniqueEmail("registro"));
         registered.Status.Should().Be(HttpStatusCode.OK);
         registered.ShouldBeEnvelope(success: true);
-        var refresh = registered.Data.GetProperty("refreshToken").GetString()!;
         registered.Data.GetProperty("accessToken").GetString().Should().NotBeNullOrEmpty();
+        registered.Data.TryGetProperty("refreshToken", out _).Should().BeFalse("solo viaja en la cookie (1an3cktg5zk)");
+        var refresh = RefreshCookieValue(registered.Headers)!;
 
-        var renewed = await factory.SendAsync(HttpMethod.Post, $"{Auth}/refresh-token", TestData.OrgA, token: null,
-            new { refreshToken = refresh });
-        var reused = await factory.SendAsync(HttpMethod.Post, $"{Auth}/refresh-token", TestData.OrgA, token: null,
-            new { refreshToken = refresh });
+        var (renewedStatus, renewedCookie) = await RefreshWithCookieAsync(refresh);
+        var (reusedStatus, _) = await RefreshWithCookieAsync(refresh);
 
-        renewed.Status.Should().Be(HttpStatusCode.OK);
-        renewed.Data.GetProperty("refreshToken").GetString().Should().NotBe(refresh);
-        reused.Status.Should().Be(HttpStatusCode.Unauthorized);
-        reused.ShouldBeEnvelope(success: false);
-        reused.ErrorCode.Should().Be(ErrorCodes.AuthRefreshInvalid);
+        renewedStatus.Should().Be(HttpStatusCode.OK);
+        renewedCookie.Should().NotBeNullOrEmpty().And.NotBe(refresh);
+        reusedStatus.Should().Be(HttpStatusCode.Unauthorized);
+    }
+
+    /// <summary>Valor de la cookie <c>ra_refresh</c> de la respuesta, ya descodificado.</summary>
+    private static string? RefreshCookieValue(HttpResponseHeaders headers) =>
+        headers.TryGetValues("Set-Cookie", out var values)
+            ? values.Where(v => v.StartsWith("ra_refresh=", StringComparison.Ordinal))
+                .Select(v => Uri.UnescapeDataString(v.Split(';')[0]["ra_refresh=".Length..]))
+                .SingleOrDefault()
+            : null;
+
+    /// <summary>POST refresh-token como el navegador: con la cookie y la cabecera anti-CSRF.</summary>
+    private async Task<(HttpStatusCode Status, string? Cookie)> RefreshWithCookieAsync(string refresh)
+    {
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = false });
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"{Auth}/refresh-token");
+        request.Headers.Add("X-Organization-Id", TestData.OrgA.ToString());
+        request.Headers.Add("X-Requested-With", "ReservArte");
+        request.Headers.Add("Cookie", $"ra_refresh={Uri.EscapeDataString(refresh)}");
+        using var response = await client.SendAsync(request);
+        return (response.StatusCode, RefreshCookieValue(response.Headers));
     }
 
     [Fact]
@@ -78,6 +97,7 @@ public class AuthContractTests(ApiFactory factory)
     [Fact]
     public async Task Un_refresh_token_inventado_da_401_AUTH_REFRESH_INVALID()
     {
+        // En el cuerpo ya no se lee (1an3cktg5zk): sin cookie, 401 igual.
         var result = await factory.SendAsync(HttpMethod.Post, $"{Auth}/refresh-token", TestData.OrgA, token: null,
             new { refreshToken = "no-existe" });
 

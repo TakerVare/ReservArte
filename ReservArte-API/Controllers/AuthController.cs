@@ -1,7 +1,6 @@
 using FluentValidation;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.AspNetCore.Mvc.ModelBinding;
 using Microsoft.AspNetCore.RateLimiting;
 using ReservArte.API.Auth;
 using ReservArte.API.Extensions;
@@ -21,7 +20,6 @@ public class AuthController : ApiControllerBase
     private readonly ICurrentOrganizationService _currentOrganization;
     private readonly IValidator<LoginRequest> _loginValidator;
     private readonly IValidator<RegisterRequest> _registerValidator;
-    private readonly IValidator<RefreshTokenRequest> _refreshValidator;
     private readonly IValidator<ForgotPasswordRequest> _forgotValidator;
     private readonly IValidator<ResetPasswordRequest> _resetValidator;
     private readonly IValidator<SetPasswordRequest> _setPasswordValidator;
@@ -33,7 +31,6 @@ public class AuthController : ApiControllerBase
         ICurrentOrganizationService currentOrganization,
         IValidator<LoginRequest> loginValidator,
         IValidator<RegisterRequest> registerValidator,
-        IValidator<RefreshTokenRequest> refreshValidator,
         IValidator<ForgotPasswordRequest> forgotValidator,
         IValidator<ResetPasswordRequest> resetValidator,
         IValidator<SetPasswordRequest> setPasswordValidator,
@@ -46,7 +43,6 @@ public class AuthController : ApiControllerBase
         _currentOrganization = currentOrganization;
         _loginValidator = loginValidator;
         _registerValidator = registerValidator;
-        _refreshValidator = refreshValidator;
         _forgotValidator = forgotValidator;
         _resetValidator = resetValidator;
         _setPasswordValidator = setPasswordValidator;
@@ -109,57 +105,38 @@ public class AuthController : ApiControllerBase
 
     /// <summary>
     /// Renovación de tokens con rotación (el refresh usado queda revocado). El
-    /// token sale de la cookie <c>ra_refresh</c> cuando existe —la cookie manda
-    /// sobre el cuerpo— y en ese caso exige la cabecera anti-CSRF
-    /// <c>X-Requested-With: ReservArte</c>; al fallar, la cookie se borra.
-    /// Mientras la SPA no use la cookie, sigue valiendo el token del cuerpo.
+    /// token solo sale de la cookie <c>ra_refresh</c>: el cuerpo ya no se lee
+    /// (1an3cktg5zk). Con cookie exige la cabecera anti-CSRF
+    /// <c>X-Requested-With: ReservArte</c>; sin cookie, 401 y se borra la
+    /// cookie (aunque el cuerpo traiga un token); al fallar la renovación,
+    /// también se borra.
     /// </summary>
     [HttpPost("refresh-token")]
     [ProducesResponseType(typeof(ApiResponse<AuthResponse>), StatusCodes.Status200OK)]
-    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status403Forbidden)]
-    public async Task<IActionResult> RefreshToken(
-        [FromBody(EmptyBodyBehavior = EmptyBodyBehavior.Allow)] RefreshTokenRequest? request)
+    public async Task<IActionResult> RefreshToken()
     {
-        if (request is not null)
-        {
-            var invalid = await ValidateAsync(_refreshValidator, request);
-            if (invalid is not null)
-            {
-                return invalid;
-            }
-        }
-
         var fromCookie = RefreshTokenCookie.Read(HttpContext.Request);
 
-        string token;
-        if (fromCookie is not null)
+        if (fromCookie is null)
         {
-            // La cookie la envía el navegador sola (SameSite=Strict): un sitio
-            // tercero no puede forzar la cabecera, así que se exige aquí.
-            if (HttpContext.Request.Headers[CsrfHeader] != CsrfValue)
-            {
-                return Failure(ErrorCodes.AuthCsrfRequired,
-                    "La renovación con la cookie requiere la cabecera X-Requested-With: ReservArte.");
-            }
-
-            token = fromCookie;
-        }
-        else
-        {
-            // TODO(869f6r6hc): se retira esta rama cuando la SPA use la cookie ra_refresh.
-            token = request?.RefreshToken ?? string.Empty;
-        }
-
-        if (string.IsNullOrEmpty(token))
-        {
+            // Sin cookie no hay sesión que renovar, token del cuerpo o no. Se
+            // borra la cookie para dejar al navegador en un estado coherente.
             DeleteRefreshTokenCookie();
             return Failure(ErrorCodes.AuthRefreshInvalid,
                 "El refresh token es inválido o ha caducado.");
         }
 
-        var result = await _authService.RefreshTokenAsync(token, ClientIp);
+        // La cookie la envía el navegador sola (SameSite=Strict): un sitio
+        // tercero no puede forzar la cabecera, así que se exige aquí.
+        if (HttpContext.Request.Headers[CsrfHeader] != CsrfValue)
+        {
+            return Failure(ErrorCodes.AuthCsrfRequired,
+                "La renovación con la cookie requiere la cabecera X-Requested-With: ReservArte.");
+        }
+
+        var result = await _authService.RefreshTokenAsync(fromCookie, ClientIp);
 
         if (!result.Success)
         {
@@ -314,7 +291,7 @@ public class AuthController : ApiControllerBase
 
     /// <summary>
     /// Fija la cookie httpOnly del refresh token (H-64, primer paso de la 6.1).
-    /// El cuerpo sigue llevando el token para no romper la SPA. Secure solo
+    /// Desde 1an3cktg5zk el refresh token solo viaja en la cookie. Secure solo
     /// fuera de Development, donde la API va por HTTP.
     /// </summary>
     private void SetRefreshTokenCookie(AuthResponse response) =>
