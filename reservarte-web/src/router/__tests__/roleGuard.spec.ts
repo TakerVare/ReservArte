@@ -39,9 +39,9 @@ describe('meta requiresRole', () => {
     ['employees', MANAGEMENT],
     ['employee-new', MANAGEMENT],
     ['employee-detail', MANAGEMENT],
-    ['customers', MANAGEMENT],
+    ['customers', STAFF],
     ['customer-new', MANAGEMENT],
-    ['customer-detail', MANAGEMENT],
+    ['customer-detail', STAFF],
     ['service-new', MANAGEMENT],
     ['service-detail', MANAGEMENT],
     ['payments', MANAGEMENT],
@@ -111,6 +111,20 @@ describe('guard por rol', () => {
     expect(router.currentRoute.value.path).toBe('/citas');
 
     await router.push('/configuracion');
+    expect(router.currentRoute.value.name).toBe('my-appointments');
+    expect(useUiStore().toasts).toHaveLength(1);
+  });
+
+  it('un Employee lee clientes y su ficha, pero no da de alta (la API le permite leer)', async () => {
+    signIn('Employee');
+
+    await router.push('/clientes');
+    expect(router.currentRoute.value.path).toBe('/clientes');
+    await router.push('/clientes/3');
+    expect(router.currentRoute.value.path).toBe('/clientes/3');
+    expect(useUiStore().toasts).toHaveLength(0);
+
+    await router.push('/clientes/nuevo');
     expect(router.currentRoute.value.name).toBe('my-appointments');
     expect(useUiStore().toasts).toHaveLength(1);
   });

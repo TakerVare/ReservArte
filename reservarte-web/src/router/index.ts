@@ -92,7 +92,7 @@ export const router = createRouter({
       path: '/clientes',
       name: 'customers',
       component: CustomersPage,
-      meta: { requiresAuth: true, requiresRole: MANAGEMENT_ROLES },
+      meta: { requiresAuth: true, requiresRole: STAFF_ROLES },
     },
     // Ficha de cliente (RA-869d7fc34): alta, datos, notas, alergias e historial.
     {
@@ -105,7 +105,7 @@ export const router = createRouter({
       path: '/clientes/:id(\\d+)',
       name: 'customer-detail',
       component: CustomerDetailPage,
-      meta: { requiresAuth: true, requiresRole: MANAGEMENT_ROLES },
+      meta: { requiresAuth: true, requiresRole: STAFF_ROLES },
     },
     { path: '/servicios', name: 'services', component: ServicesPage, meta: { requiresAuth: true } },
     // Ficha de servicio (RA-869d7fc6b): alta, datos y variaciones.
