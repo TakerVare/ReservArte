@@ -42,6 +42,8 @@
 
 ## Tarea en curso
 
+**En sesión (18-dic, Ubuntu): `869fpqh6n`**, subir las dependencias de la SPA dentro de rango (npm audit 42 → 11; rama `feature/869fpqh6n-actualizar-dependencias-spa`). La migración a zod 4 queda en `1an3ckthe1j`.
+
 **Ninguna en sesión. Fábrica REANUDADA el 17-dic por la noche** (estuvo en pausa desde las 09:21; pausa: `touch ~/ia-local/agente/PAUSA`).
 **Área de usuario (H-71) atomizada el 17-dic, todo con `agente-listo`:** API `1an3ckthc93`-`c96` (perfil, contraseña, consentimientos,
 supresión por email al centro; Claude, `fusion-manual`, en cadena) y SPA `1an3ckthc97` (`account.api.ts`, local con tests de Claude:
