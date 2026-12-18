@@ -1,4 +1,5 @@
 import type { BadgeVariant } from '@components/ui/badge';
+import { hasRole, MANAGEMENT_ROLES } from '@features/auth/roles';
 import type { UserRole } from '@features/auth/types/auth.types';
 import type { AppointmentStatus, AppointmentTransition } from '../types/appointment.types';
 
@@ -18,8 +19,6 @@ export const STATUS_BADGE: Record<AppointmentStatus, BadgeVariant> = {
   no_show: 'destructive',
 };
 
-const MANAGEMENT: readonly UserRole[] = ['Admin', 'Manager'];
-
 /**
  * Acciones que admite la máquina de estados del backend desde cada estado y para
  * cada rol: confirmar (pendiente), iniciar (confirmada), completar (en curso) y no
@@ -33,11 +32,7 @@ export function allowedTransitions(
   if (status === 'pending') actions.push('confirm');
   if (status === 'confirmed') actions.push('start');
   if (status === 'in_progress') actions.push('complete');
-  if (
-    ['pending', 'confirmed', 'in_progress'].includes(status) &&
-    role &&
-    MANAGEMENT.includes(role)
-  ) {
+  if (['pending', 'confirmed', 'in_progress'].includes(status) && hasRole(role, MANAGEMENT_ROLES)) {
     actions.push('no-show');
   }
   return actions;

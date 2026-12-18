@@ -175,6 +175,7 @@ export default {
     login: {
       title: 'Iniciar sesión',
     },
+    roleForbidden: 'No tienes acceso a esa pantalla.',
   },
   account: {
     title: 'Mi cuenta',

@@ -2,6 +2,7 @@
 import { onMounted } from 'vue';
 import { useRouter } from 'vue-router';
 import { Text } from '@components/ui/text';
+import { homeRouteFor } from '@features/auth/roles';
 import { useAuthStore } from '@stores/authStore';
 
 const router = useRouter();
@@ -34,7 +35,7 @@ onMounted(async () => {
   await authStore.restoreSession();
   router.replace(
     authStore.isAuthenticated
-      ? { name: 'my-appointments' }
+      ? { name: homeRouteFor(authStore.user?.rol) } // inicio según rol (1an3cktg5zm)
       : { name: 'login', query: { error: 'oauth_failed' } }
   );
 });

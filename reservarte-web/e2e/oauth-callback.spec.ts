@@ -81,8 +81,9 @@ test.describe('OAuthCallbackPage', () => {
     await page.goto('/auth/callback');
 
     // Sesión iniciada: aterriza en el área privada (el guard requiresAuth
-    // la habría devuelto a /login si el store no tuviera sesión).
-    await expect(page).toHaveURL('/mis-citas');
+    // la habría devuelto a /login si el store no tuviera sesión). El admin
+    // aterriza en Citas, el inicio del personal (1an3cktg5zm).
+    await expect(page).toHaveURL('/citas');
 
     // El access token llega por el refresh (con la cabecera anti-CSRF) y queda en memoria.
     expect(refreshes.length).toBeGreaterThan(0);

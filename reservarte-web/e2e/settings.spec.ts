@@ -143,7 +143,7 @@ async function startSessionAs(
   await page.getByLabel('Usuario').fill('admin@reservarte.com');
   await page.getByLabel('Contraseña').fill('Secreta123!');
   await page.getByRole('button', { name: 'Entrar' }).click();
-  await expect(page).toHaveURL('/mis-citas');
+  await expect(page).toHaveURL('/citas');
   await page.getByRole('link', { name: 'Mi cuenta' }).click();
   await expect(page).toHaveURL('/cuenta');
   return calls;
@@ -184,7 +184,7 @@ test.describe('Configuración del centro', () => {
     await openSettings(page);
     await expect(page.getByLabel('Zona horaria')).toContainText('Canarias');
     await expect(page.getByLabel('No presentaciones antes de bloquear')).toHaveValue('5');
-    expect(calls.gets).toBe(2);
+    expect(calls.gets).toBe(3);
   });
 
   test('carga el recordatorio por email y guarda 48 h conservando canal y franja', async ({

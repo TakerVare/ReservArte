@@ -1,6 +1,10 @@
 import { defineComponent, h } from 'vue';
 import { createRouter, createWebHistory } from 'vue-router';
+import { i18n } from '@/i18n';
+import { hasRole, MANAGEMENT_ROLES, STAFF_ROLES } from '@features/auth/roles';
+import type { UserRole } from '@features/auth/types/auth.types';
 import { useAuthStore } from '@stores/authStore';
+import { useUiStore } from '@stores/uiStore';
 import LoginPage from '@pages/auth/LoginPage.vue';
 import OAuthCallbackPage from '@pages/auth/OAuthCallbackPage.vue';
 import MfaVerifyPage from '@pages/auth/MfaVerifyPage.vue';
@@ -47,6 +51,15 @@ const AccountSettingsPage = stubPage('AccountSettingsPage', 'Configuración de l
 const PrivacyPage = stubPage('PrivacyPage', 'Privacidad');
 const AboutPage = stubPage('AboutPage', 'Acerca de More Than Brows');
 
+// Tipado de la meta de ruta (1an3cktg5zm): además de `requiresAuth` (RA-869d7f7ce),
+// `requiresRole` lista los roles autorizados (grupos de `@features/auth/roles`).
+declare module 'vue-router' {
+  interface RouteMeta {
+    requiresAuth?: boolean;
+    requiresRole?: readonly UserRole[];
+  }
+}
+
 export const router = createRouter({
   history: createWebHistory(),
   routes: [
@@ -60,39 +73,39 @@ export const router = createRouter({
       path: '/empleados',
       name: 'employees',
       component: EmployeesPage,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, requiresRole: MANAGEMENT_ROLES },
     },
     // Ficha de empleado (RA-869d7fbyt): alta, datos, horario y ausencias.
     {
       path: '/empleados/nuevo',
       name: 'employee-new',
       component: EmployeeDetailPage,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, requiresRole: MANAGEMENT_ROLES },
     },
     {
       path: '/empleados/:id(\\d+)',
       name: 'employee-detail',
       component: EmployeeDetailPage,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, requiresRole: MANAGEMENT_ROLES },
     },
     {
       path: '/clientes',
       name: 'customers',
       component: CustomersPage,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, requiresRole: MANAGEMENT_ROLES },
     },
     // Ficha de cliente (RA-869d7fc34): alta, datos, notas, alergias e historial.
     {
       path: '/clientes/nuevo',
       name: 'customer-new',
       component: CustomerDetailPage,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, requiresRole: MANAGEMENT_ROLES },
     },
     {
       path: '/clientes/:id(\\d+)',
       name: 'customer-detail',
       component: CustomerDetailPage,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, requiresRole: MANAGEMENT_ROLES },
     },
     { path: '/servicios', name: 'services', component: ServicesPage, meta: { requiresAuth: true } },
     // Ficha de servicio (RA-869d7fc6b): alta, datos y variaciones.
@@ -100,26 +113,31 @@ export const router = createRouter({
       path: '/servicios/nuevo',
       name: 'service-new',
       component: ServiceDetailPage,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, requiresRole: MANAGEMENT_ROLES },
     },
     {
       path: '/servicios/:id(\\d+)',
       name: 'service-detail',
       component: ServiceDetailPage,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, requiresRole: MANAGEMENT_ROLES },
     },
-    { path: '/pagos', name: 'payments', component: PaymentsPage, meta: { requiresAuth: true } },
+    {
+      path: '/pagos',
+      name: 'payments',
+      component: PaymentsPage,
+      meta: { requiresAuth: true, requiresRole: MANAGEMENT_ROLES },
+    },
     {
       path: '/recordatorios',
       name: 'reminders',
       component: RemindersPage,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, requiresRole: MANAGEMENT_ROLES },
     },
     {
       path: '/configuracion',
       name: 'settings',
       component: SettingsPage,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, requiresRole: MANAGEMENT_ROLES },
     },
     { path: '/login', name: 'login', component: LoginPage },
     { path: '/login/two-factor', name: 'mfa-verify', component: MfaVerifyPage },
@@ -154,7 +172,7 @@ export const router = createRouter({
       path: '/citas',
       name: 'appointments',
       component: AppointmentsPage,
-      meta: { requiresAuth: true },
+      meta: { requiresAuth: true, requiresRole: STAFF_ROLES },
     },
     // Reserva y modificación de citas (RA-869fagpyg, H-45).
     { path: '/reservar', name: 'booking', component: BookingPage, meta: { requiresAuth: true } },
@@ -195,10 +213,12 @@ export const router = createRouter({
   ],
 });
 
-// ── Guards (RA-869d7f7ce) ─────────────────────────────────────────────
+// ── Guards (RA-869d7f7ce, 1an3cktg5zm) ────────────────────────────────
 // requiresAuth: sin sesión → /login.
 // requiresMfa: sesión con verificación TOTP pendiente → /login/two-factor
 // (no se entra al área privada hasta superar el 2FA).
+// requiresRole (1an3cktg5zm): sesión sin el rol (o usuario aún no cargado)
+// → Mis citas con un aviso; la seguridad sigue siendo del backend.
 router.beforeEach(async (to) => {
   // El store se resuelve AQUÍ dentro, no en el import del módulo: cuando
   // este archivo se carga, Pinia todavía no está instalada (main.ts la
@@ -216,6 +236,11 @@ router.beforeEach(async (to) => {
 
   if (to.meta.requiresAuth && authStore.mfaRequired) {
     return { name: 'mfa-verify' };
+  }
+
+  if (to.meta.requiresRole && !hasRole(authStore.user?.rol, to.meta.requiresRole)) {
+    useUiStore().addToast(i18n.global.t('auth.roleForbidden'), 'warning');
+    return { name: 'my-appointments' };
   }
 
   return true;
