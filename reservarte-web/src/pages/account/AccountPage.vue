@@ -69,6 +69,10 @@ const sections = computed<MenuSection[]>(() => {
       { key: 'appointments', label: t('account.admin.appointments'), to: { name: 'appointments' } },
       { key: 'customers', label: t('account.admin.customers'), to: { name: 'customers' } },
       { key: 'services', label: t('account.admin.services'), to: { name: 'services' } },
+      // Las categorías del catálogo las gestionan Admin y Manager.
+      ...(canManage.value
+        ? [{ key: 'categories', label: t('account.admin.categories'), to: { name: 'categories' } }]
+        : []),
       { key: 'employees', label: t('account.admin.employees'), to: { name: 'employees' } },
       // La configuración del centro la cambian Admin y Manager (RA-869f6r71x).
       ...(canManage.value

@@ -32,6 +32,7 @@ const EmployeeDetailPage = () => import('@pages/employees/EmployeeDetailPage.vue
 const CustomersPage = () => import('@pages/customers/CustomersPage.vue');
 const CustomerDetailPage = () => import('@pages/customers/CustomerDetailPage.vue');
 const ServicesPage = () => import('@pages/services/ServicesPage.vue');
+const CategoriesPage = () => import('@pages/services/CategoriesPage.vue');
 const ServiceDetailPage = () => import('@pages/services/ServiceDetailPage.vue');
 // Configuración del centro (RA-869f6r71x).
 const SettingsPage = () => import('@pages/settings/SettingsPage.vue');
@@ -95,6 +96,12 @@ export const router = createRouter({
       meta: { requiresAuth: true },
     },
     { path: '/servicios', name: 'services', component: ServicesPage, meta: { requiresAuth: true } },
+    {
+      path: '/categorias',
+      name: 'categories',
+      component: CategoriesPage,
+      meta: { requiresAuth: true },
+    },
     // Ficha de servicio (RA-869d7fc6b): alta, datos y variaciones.
     {
       path: '/servicios/nuevo',
