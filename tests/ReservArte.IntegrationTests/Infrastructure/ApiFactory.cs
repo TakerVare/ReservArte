@@ -107,6 +107,9 @@ public sealed class ApiFactory : WebApplicationFactory<Program>, IAsyncLifetime
         // peticiones tienen la misma IP): se elevan; el test del 429 fija el suyo.
         builder.UseSetting("RateLimiting:LoginPerHour", "1000");
         builder.UseSetting("RateLimiting:MfaVerifyPerHour", "1000");
+        builder.UseSetting("RateLimiting:RegisterPerDay", "1000");
+        builder.UseSetting("RateLimiting:OAuthChallengePerHour", "1000");
+        builder.UseSetting("RateLimiting:GlobalPerMinute", "1000");
         builder.UseSetting("Serilog:MinimumLevel:Default", "Warning");
         builder.UseSetting("Serilog:MinimumLevel:Override:Microsoft.EntityFrameworkCore.Database.Command", "Warning");
         builder.UseSetting("Serilog:MinimumLevel:Override:Microsoft.Hosting.Lifetime", "Warning");

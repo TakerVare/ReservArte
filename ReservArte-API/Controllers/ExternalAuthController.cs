@@ -2,6 +2,8 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using ReservArte.API.Extensions;
 using ReservArte.Application.Interfaces;
 using ReservArte.Domain.Interfaces;
 using ReservArte.Shared.Api;
@@ -50,6 +52,7 @@ public class ExternalAuthController : ApiControllerBase
     /// protegido dentro del state del handler.
     /// </summary>
     [HttpGet("{provider}/challenge")]
+    [EnableRateLimiting(RateLimitingServiceExtensions.ExternalChallengePolicy)]
     public async Task<IActionResult> ChallengeProvider(string provider, [FromQuery] string returnUrl)
     {
         if (!ProviderSchemes.TryGetValue(provider, out var scheme))

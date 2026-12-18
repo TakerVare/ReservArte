@@ -84,6 +84,7 @@ public class AuthController : ApiControllerBase
 
     /// <summary>Registro local dentro de la organización resuelta.</summary>
     [HttpPost("register")]
+    [EnableRateLimiting(RateLimitingServiceExtensions.RegisterPolicy)]
     [ProducesResponseType(typeof(ApiResponse<AuthResponse>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
