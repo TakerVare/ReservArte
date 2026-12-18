@@ -10,6 +10,7 @@ import { SettingsForm } from '@components/ui/settings-form';
 import { ReminderSettingsForm } from '@components/ui/reminder-settings-form';
 import { WhatsAppProviderSwitch } from '@components/ui/whatsapp-provider';
 import { WahaLinkPanel } from '@components/ui/whatsapp-waha';
+import { MetaCredentialsForm } from '@components/ui/whatsapp-meta';
 import { ApiRequestError } from '@lib/api/request';
 import { useOrganizationStore } from '@stores/organizationStore';
 import { useUiStore } from '@stores/uiStore';
@@ -19,6 +20,7 @@ import {
   updateReminderConfiguration,
 } from '@features/reminders/api/reminders.api';
 import { getWhatsAppSettings, updateWhatsAppSettings } from '@features/whatsapp/api/whatsapp.api';
+import type { MetaCredentialsFormValues } from '@features/whatsapp/validation/meta-credentials.schema';
 import type { WhatsAppProvider, WhatsAppSettings } from '@features/whatsapp/types/whatsapp.types';
 import type { ReminderConfiguration } from '@features/reminders/types/reminder.types';
 import type { ReminderSettingsFormValues } from '@features/reminders/validation/reminder-settings.schema';
@@ -126,6 +128,41 @@ async function saveWhatsApp(provider: WhatsAppProvider, acceptWahaRisk: boolean)
     } else {
       ui.addToast(t('settings.whatsapp.errors.save'), 'error');
     }
+  } finally {
+    whatsappBusy.value = false;
+  }
+}
+
+// Meta elegido en el conmutador y aún sin guardar: el formulario hace el PUT.
+const metaPicked = ref(false);
+const metaServerErrors = ref<Partial<Record<keyof MetaCredentialsFormValues, string>>>();
+const showMetaForm = computed(() => metaPicked.value || whatsapp.value?.provider === 'meta');
+
+async function saveMeta(values: MetaCredentialsFormValues) {
+  whatsappBusy.value = true;
+  metaServerErrors.value = undefined;
+  try {
+    whatsapp.value = await updateWhatsAppSettings({
+      provider: 'meta',
+      metaPhoneNumberId: values.metaPhoneNumberId,
+      metaAccessToken: values.metaAccessToken || null,
+      acceptWahaRisk: false,
+    });
+    ui.addToast(t('settings.whatsapp.done'), 'success');
+  } catch (err) {
+    if (err instanceof ApiRequestError) {
+      if (err.code === 'GEN_VALIDATION_FAILED' && err.details.some((d) => d.field)) {
+        metaServerErrors.value = Object.fromEntries(
+          err.details.filter((d) => d.field).map((d) => [d.field, d.message])
+        );
+        return;
+      }
+      if (err.code === 'GEN_FORBIDDEN') {
+        ui.addToast(err.message, 'error');
+        return;
+      }
+    }
+    ui.addToast(t('settings.whatsapp.errors.saveMeta'), 'error');
   } finally {
     whatsappBusy.value = false;
   }
@@ -259,6 +296,15 @@ async function save(values: SettingsFormValues) {
               :settings="whatsapp"
               :busy="whatsappBusy"
               @submit="saveWhatsApp"
+              @meta-picked="metaPicked = $event"
+            />
+            <MetaCredentialsForm
+              v-if="whatsapp && showMetaForm"
+              class="pt-6"
+              :settings="whatsapp"
+              :busy="whatsappBusy"
+              :server-errors="metaServerErrors"
+              @submit="saveMeta"
             />
             <WahaLinkPanel v-if="whatsapp?.provider === 'waha'" class="pt-6" />
           </template>
