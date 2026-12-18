@@ -1,13 +1,17 @@
 using System.Globalization;
 using System.Net;
 using System.Net.Http.Json;
+using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text.Json;
 using AwesomeAssertions;
+using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Options;
 using ReservArte.Domain.Entities;
 using ReservArte.Infrastructure.Persistence;
 using ReservArte.IntegrationTests.Infrastructure;
@@ -18,9 +22,11 @@ namespace ReservArte.IntegrationTests;
 /// <summary>
 /// Refresh token en una cookie <c>httpOnly</c> (`1an3cktg5zd`, H-64, primer paso de la 6.1): login,
 /// registro, <c>mfa/verify</c> y <c>refresh-token</c> fijan <c>ra_refresh</c> con
-/// <c>HttpOnly; SameSite=Strict; Path=/api/v1/auth</c> y la caducidad del token; el cuerpo no
-/// cambia todavía. <c>refresh-token</c> lee la cookie y exige <c>X-Requested-With: ReservArte</c>
-/// cuando el token viene de ella (`1an3cktg5ze`); si falla, borra la cookie. <c>logout</c> revoca el
+/// <c>HttpOnly; SameSite=Strict; Path=/api/v1/auth</c> y la caducidad del token. <c>refresh-token</c>
+/// lee la cookie y exige <c>X-Requested-With: ReservArte</c> (`1an3cktg5ze`); si falla, borra la
+/// cookie. Desde `1an3cktg5zk` el refresh token solo viaja en la cookie: ni en el JSON de respuesta
+/// ni en el cuerpo de <c>refresh-token</c>, y el callback OAuth fija la cookie y redirige sin tokens
+/// en la URL. <c>logout</c> revoca el
 /// token de la cookie y la borra, con la misma cabecera, y es idempotente (`1an3cktg5zf`). Una sola instancia propia de la API para la clase: el límite de login (10/h) es
 /// de toda la batería y cada variante abre vigilantes inotify. Tests de aceptación escritos por
 /// Claude (H-69): el implementador no los modifica.
@@ -188,13 +194,14 @@ public class RefreshCookieTests(ApiFactory factory)
         var result = await Login(account);
 
         result.Status.Should().Be(HttpStatusCode.OK);
-        var refresh = result.Data.GetProperty("refreshToken").GetString()!;
-        refresh.Should().NotBeNullOrEmpty("el cuerpo no cambia todavía");
+        result.Data.GetProperty("accessToken").GetString().Should().NotBeNullOrEmpty();
+        result.Data.TryGetProperty("refreshToken", out _).Should().BeFalse("solo viaja en la cookie (1an3cktg5zk)");
         result.Data.TryGetProperty("refreshTokenExpiresAt", out _).Should().BeFalse("la caducidad no entra en el contrato");
 
         var cookie = RefreshCookie(result);
         cookie.Should().NotBeNull();
-        CookieValue(cookie!).Should().Be(refresh);
+        var refresh = CookieValue(cookie!);
+        refresh.Should().NotBeNullOrEmpty();
         Attributes(cookie!).Should().Contain(["httponly", "samesite=strict", "path=/api/v1/auth"]);
         Attributes(cookie!).Should().NotContain("secure", "en Development la API va por HTTP");
         Expires(cookie!).UtcDateTime.Should().BeCloseTo(await StoredExpiryAsync(account.Org, refresh), TimeSpan.FromSeconds(2));
@@ -235,10 +242,11 @@ public class RefreshCookieTests(ApiFactory factory)
             new { mfaTicket = ticket, code = Totp(account.AuthenticatorKey!) });
 
         result.Status.Should().Be(HttpStatusCode.OK);
+        result.Data.TryGetProperty("refreshToken", out _).Should().BeFalse();
         var cookie = RefreshCookie(result);
         cookie.Should().NotBeNull();
-        CookieValue(cookie!).Should().Be(result.Data.GetProperty("refreshToken").GetString());
         Attributes(cookie!).Should().Contain(["httponly", "samesite=strict", "path=/api/v1/auth"]);
+        (await RefreshWithCookie(account.Org, CookieValue(cookie!))).Status.Should().Be(HttpStatusCode.OK, "es el token de la sesión");
     }
 
     // ── Registro y refresh ────────────────────────────────────────────────
@@ -260,26 +268,27 @@ public class RefreshCookieTests(ApiFactory factory)
         });
 
         result.Status.Should().Be(HttpStatusCode.OK);
+        result.Data.TryGetProperty("refreshToken", out _).Should().BeFalse();
         var cookie = RefreshCookie(result);
         cookie.Should().NotBeNull();
-        CookieValue(cookie!).Should().Be(result.Data.GetProperty("refreshToken").GetString());
+        (await RefreshWithCookie(TestData.OrgA, CookieValue(cookie!))).Status.Should().Be(HttpStatusCode.OK, "es el token de la sesión");
     }
 
     [Fact]
     public async Task El_refresh_fija_la_cookie_nueva()
     {
         var account = await AccountAsync();
-        var first = (await Login(account)).Data.GetProperty("refreshToken").GetString()!;
+        var first = CookieValue(RefreshCookie(await Login(account))!);
 
-        var result = await Api.SendAsync(HttpMethod.Post, $"{Auth}/refresh-token", account.Org, token: null,
-            new { refreshToken = first });
+        var result = await RefreshWithCookie(account.Org, first);
 
         result.Status.Should().Be(HttpStatusCode.OK);
-        var renewed = result.Data.GetProperty("refreshToken").GetString()!;
-        renewed.Should().NotBe(first);
+        result.Data.GetProperty("accessToken").GetString().Should().NotBeNullOrEmpty();
+        result.Data.TryGetProperty("refreshToken", out _).Should().BeFalse();
         var cookie = RefreshCookie(result);
         cookie.Should().NotBeNull();
-        CookieValue(cookie!).Should().Be(renewed);
+        var renewed = CookieValue(cookie!);
+        renewed.Should().NotBe(first);
         Attributes(cookie!).Should().Contain(["httponly", "samesite=strict", "path=/api/v1/auth"]);
         Expires(cookie!).UtcDateTime.Should().BeCloseTo(await StoredExpiryAsync(account.Org, renewed), TimeSpan.FromSeconds(2));
     }
@@ -298,7 +307,8 @@ public class RefreshCookieTests(ApiFactory factory)
         result.ShouldBeEnvelope(success: true);
         var cookie = RefreshCookie(result);
         cookie.Should().NotBeNull();
-        CookieValue(cookie!).Should().NotBe(token).And.Be(result.Data.GetProperty("refreshToken").GetString());
+        CookieValue(cookie!).Should().NotBe(token);
+        (await IsRevokedAsync(account, CookieValue(cookie!))).Should().BeFalse("la cookie nueva es el token vivo");
         (await IsRevokedAsync(account, token)).Should().BeTrue("el token usado se rota");
 
         var reused = await RefreshWithCookie(account.Org, token);
@@ -350,7 +360,7 @@ public class RefreshCookieTests(ApiFactory factory)
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task Sin_cookie_ni_token_en_el_cuerpo_da_401_y_borra_la_cookie(bool emptyBody)
+    public async Task Sin_cookie_da_401_y_borra_la_cookie(bool emptyBody)
     {
         var account = await AccountAsync();
 
@@ -376,18 +386,107 @@ public class RefreshCookieTests(ApiFactory factory)
         (await IsRevokedAsync(account, fromBody)).Should().BeFalse();
     }
 
-    [Fact]
-    public async Task Sin_cookie_el_token_del_cuerpo_sigue_valiendo_sin_cabecera()
+    [Theory]
+    [InlineData(null)]
+    [InlineData("ReservArte")]
+    public async Task Sin_cookie_el_token_del_cuerpo_ya_no_vale(string? csrfHeader)
     {
-        // Compatibilidad hasta que la SPA use la cookie (869f6r6hc).
+        // Se retiró la compatibilidad con el cuerpo al pasar la SPA a la cookie (1an3cktg5zk).
         var account = await AccountAsync();
         var token = await StoredRefreshTokenAsync(account);
 
-        var result = await RefreshWithCookie(account.Org, cookieToken: null, csrfHeader: null, body: new { refreshToken = token });
+        var result = await RefreshWithCookie(account.Org, cookieToken: null, csrfHeader, body: new { refreshToken = token });
 
-        result.Status.Should().Be(HttpStatusCode.OK);
-        CookieValue(RefreshCookie(result)!).Should().Be(result.Data.GetProperty("refreshToken").GetString());
-        (await IsRevokedAsync(account, token)).Should().BeTrue();
+        result.Status.Should().Be(HttpStatusCode.Unauthorized);
+        result.ErrorCode.Should().Be("AUTH_REFRESH_INVALID");
+        IsDeletion(RefreshCookie(result)).Should().BeTrue();
+        (await IsRevokedAsync(account, token)).Should().BeFalse("no se ha usado");
+    }
+
+    // ── Callback OAuth (1an3cktg5zk) ──────────────────────────────────────
+
+    private const string SpaCallback = "http://localhost:3000/auth/callback";
+
+    /// <summary>
+    /// GET al callback OAuth como al volver del proveedor: con la cookie externa de Identity
+    /// (<c>IdentityConstants.ExternalScheme</c>) que dejaría el handler de Google, cifrada con el
+    /// mismo formato que usa la API, o sin ella si <paramref name="principal"/> es null.
+    /// </summary>
+    private async Task<HttpResponseMessage> CallbackAsync(Guid org, ClaimsPrincipal? principal)
+    {
+        using var client = Api.CreateClient(new WebApplicationFactoryClientOptions { AllowAutoRedirect = false, HandleCookies = false });
+        using var request = new HttpRequestMessage(HttpMethod.Get, $"{Auth}/external/callback");
+        request.Headers.Add("X-Organization-Id", org.ToString());
+        if (principal is not null)
+        {
+            var options = Api.Services.GetRequiredService<IOptionsMonitor<CookieAuthenticationOptions>>()
+                .Get(IdentityConstants.ExternalScheme);
+            var properties = new AuthenticationProperties();
+            properties.Items["returnUrl"] = SpaCallback;
+            properties.Items["scheme"] = "Google";
+            var ticket = new AuthenticationTicket(principal, properties, IdentityConstants.ExternalScheme);
+            request.Headers.Add("Cookie", $"{options.Cookie.Name}={options.TicketDataFormat.Protect(ticket)}");
+        }
+
+        return await client.SendAsync(request);
+    }
+
+    private static ClaimsPrincipal GooglePrincipal(string? email) =>
+        new(new ClaimsIdentity(
+            new[] { new Claim(ClaimTypes.NameIdentifier, $"google-{Guid.NewGuid():N}") }
+                .Concat(email is null ? [] : new[] { new Claim(ClaimTypes.Email, email) }),
+            "Google"));
+
+    private static string? RefreshCookie(HttpResponseMessage response) =>
+        response.Headers.TryGetValues("Set-Cookie", out var values)
+            ? values.SingleOrDefault(v => v.StartsWith("ra_refresh=", StringComparison.Ordinal))
+            : null;
+
+    [Fact]
+    public async Task El_callback_OAuth_fija_la_cookie_y_redirige_sin_tokens_en_la_URL()
+    {
+        var account = await AccountAsync();
+
+        using var response = await CallbackAsync(account.Org, GooglePrincipal(account.Email));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        response.Headers.Location!.OriginalString.Should().Be(SpaCallback, "sin fragmento ni query con tokens");
+        var cookie = RefreshCookie(response);
+        cookie.Should().NotBeNull();
+        Attributes(cookie!).Should().Contain(["httponly", "samesite=strict", "path=/api/v1/auth"]);
+        var token = CookieValue(cookie!);
+        Expires(cookie!).UtcDateTime.Should().BeCloseTo(await StoredExpiryAsync(account.Org, token), TimeSpan.FromSeconds(2));
+
+        // La SPA, ya en su origen, obtiene el access token con la cookie.
+        var session = await RefreshWithCookie(account.Org, token);
+        session.Status.Should().Be(HttpStatusCode.OK);
+        session.Data.GetProperty("accessToken").GetString().Should().NotBeNullOrEmpty();
+        session.Data.GetProperty("user").GetProperty("email").GetString().Should().Be(account.Email);
+    }
+
+    [Fact]
+    public async Task El_callback_sin_autenticacion_externa_redirige_con_error_y_sin_cookie()
+    {
+        var account = await AccountAsync();
+
+        using var response = await CallbackAsync(account.Org, principal: null);
+
+        response.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        response.Headers.Location!.OriginalString.Should().Be($"{SpaCallback}#error=external_auth_failed");
+        RefreshCookie(response).Should().BeNull();
+    }
+
+    [Fact]
+    public async Task El_callback_con_el_login_externo_fallido_redirige_con_el_codigo_y_sin_cookie()
+    {
+        // Sin vínculo previo ni email del proveedor, el login externo falla.
+        var account = await AccountAsync();
+
+        using var response = await CallbackAsync(account.Org, GooglePrincipal(email: null));
+
+        response.StatusCode.Should().Be(HttpStatusCode.Redirect);
+        response.Headers.Location!.OriginalString.Should().Be($"{SpaCallback}#error=GEN_VALIDATION_FAILED");
+        RefreshCookie(response).Should().BeNull();
     }
 
     // ── Logout (1an3cktg5zf) ──────────────────────────────────────────────

@@ -20,39 +20,47 @@ test.beforeEach(async ({ page }) => {
  */
 
 async function startSessionAs(page: Page, role: string) {
-  // Sin cookie de sesión (H-64): el refresh del arranque responde 401 y el logout, 200.
+  // Sesión por cookie (H-64), simulada: el refresh responde con la sesión hasta que se cierra.
+  let loggedOut = false;
   await page.route('**/api/v1/auth/refresh-token', (route) =>
-    route.fulfill({
-      status: 401,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        success: false,
-        data: null,
-        error: { code: 'AUTH_REFRESH_INVALID', message: 'stub', details: null },
-        meta: null,
-      }),
-    })
+    route.fulfill(
+      loggedOut
+        ? {
+            status: 401,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              success: false,
+              data: null,
+              error: { code: 'AUTH_REFRESH_INVALID', message: 'stub', details: null },
+              meta: null,
+            }),
+          }
+        : {
+            status: 200,
+            contentType: 'application/json',
+            body: JSON.stringify({
+              success: true,
+              data: {
+                accessToken: 'fake-access',
+                user: { id: 1, email: 'a@b.com', firstName: 'Ana', lastName: 'López', rol: role },
+                mfaRequired: false,
+                mfaTicket: null,
+              },
+              error: null,
+              meta: null,
+            }),
+          }
+    )
   );
-  await page.route('**/api/v1/auth/logout', (route) =>
-    route.fulfill({
+  await page.route('**/api/v1/auth/logout', (route) => {
+    loggedOut = true;
+    return route.fulfill({
       status: 200,
       contentType: 'application/json',
       body: JSON.stringify({ success: true, data: null, error: null, meta: null }),
-    })
-  );
-  await page.route('**/api/v1/account/me', (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: 'application/json',
-      body: JSON.stringify({
-        success: true,
-        data: { id: '1', email: 'a@b.com', role, organizationId: 'org' },
-        error: null,
-        meta: null,
-      }),
-    })
-  );
-  await page.goto('/auth/callback#access_token=fake-access&refresh_token=fake-refresh');
+    });
+  });
+  await page.goto('/auth/callback');
   await expect(page).toHaveURL('/mis-citas');
   // Navegación SPA (sin recargar): el usuario sigue en el store.
   await page.getByRole('link', { name: 'Mi cuenta' }).click();
@@ -79,25 +87,7 @@ test.describe('Pantalla de Usuario', () => {
 
   test('el área privada no tiene Sidebar ni Header: solo el BottomNav', async ({ page }) => {
     await startSessionAs(page, 'Admin');
-    // Recarga: la sesión vuelve con la cookie del refresh token (H-64), simulada aquí.
-    await page.route('**/api/v1/auth/refresh-token', (route) =>
-      route.fulfill({
-        status: 200,
-        contentType: 'application/json',
-        body: JSON.stringify({
-          success: true,
-          data: {
-            accessToken: 'fake-access',
-            refreshToken: 'fake-refresh',
-            user: { id: 1, email: 'a@b.com', firstName: 'Ana', lastName: 'López', rol: 'Admin' },
-            mfaRequired: false,
-            mfaTicket: null,
-          },
-          error: null,
-          meta: null,
-        }),
-      })
-    );
+    // Recarga: la sesión vuelve con la cookie del refresh token (H-64), simulada en startSessionAs.
     await page.goto('/servicios');
     await expect(page).toHaveURL('/servicios');
 

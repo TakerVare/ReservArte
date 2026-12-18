@@ -18,7 +18,6 @@ export interface AuthUser {
 interface LoginPayload {
   user?: AuthUser | null;
   accessToken?: string | null;
-  refreshToken?: string | null;
   mfaRequired?: boolean;
   /** Ticket intermedio de 2FA (canjeable en /auth/mfa/verify). */
   mfaTicket?: string | null;
@@ -46,9 +45,8 @@ export const useAuthStore = defineStore('auth', {
   state: () => ({
     user: null as AuthUser | null,
     accessToken: null as string | null,
-    // El refresh token NO se guarda nunca en el cliente: viaja en la cookie
-    // httpOnly que el backend fija en el login/registro.
-    refreshToken: null as string | null,
+    // El refresh token no vive en el cliente: viaja en la cookie httpOnly
+    // que el backend fija en el login/registro (1an3cktg5zk).
     isAuthenticated: false,
     mfaRequired: false,
     mfaTicket: null as string | null,
@@ -85,7 +83,6 @@ export const useAuthStore = defineStore('auth', {
 
       this.user = payload.user ?? null;
       this.accessToken = payload.accessToken ?? null;
-      this.refreshToken = payload.refreshToken ?? null;
       this.isAuthenticated = true;
       setAccessToken(this.accessToken);
     },
@@ -112,7 +109,6 @@ export const useAuthStore = defineStore('auth', {
     clearSession() {
       this.user = null;
       this.accessToken = null;
-      this.refreshToken = null;
       this.isAuthenticated = false;
       this.mfaRequired = false;
       this.mfaTicket = null;
@@ -183,14 +179,9 @@ export const useAuthStore = defineStore('auth', {
      * login normal, aquí los tokens NO estaban en el store (el login con
      * mfaRequired solo dejó el ticket), así que llegan como parámetro.
      */
-    setMfaVerified(payload: {
-      user?: AuthUser | null;
-      accessToken?: string | null;
-      refreshToken?: string | null;
-    }) {
+    setMfaVerified(payload: { user?: AuthUser | null; accessToken?: string | null }) {
       this.user = payload.user ?? null;
       this.accessToken = payload.accessToken ?? null;
-      this.refreshToken = payload.refreshToken ?? null;
       this.mfaRequired = false;
       this.mfaTicket = null;
       this.isAuthenticated = true;

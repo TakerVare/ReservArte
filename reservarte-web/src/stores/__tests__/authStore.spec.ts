@@ -61,13 +61,22 @@ describe('authStore', () => {
   it('login deja el access token en memoria para el interceptor y nada en localStorage', () => {
     const store = useAuthStore();
 
-    store.login({ user, accessToken: 'jwt-1', refreshToken: 'refresh-1' });
+    store.login({ user, accessToken: 'jwt-1' });
 
     expect(store.isAuthenticated).toBe(true);
     expect(store.user).toEqual(user);
     expect(store.accessToken).toBe('jwt-1');
     expect(getAccessToken()).toBe('jwt-1');
     expect(localStorage.length).toBe(0);
+  });
+
+  it('el store no guarda el refresh token: va en la cookie httpOnly (1an3cktg5zk)', () => {
+    const store = useAuthStore();
+
+    store.login({ user, accessToken: 'jwt-1' });
+
+    expect(Object.keys(store.$state)).not.toContain('refreshToken');
+    expect(JSON.stringify(store.$state)).not.toMatch(/refresh/i);
   });
 
   it('login con 2FA pendiente deja el ticket y no autentica ni guarda nada', () => {
@@ -87,7 +96,7 @@ describe('authStore', () => {
     const store = useAuthStore();
     store.login({ mfaRequired: true, mfaTicket: 'ticket-1' });
 
-    store.setMfaVerified({ user, accessToken: 'jwt-2', refreshToken: 'refresh-2' });
+    store.setMfaVerified({ user, accessToken: 'jwt-2' });
 
     expect(store.isAuthenticated).toBe(true);
     expect(store.mfaRequired).toBe(false);
@@ -193,7 +202,7 @@ describe('refreshAccessToken (1an3cktg5zj)', () => {
 describe('logout', () => {
   it('cierra la sesión en la API y limpia el estado', async () => {
     const store = useAuthStore();
-    store.login({ user, accessToken: 'jwt-1', refreshToken: 'refresh-1' });
+    store.login({ user, accessToken: 'jwt-1' });
 
     await store.logout();
 
@@ -201,7 +210,6 @@ describe('logout', () => {
     expect(store.$state).toMatchObject({
       user: null,
       accessToken: null,
-      refreshToken: null,
       isAuthenticated: false,
       mfaRequired: false,
       mfaTicket: null,

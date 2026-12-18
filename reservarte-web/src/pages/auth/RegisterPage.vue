@@ -55,7 +55,6 @@ async function handleSubmit(payload: {
     authStore.login({
       user: result.user,
       accessToken: result.accessToken,
-      refreshToken: result.refreshToken,
       mfaRequired: result.mfaRequired,
       mfaTicket: result.mfaTicket,
     });

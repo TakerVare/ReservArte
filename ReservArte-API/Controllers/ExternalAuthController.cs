@@ -1,8 +1,10 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Authentication;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.RateLimiting;
+using ReservArte.API.Auth;
 using ReservArte.API.Extensions;
 using ReservArte.Application.Interfaces;
 using ReservArte.Domain.Interfaces;
@@ -31,19 +33,22 @@ public class ExternalAuthController : ApiControllerBase
     private readonly IAuthenticationSchemeProvider _schemeProvider;
     private readonly IConfiguration _configuration;
     private readonly ILogger<ExternalAuthController> _logger;
+    private readonly IHostEnvironment _environment;
 
     public ExternalAuthController(
         IAuthService authService,
         ICurrentOrganizationService currentOrganization,
         IAuthenticationSchemeProvider schemeProvider,
         IConfiguration configuration,
-        ILogger<ExternalAuthController> logger)
+        ILogger<ExternalAuthController> logger,
+        IHostEnvironment environment)
     {
         _authService = authService;
         _currentOrganization = currentOrganization;
         _schemeProvider = schemeProvider;
         _configuration = configuration;
         _logger = logger;
+        _environment = environment;
     }
 
     /// <summary>
@@ -90,8 +95,9 @@ public class ExternalAuthController : ApiControllerBase
 
     /// <summary>
     /// Retorno tras el IdP: lee el principal externo de la cookie efímera,
-    /// resuelve/crea/vincula el usuario y redirige a la SPA con los tokens
-    /// en el fragmento de URL (no llega a logs de servidor).
+    /// resuelve/crea/vincula el usuario y redirige a la SPA. El refresh token
+    /// viaja en la cookie httpOnly que se fija aquí (1an3cktg5zk, D-17): la
+    /// URL ya no lleva tokens, ni en el éxito ni en los errores.
     /// </summary>
     [HttpGet("callback")]
     public async Task<IActionResult> Callback()
@@ -138,11 +144,10 @@ public class ExternalAuthController : ApiControllerBase
             return Redirect($"{target}#error={Uri.EscapeDataString(result.ErrorCode!)}");
         }
 
-        var fragment =
-            $"#access_token={Uri.EscapeDataString(result.Data!.AccessToken)}" +
-            $"&refresh_token={Uri.EscapeDataString(result.Data.RefreshToken)}";
-
-        return Redirect($"{target}{fragment}");
+        RefreshTokenCookie.Append(HttpContext.Response, result.Data!.RefreshToken,
+            result.Data.RefreshTokenExpiresAt, secure: !_environment.IsDevelopment());
+        // 302: el navegador vuelve con GET, como el reto del proveedor.
+        return Redirect(target);
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────
