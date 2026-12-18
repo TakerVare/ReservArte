@@ -92,9 +92,37 @@ async function startSessionAs(
     if (request.method() === 'PUT') {
       const body = request.postDataJSON();
       calls.whatsappPuts.push(body);
+      if (body.provider === 'meta' && !body.metaPhoneNumberId) {
+        return route.fulfill(
+          fail(400, 'GEN_VALIDATION_FAILED', 'Datos no válidos.', [
+            {
+              field: 'metaPhoneNumberId',
+              code: 'MetaPhoneNumberIdRequired',
+              message: 'Falta el identificador.',
+            },
+          ])
+        );
+      }
+      if (body.provider === 'meta' && !body.metaAccessToken && !savedWhatsapp.metaTokenConfigured) {
+        return route.fulfill(
+          fail(400, 'GEN_VALIDATION_FAILED', 'Datos no válidos.', [
+            {
+              field: 'metaAccessToken',
+              code: 'MetaAccessTokenRequired',
+              message: 'Falta el token.',
+            },
+          ])
+        );
+      }
       savedWhatsapp = {
         ...savedWhatsapp,
         provider: body.provider,
+        ...(body.provider === 'meta'
+          ? {
+              metaPhoneNumberId: body.metaPhoneNumberId,
+              metaTokenConfigured: savedWhatsapp.metaTokenConfigured || !!body.metaAccessToken,
+            }
+          : {}),
         wahaRiskAcceptedAt: body.acceptWahaRisk
           ? '2026-12-16T10:00:00Z'
           : savedWhatsapp.wahaRiskAcceptedAt,
@@ -390,6 +418,139 @@ test.describe('Configuración del centro', () => {
         .disableRules(['color-contrast'])
         .analyze();
       expect(results.violations).toEqual([]);
+    });
+  });
+
+  test.describe('Credenciales de Meta', () => {
+    const META_SAVED = {
+      ...WHATSAPP_DEFAULTS,
+      provider: 'meta',
+      metaPhoneNumberId: '1234567890',
+      metaTokenConfigured: true,
+    };
+    const META_STATUS = '**/api/v1/organization/whatsapp/meta/status';
+
+    async function pickMeta(page: Page) {
+      await page.getByLabel('Proveedor de WhatsApp').click();
+      await page.getByRole('option', { name: 'API oficial de Meta' }).click();
+    }
+
+    test('elegir Meta no guarda: el PUT lo hace el formulario con identificador y token', async ({
+      page,
+    }) => {
+      const calls = await startSessionAs(page, 'Admin');
+      await openSettings(page);
+      await pickMeta(page);
+      await expect(page.getByLabel('Identificador del número')).toBeVisible();
+      expect(calls.whatsappPuts).toEqual([]);
+
+      await page.getByLabel('Identificador del número').fill('1234567890');
+      await page.getByLabel('Token de acceso').fill('EAAB-secreto');
+      await page.getByRole('button', { name: 'Guardar credenciales' }).click();
+      await expect(page.getByText('Credenciales de Meta guardadas.')).toBeVisible();
+      expect(calls.whatsappPuts).toEqual([
+        {
+          provider: 'meta',
+          metaPhoneNumberId: '1234567890',
+          metaAccessToken: 'EAAB-secreto',
+          acceptWahaRisk: false,
+        },
+      ]);
+      await expect(page.getByLabel('Token de acceso')).toHaveValue('');
+    });
+
+    test('un identificador con letras se rechaza en su campo sin llamar a la API', async ({
+      page,
+    }) => {
+      const calls = await startSessionAs(page, 'Admin');
+      await openSettings(page);
+      await pickMeta(page);
+      await page.getByLabel('Identificador del número').fill('abc-123');
+      await page.getByLabel('Token de acceso').fill('EAAB-secreto');
+      await page.getByRole('button', { name: 'Guardar credenciales' }).click();
+      await expect(page.getByText('El identificador solo lleva dígitos.')).toBeVisible();
+      expect(calls.whatsappPuts).toEqual([]);
+    });
+
+    test('sin token guardado, el token es obligatorio en su campo', async ({ page }) => {
+      const calls = await startSessionAs(page, 'Admin');
+      await openSettings(page);
+      await pickMeta(page);
+      await page.getByLabel('Identificador del número').fill('123');
+      await page.getByRole('button', { name: 'Guardar credenciales' }).click();
+      await expect(page.getByText('Indica el token de acceso.')).toBeVisible();
+      expect(calls.whatsappPuts).toEqual([]);
+    });
+
+    test('un 400 con detalles de la API sale en el campo del token', async ({ page }) => {
+      await startSessionAs(page, 'Admin');
+      await page.route(WHATSAPP, (route) =>
+        route.request().method() === 'PUT'
+          ? route.fulfill(
+              fail(400, 'GEN_VALIDATION_FAILED', 'Datos no válidos.', [
+                {
+                  field: 'metaAccessToken',
+                  code: 'MetaAccessTokenRequired',
+                  message: 'Falta el token en el servidor.',
+                },
+              ])
+            )
+          : route.fulfill(ok(WHATSAPP_DEFAULTS))
+      );
+      await openSettings(page);
+      await pickMeta(page);
+      await page.getByLabel('Identificador del número').fill('123');
+      await page.getByLabel('Token de acceso').fill('x');
+      await page.getByRole('button', { name: 'Guardar credenciales' }).click();
+      await expect(page.getByText('Falta el token en el servidor.')).toBeVisible();
+    });
+
+    test('con Meta guardado, guardar sin token conserva el guardado (el PUT va sin token)', async ({
+      page,
+    }) => {
+      const calls = await startSessionAs(page, 'Admin', META_SAVED);
+      await openSettings(page);
+      await expect(page.getByLabel('Identificador del número')).toHaveValue('1234567890');
+      await expect(page.getByLabel('Token de acceso')).toHaveValue('');
+      await page.getByLabel('Identificador del número').fill('555');
+      await page.getByRole('button', { name: 'Guardar credenciales' }).click();
+      await expect(page.getByText('Credenciales de Meta guardadas.')).toBeVisible();
+      expect(calls.whatsappPuts).toEqual([
+        {
+          provider: 'meta',
+          metaPhoneNumberId: '555',
+          metaAccessToken: null,
+          acceptWahaRisk: false,
+        },
+      ]);
+    });
+
+    test('comprueba la conexión: conectada e inválida', async ({ page }) => {
+      await startSessionAs(page, 'Admin', META_SAVED);
+      let state: unknown = { status: 'connected', displayPhoneNumber: '+34 600 000 000' };
+      await page.route(META_STATUS, (route) => route.fulfill(ok(state)));
+      await openSettings(page);
+      await page.getByRole('button', { name: 'Comprobar conexión' }).click();
+      await expect(page.getByText('Conectado: +34 600 000 000')).toBeVisible();
+      state = { status: 'invalid_credentials', displayPhoneNumber: null };
+      await page.getByRole('button', { name: 'Comprobar conexión' }).click();
+      await expect(page.getByText('Credenciales no válidas')).toBeVisible();
+    });
+
+    test('el formulario de Meta cumple WCAG 2.1 AA, también con errores', async ({ page }) => {
+      await startSessionAs(page, 'Admin');
+      await openSettings(page);
+      await pickMeta(page);
+      await expect(page.getByLabel('Token de acceso')).toBeVisible();
+      const axe = () =>
+        new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+          .disableRules(['color-contrast'])
+          .analyze();
+      expect((await axe()).violations).toEqual([]);
+      await page.getByRole('button', { name: 'Guardar credenciales' }).click();
+      await expect(page.getByText('Indica el identificador del número.')).toBeVisible();
+      expect((await axe()).violations).toEqual([]);
     });
   });
 

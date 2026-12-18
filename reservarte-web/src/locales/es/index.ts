@@ -656,6 +656,25 @@ export default {
           expired: 'El código QR ha caducado. Vuelve a vincular el número.',
         },
       },
+      meta: {
+        title: 'Credenciales de Meta',
+        phoneId: 'Identificador del número',
+        token: 'Token de acceso',
+        tokenKept: 'Déjalo vacío para conservar el token guardado.',
+        tokenNeeded: 'Aún no hay un token guardado: pégalo aquí.',
+        save: 'Guardar credenciales',
+        check: 'Comprobar conexión',
+        done: 'Credenciales de Meta guardadas.',
+        status: {
+          connected: 'Conectado: {number}',
+          invalid: 'Credenciales no válidas',
+          notConfigured: 'Sin configurar',
+          error: 'No se ha podido comprobar la conexión. Inténtalo de nuevo.',
+        },
+        errors: {
+          save: 'No se han podido guardar las credenciales de WhatsApp.',
+        },
+      },
       risk: {
         title: 'WAHA no es un servicio oficial',
         description:

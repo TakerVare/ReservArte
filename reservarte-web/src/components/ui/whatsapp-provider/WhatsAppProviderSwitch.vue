@@ -9,7 +9,7 @@ import type { WhatsAppProvider, WhatsAppSettings } from '@features/whatsapp/type
 
 /**
  * Selector del proveedor de WhatsApp del centro (H-51, H-70). Al pasar a WAHA pide
- * aceptar el riesgo antes de emitir `submit`. Presentacional: guarda quien lo usa;
+ * aceptar el riesgo antes de emitir `submit`; al elegir Meta solo emite `metaPicked`. Presentacional: guarda quien lo usa;
  * si el guardado falla (`busy` vuelve a false sin cambiar `settings`), el selector
  * vuelve al valor guardado.
  */
@@ -17,7 +17,10 @@ const props = withDefaults(defineProps<{ settings: WhatsAppSettings; busy?: bool
   busy: false,
 });
 
-const emit = defineEmits<{ submit: [provider: WhatsAppProvider, acceptWahaRisk: boolean] }>();
+const emit = defineEmits<{
+  submit: [provider: WhatsAppProvider, acceptWahaRisk: boolean];
+  metaPicked: [picked: boolean];
+}>();
 
 const { t } = useI18n();
 
@@ -58,7 +61,9 @@ watch(
 );
 
 watch(selected, (value) => {
-  if (value === props.settings.provider) return;
+  // Meta no se guarda al elegirlo: el formulario de credenciales hace el PUT.
+  emit('metaPicked', value === 'meta');
+  if (value === 'meta' || value === props.settings.provider) return;
   if (value === 'waha') {
     confirmed.value = false;
     riskOpen.value = true;
