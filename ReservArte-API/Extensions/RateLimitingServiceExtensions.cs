@@ -13,6 +13,8 @@ public static class RateLimitingServiceExtensions
     public const string LoginPolicy = "auth-login";
     public const string MfaVerifyPolicy = "auth-mfa-verify";
     public const string AppointmentLinksPolicy = "appointment-links";
+    public const string RegisterPolicy = "auth-register";
+    public const string ExternalChallengePolicy = "auth-external-challenge";
 
     /// <summary>
     /// Rate limiting nativo de .NET 8 (vol. 1 §4.4.3): protege los endpoints
@@ -30,6 +32,9 @@ public static class RateLimitingServiceExtensions
             .BindConfiguration(RateLimitingOptions.SectionName)
             .Validate(o => o.LoginPerHour > 0, "RateLimiting:LoginPerHour debe ser mayor que 0.")
             .Validate(o => o.MfaVerifyPerHour > 0, "RateLimiting:MfaVerifyPerHour debe ser mayor que 0.")
+            .Validate(o => o.RegisterPerDay > 0, "RateLimiting:RegisterPerDay debe ser mayor que 0.")
+            .Validate(o => o.OAuthChallengePerHour > 0, "RateLimiting:OAuthChallengePerHour debe ser mayor que 0.")
+            .Validate(o => o.GlobalPerMinute > 0, "RateLimiting:GlobalPerMinute debe ser mayor que 0.")
             .ValidateOnStart();
 
         // Los límites se leen al construir las opciones del limitador, ya con la configuración cargada.
@@ -65,6 +70,43 @@ public static class RateLimitingServiceExtensions
                         PermitLimit = 30,
                         Window = TimeSpan.FromHours(1),
                     }));
+
+            options.AddPolicy(RegisterPolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: GetClientIp(context),
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = limits.Value.RegisterPerDay,
+                        Window = TimeSpan.FromDays(1),
+                    }));
+
+            options.AddPolicy(ExternalChallengePolicy, context =>
+                RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: GetClientIp(context),
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = limits.Value.OAuthChallengePerHour,
+                        Window = TimeSpan.FromHours(1),
+                    }));
+
+            // Límite global por IP para todo /api/* (el health queda fuera)
+            options.GlobalLimiter = PartitionedRateLimiter.Create<HttpContext, string>(context =>
+            {
+                var path = context.Request.Path;
+                if (!path.StartsWithSegments("/api")
+                    || path.StartsWithSegments("/api/v1/health"))
+                {
+                    return RateLimitPartition.GetNoLimiter("sin-limite");
+                }
+
+                return RateLimitPartition.GetFixedWindowLimiter(
+                    partitionKey: GetClientIp(context),
+                    factory: _ => new FixedWindowRateLimiterOptions
+                    {
+                        PermitLimit = limits.Value.GlobalPerMinute,
+                        Window = TimeSpan.FromMinutes(1),
+                    });
+            });
 
             // Respuesta unificada al superar el límite: 429 + envelope
             options.OnRejected = async (context, cancellationToken) =>
