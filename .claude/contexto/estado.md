@@ -43,6 +43,7 @@
 ## Tarea en curso
 
 **En sesión (18-dic, Ubuntu): `869fpqh6n`**, subir las dependencias de la SPA dentro de rango (npm audit 42 → 11; rama `feature/869fpqh6n-actualizar-dependencias-spa`). La migración a zod 4 queda en `1an3ckthe1j`.
+**PR #219 abierto, esperando la revisión de Guillermo** (unit 388/388, E2E Chromium 124/124, `verify.sh frontend` OK). Tras fusionar: `npm ci` en cada equipo.
 
 **Ninguna en sesión. Fábrica REANUDADA el 17-dic por la noche** (estuvo en pausa desde las 09:21; pausa: `touch ~/ia-local/agente/PAUSA`).
 **Área de usuario (H-71) atomizada el 17-dic, todo con `agente-listo`:** API `1an3ckthc93`-`c96` (perfil, contraseña, consentimientos,
