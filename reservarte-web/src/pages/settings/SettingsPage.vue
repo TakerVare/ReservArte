@@ -9,6 +9,7 @@ import { Text } from '@components/ui/text';
 import { SettingsForm } from '@components/ui/settings-form';
 import { ReminderSettingsForm } from '@components/ui/reminder-settings-form';
 import { WhatsAppProviderSwitch } from '@components/ui/whatsapp-provider';
+import { WahaLinkPanel } from '@components/ui/whatsapp-waha';
 import { ApiRequestError } from '@lib/api/request';
 import { useOrganizationStore } from '@stores/organizationStore';
 import { useUiStore } from '@stores/uiStore';
@@ -259,6 +260,7 @@ async function save(values: SettingsFormValues) {
               :busy="whatsappBusy"
               @submit="saveWhatsApp"
             />
+            <WahaLinkPanel v-if="whatsapp?.provider === 'waha'" class="pt-6" />
           </template>
         </template>
       </div>
