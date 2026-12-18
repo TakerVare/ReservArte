@@ -51,6 +51,13 @@ supresión por email al centro; Claude, `fusion-manual`, en cadena) y SPA `1an3c
 manual** (para no atascar la cadena); los que no estén bien vuelven a la fábrica con «Correcciones de la revisión». **CRUD de
 categorías** `1an3ckthc8d` dividida: `1an3ckthcam` (`categories.api.ts`, local con tests de Claude: 9 + tipos, 13/13 mutaciones) y
 `1an3ckthcan` (pantalla `/categorias` y entrada en el Área de administración, Claude), con `agente-listo`. #209 (`5zj`) fusionado.
+**Balance de la noche del 17 al 18-dic (revisión delegada):** fusionados solos #210 (`c97`), #211 (`cam`), #212 (`5xy`) y #215
+(`5xz`, segunda versión); fusionados por Claude tras revisión y CI verde #214 (`5yb`, límites; aviso en `869f74u8w`: la IP real es
+imprescindible antes de producción), #216 (`5yd`) y #217 (`5ye`; los dos `BadRequest` que quedan, anotados en `869en8a17`). #213
+(`5xz`, primera versión) cerrado: un guardado fallido de Meta cerraba el formulario (corregido en #215). `5zk` falló por alcance
+(error de la atomización: `authStore.spec.ts` sin ruta explícita), corregido y rehecho: **#218 espera a Guillermo**, revisado y con CI
+verde; antes de fusionarlo, probar a mano el login con Google (pasos en el comentario del PR). Tope de Claude del 18-dic agotado a
+las 03:12: la cadena de la API del área de usuario (`c93`…) y la pantalla de categorías (`can`) empiezan el 19-dic a las 00:00.
 #202, #206 y #207, fusionados el 17-dic; #202 probado a mano por Guillermo
 en el Ubuntu (17-dic): con sesión, recargar la conserva; tras cerrarla, recargar no la recupera.
 
