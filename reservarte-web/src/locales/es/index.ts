@@ -634,7 +634,22 @@ export default {
       errors: {
         load: 'No se ha podido cargar la configuración de WhatsApp.',
         save: 'No se ha podido guardar el proveedor de WhatsApp.',
+        saveMeta: 'No se han podido guardar las credenciales de Meta.',
         noWahaServer: 'Tu centro aún no tiene un servidor de WAHA asignado',
+      },
+      meta: {
+        title: 'Credenciales de Meta',
+        phoneId: 'Identificador del número',
+        token: 'Token de acceso',
+        tokenKept: 'Token guardado',
+        tokenHint: 'Pega el token de acceso permanente de tu aplicación de Meta.',
+        tokenHintKept: 'Déjalo vacío para conservar el token guardado.',
+        save: 'Guardar',
+        check: 'Comprobar conexión',
+        connected: 'Conectado: {number}',
+        invalid: 'Credenciales no válidas',
+        notConfigured: 'Sin configurar',
+        checkError: 'No se ha podido comprobar la conexión. Inténtalo de nuevo.',
       },
       waha: {
         title: 'Número de WhatsApp',

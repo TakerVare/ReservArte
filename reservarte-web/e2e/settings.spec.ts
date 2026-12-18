@@ -92,9 +92,34 @@ async function startSessionAs(
     if (request.method() === 'PUT') {
       const body = request.postDataJSON();
       calls.whatsappPuts.push(body);
+      // Como la API real: con Meta exige identificador, y token si no hay uno guardado.
+      if (body.provider === 'meta' && !body.metaPhoneNumberId) {
+        return route.fulfill(
+          fail(400, 'GEN_VALIDATION_FAILED', 'Datos no válidos.', [
+            {
+              field: 'metaPhoneNumberId',
+              code: 'MetaPhoneNumberIdRequired',
+              message: 'El identificador es obligatorio.',
+            },
+          ])
+        );
+      }
+      if (body.provider === 'meta' && !body.metaAccessToken && !savedWhatsapp.metaTokenConfigured) {
+        return route.fulfill(
+          fail(400, 'GEN_VALIDATION_FAILED', 'Datos no válidos.', [
+            {
+              field: 'metaAccessToken',
+              code: 'MetaAccessTokenRequired',
+              message: 'Falta el token.',
+            },
+          ])
+        );
+      }
       savedWhatsapp = {
         ...savedWhatsapp,
         provider: body.provider,
+        metaPhoneNumberId: body.metaPhoneNumberId ?? savedWhatsapp.metaPhoneNumberId,
+        metaTokenConfigured: savedWhatsapp.metaTokenConfigured || !!body.metaAccessToken,
         wahaRiskAcceptedAt: body.acceptWahaRisk
           ? '2026-12-16T10:00:00Z'
           : savedWhatsapp.wahaRiskAcceptedAt,
@@ -368,6 +393,197 @@ test.describe('Configuración del centro', () => {
         'Tu centro aún no tiene un servidor de WAHA asignado'
       );
       await expect(page.getByLabel('Proveedor de WhatsApp')).toContainText('Sin WhatsApp');
+    });
+
+    test.describe('Meta', () => {
+      const META_SAVED = {
+        ...WHATSAPP_DEFAULTS,
+        provider: 'meta',
+        metaPhoneNumberId: '1234567890',
+        metaTokenConfigured: true,
+      };
+      const META_STATUS = '**/api/v1/organization/whatsapp/meta/status';
+
+      async function pickMeta(page: Page) {
+        await page.getByLabel('Proveedor de WhatsApp').click();
+        await page.getByRole('option', { name: 'API oficial de Meta' }).click();
+      }
+
+      test('elegir Meta muestra el formulario sin guardar nada y el PUT lleva todo junto', async ({
+        page,
+      }) => {
+        const calls = await startSessionAs(page, 'Admin');
+        await openSettings(page);
+        await expect(page.getByLabel('Identificador del número')).toHaveCount(0);
+
+        await pickMeta(page);
+        await expect(page.getByLabel('Identificador del número')).toBeVisible();
+        expect(calls.whatsappPuts).toEqual([]);
+
+        await page.getByLabel('Identificador del número').fill('1234567890');
+        await page.getByLabel('Token de acceso').fill('EAAB-secreto');
+        await page.getByRole('button', { name: 'Guardar', exact: true }).last().click();
+
+        await expect(page.locator('[data-type="success"]')).toContainText(
+          'Proveedor de WhatsApp guardado.'
+        );
+        expect(calls.whatsappPuts).toEqual([
+          {
+            provider: 'meta',
+            metaPhoneNumberId: '1234567890',
+            metaAccessToken: 'EAAB-secreto',
+            acceptWahaRisk: false,
+          },
+        ]);
+        await expect(page.getByLabel('Proveedor de WhatsApp')).toContainText('API oficial de Meta');
+        await expect(page.getByLabel('Token de acceso')).toHaveValue('');
+      });
+
+      test('un identificador no numérico se rechaza en su campo sin llamar a la API', async ({
+        page,
+      }) => {
+        const calls = await startSessionAs(page, 'Admin');
+        await openSettings(page);
+        await pickMeta(page);
+        await page.getByLabel('Identificador del número').fill('abc-123');
+        await page.getByLabel('Token de acceso').fill('tok');
+        await page.getByRole('button', { name: 'Guardar', exact: true }).last().click();
+
+        await expect(page.getByText('El identificador solo lleva dígitos.')).toBeVisible();
+        expect(calls.whatsappPuts).toEqual([]);
+      });
+
+      test('sin token guardado el token es obligatorio y no se llama a la API', async ({
+        page,
+      }) => {
+        const calls = await startSessionAs(page, 'Admin');
+        await openSettings(page);
+        await pickMeta(page);
+        await page.getByLabel('Identificador del número').fill('123');
+        await page.getByRole('button', { name: 'Guardar', exact: true }).last().click();
+
+        await expect(page.getByText('Indica el token de acceso.')).toBeVisible();
+        expect(calls.whatsappPuts).toEqual([]);
+      });
+
+      test('guardar sin token conserva el guardado: el PUT va sin token', async ({ page }) => {
+        const calls = await startSessionAs(page, 'Admin', META_SAVED);
+        await openSettings(page);
+        await expect(page.getByLabel('Identificador del número')).toHaveValue('1234567890');
+        await expect(page.getByLabel('Token de acceso')).toHaveValue('');
+
+        await page.getByLabel('Identificador del número').fill('987654321');
+        await page.getByRole('button', { name: 'Guardar', exact: true }).last().click();
+
+        await expect(page.locator('[data-type="success"]')).toBeVisible();
+        expect(calls.whatsappPuts).toEqual([
+          {
+            provider: 'meta',
+            metaPhoneNumberId: '987654321',
+            metaAccessToken: null,
+            acceptWahaRisk: false,
+          },
+        ]);
+      });
+
+      test('un 400 deja el formulario, lo escrito y el selector en Meta, con el error en su campo', async ({
+        page,
+      }) => {
+        await startSessionAs(page, 'Admin');
+        await page.route(WHATSAPP, (route) =>
+          route.request().method() === 'PUT'
+            ? route.fulfill(
+                fail(400, 'GEN_VALIDATION_FAILED', 'Datos no válidos.', [
+                  {
+                    field: 'metaAccessToken',
+                    code: 'MetaAccessTokenRequired',
+                    message: 'El token de Meta es obligatorio.',
+                  },
+                ])
+              )
+            : route.fulfill(ok(WHATSAPP_DEFAULTS))
+        );
+        await openSettings(page);
+        await pickMeta(page);
+        await page.getByLabel('Identificador del número').fill('1234567890');
+        await page.getByLabel('Token de acceso').fill('tok');
+        await page.getByRole('button', { name: 'Guardar', exact: true }).last().click();
+
+        await expect(page.getByText('El token de Meta es obligatorio.')).toBeVisible();
+        await expect(page.getByLabel('Identificador del número')).toHaveValue('1234567890');
+        await expect(page.getByLabel('Token de acceso')).toHaveValue('tok');
+        await expect(page.getByLabel('Proveedor de WhatsApp')).toContainText('API oficial de Meta');
+      });
+
+      test('un 500 avisa y deja el formulario intacto', async ({ page }) => {
+        await startSessionAs(page, 'Admin');
+        await page.route(WHATSAPP, (route) =>
+          route.request().method() === 'PUT'
+            ? route.fulfill(fail(500, 'GEN_INTERNAL_ERROR', 'Error.'))
+            : route.fulfill(ok(WHATSAPP_DEFAULTS))
+        );
+        await openSettings(page);
+        await pickMeta(page);
+        await page.getByLabel('Identificador del número').fill('1234567890');
+        await page.getByLabel('Token de acceso').fill('tok');
+        await page.getByRole('button', { name: 'Guardar', exact: true }).last().click();
+
+        await expect(page.locator('[data-type="error"]')).toContainText(
+          'No se han podido guardar las credenciales de Meta.'
+        );
+        await expect(page.getByLabel('Identificador del número')).toHaveValue('1234567890');
+        await expect(page.getByLabel('Token de acceso')).toHaveValue('tok');
+        await expect(page.getByLabel('Proveedor de WhatsApp')).toContainText('API oficial de Meta');
+      });
+
+      test('cambiar a Sin WhatsApp oculta el formulario y guarda como siempre', async ({
+        page,
+      }) => {
+        const calls = await startSessionAs(page, 'Admin');
+        await openSettings(page);
+        await pickMeta(page);
+        await expect(page.getByLabel('Identificador del número')).toBeVisible();
+        await page.getByLabel('Proveedor de WhatsApp').click();
+        await page.getByRole('option', { name: 'Sin WhatsApp' }).click();
+        await expect(page.getByLabel('Identificador del número')).toHaveCount(0);
+        expect(calls.whatsappPuts).toEqual([]);
+      });
+
+      test('comprobar conexión muestra el número verificado', async ({ page }) => {
+        await startSessionAs(page, 'Admin', META_SAVED);
+        await page.route(META_STATUS, (route) =>
+          route.fulfill(ok({ status: 'connected', displayPhoneNumber: '+34 600 000 000' }))
+        );
+        await openSettings(page);
+        await page.getByRole('button', { name: 'Comprobar conexión' }).click();
+        await expect(page.getByRole('status').filter({ hasText: 'Conectado' })).toContainText(
+          '+34 600 000 000'
+        );
+      });
+
+      test('comprobar conexión con credenciales inválidas avisa', async ({ page }) => {
+        await startSessionAs(page, 'Admin', META_SAVED);
+        await page.route(META_STATUS, (route) =>
+          route.fulfill(ok({ status: 'invalid_credentials', displayPhoneNumber: null }))
+        );
+        await openSettings(page);
+        await page.getByRole('button', { name: 'Comprobar conexión' }).click();
+        await expect(
+          page.getByRole('alert').filter({ hasText: 'Credenciales no válidas' })
+        ).toBeVisible();
+      });
+
+      test('el formulario de Meta cumple WCAG 2.1 AA', async ({ page }) => {
+        await startSessionAs(page, 'Admin', META_SAVED);
+        await openSettings(page);
+        await expect(page.getByLabel('Identificador del número')).toBeVisible();
+
+        const results = await new AxeBuilder({ page })
+          .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+          .disableRules(['color-contrast'])
+          .analyze();
+        expect(results.violations).toEqual([]);
+      });
     });
 
     test('una Manager no ve la sección de WhatsApp', async ({ page }) => {

@@ -9,15 +9,21 @@ import type { WhatsAppProvider, WhatsAppSettings } from '@features/whatsapp/type
 
 /**
  * Selector del proveedor de WhatsApp del centro (H-51, H-70). Al pasar a WAHA pide
- * aceptar el riesgo antes de emitir `submit`. Presentacional: guarda quien lo usa;
+ * aceptar el riesgo antes de emitir `submit`. Elegir Meta (si no es el guardado) no
+ * guarda: emite `metaPicked(true)` para que se muestre el formulario de credenciales,
+ * que guarda con el identificador y el token juntos; mientras tanto el selector
+ * se queda en Meta, también si ese guardado falla. Presentacional: guarda quien lo usa;
  * si el guardado falla (`busy` vuelve a false sin cambiar `settings`), el selector
- * vuelve al valor guardado.
+ * vuelve al valor guardado (salvo con Meta pendiente).
  */
 const props = withDefaults(defineProps<{ settings: WhatsAppSettings; busy?: boolean }>(), {
   busy: false,
 });
 
-const emit = defineEmits<{ submit: [provider: WhatsAppProvider, acceptWahaRisk: boolean] }>();
+const emit = defineEmits<{
+  submit: [provider: WhatsAppProvider, acceptWahaRisk: boolean];
+  metaPicked: [picked: boolean];
+}>();
 
 const { t } = useI18n();
 
@@ -53,12 +59,18 @@ watch(
 watch(
   () => props.busy,
   (busy, was) => {
-    if (was && !busy) revert();
+    if (was && !busy && !metaPending()) revert();
   }
 );
 
+/** Meta elegido en el selector pero aún sin guardar: el formulario lo guarda. */
+function metaPending() {
+  return selected.value === 'meta' && props.settings.provider !== 'meta';
+}
+
 watch(selected, (value) => {
-  if (value === props.settings.provider) return;
+  emit('metaPicked', metaPending());
+  if (value === props.settings.provider || value === 'meta') return;
   if (value === 'waha') {
     confirmed.value = false;
     riskOpen.value = true;
