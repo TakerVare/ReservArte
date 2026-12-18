@@ -59,7 +59,12 @@ public class MfaController : ApiControllerBase
 
         // Genera una clave nueva (descarta cualquier secreto no confirmado
         // de un enable anterior) y la lee para construir la URI
-        await _userManager.ResetAuthenticatorKeyAsync(user);
+        var reset = await _userManager.ResetAuthenticatorKeyAsync(user);
+        if (!reset.Succeeded)
+        {
+            return IdentityFailure("regenerar la clave TOTP", user, reset);
+        }
+
         var key = await _userManager.GetAuthenticatorKeyAsync(user);
 
         var email = user.Email ?? user.UserName ?? "usuario";
@@ -112,7 +117,11 @@ public class MfaController : ApiControllerBase
                 null, Meta));
         }
 
-        await _userManager.SetTwoFactorEnabledAsync(user, true);
+        var enabled = await _userManager.SetTwoFactorEnabledAsync(user, true);
+        if (!enabled.Succeeded)
+        {
+            return IdentityFailure("activar el 2FA", user, enabled);
+        }
 
         // Códigos de recuperación de un solo uso: la ÚNICA vez que se
         // muestran es aquí. El usuario debe guardarlos; sirven para entrar
@@ -168,9 +177,18 @@ public class MfaController : ApiControllerBase
                 ErrorCodes.AuthInvalidCredentials, "El código no es válido.", null, Meta));
         }
 
-        await _userManager.SetTwoFactorEnabledAsync(user, false);
+        var disabled = await _userManager.SetTwoFactorEnabledAsync(user, false);
+        if (!disabled.Succeeded)
+        {
+            return IdentityFailure("desactivar el 2FA", user, disabled);
+        }
+
         // Invalida el secreto: reactivar exigirá un enable nuevo
-        await _userManager.ResetAuthenticatorKeyAsync(user);
+        var reset = await _userManager.ResetAuthenticatorKeyAsync(user);
+        if (!reset.Succeeded)
+        {
+            return IdentityFailure("invalidar la clave TOTP", user, reset);
+        }
 
         _logger.LogInformation("2FA desactivado para el usuario {UserId}", user.Id);
 
@@ -179,6 +197,16 @@ public class MfaController : ApiControllerBase
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────
+
+    /// <summary>500 GEN_INTERNAL_ERROR con aviso en el log cuando Identity no pudo guardar el cambio.</summary>
+    private IActionResult IdentityFailure(string operacion, User user, IdentityResult result)
+    {
+        _logger.LogWarning(
+            "No se pudo {Operacion} del usuario {UserId}: {Errores}",
+            operacion, user.Id, string.Join("; ", result.Errors.Select(e => e.Code)));
+
+        return Failure(ErrorCodes.GenInternalError, "No se pudo completar la operación. Inténtalo de nuevo.");
+    }
 
     private Task<User?> GetCurrentUserAsync()
     {
