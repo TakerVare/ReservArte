@@ -75,6 +75,8 @@ test.describe('Pantalla de Usuario', () => {
     await expect(page.getByRole('heading', { name: 'Área de administración' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Área de usuario' })).toBeVisible();
 
+    // «Categorías» es solo de Admin y Manager.
+    await expect(page.getByRole('link', { name: 'Categorías' })).toHaveCount(0);
     await page.getByRole('link', { name: 'Servicios' }).click();
     await expect(page).toHaveURL('/servicios');
   });
