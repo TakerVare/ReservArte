@@ -158,7 +158,12 @@ test.describe('Listado de citas del personal', () => {
       'aria-selected',
       'true'
     );
-    await expect.poll(() => ranges.length).toBeGreaterThan(1);
+    // Al entrar ya hay dos peticiones del día (aterrizaje en /citas y vuelta desde
+    // Mi cuenta, 1an3cktg5zm): se espera a la de la semana, no a un número.
+    const span = (u: URL) =>
+      (Date.parse(u.searchParams.get('to')!) - Date.parse(u.searchParams.get('from')!)) /
+      86_400_000;
+    await expect.poll(() => (ranges.length ? span(ranges.at(-1)!) : 0)).toBeGreaterThanOrEqual(6);
     const week = ranges.at(-1)!;
     const from = new Date(week.searchParams.get('from')!);
     expect(from.getUTCDay()).toBe(1); // lunes
