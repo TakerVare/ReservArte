@@ -198,6 +198,22 @@ export default {
       about: 'Acerca de More Than Brows',
       logout: 'Cerrar sesión',
     },
+    profile: {
+      title: 'Mis datos',
+      legend: 'Datos de usuario',
+      firstName: 'Nombre',
+      lastName: 'Apellidos',
+      email: 'Email',
+      emailHint: 'Para cambiar el email, pídelo en el centro',
+      phone: 'Teléfono',
+      optional: '(opcional)',
+      save: 'Guardar',
+      done: 'Datos guardados.',
+      errors: {
+        load: 'No se han podido cargar tus datos.',
+        save: 'No se han podido guardar tus datos. Inténtalo de nuevo.',
+      },
+    },
   },
   employees: {
     title: 'Gestión de Empleados',

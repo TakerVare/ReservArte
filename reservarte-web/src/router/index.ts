@@ -45,7 +45,7 @@ const RemindersPage = stubPage('RemindersPage', 'Recordatorios');
 const LegalTermsPage = stubPage('LegalTermsPage', 'Términos y condiciones');
 const LegalPrivacyPage = stubPage('LegalPrivacyPage', 'Política de privacidad');
 // Área de usuario de la pantalla de Usuario (RA-869ep9p36)
-const ProfilePage = stubPage('ProfilePage', 'Datos de usuario');
+const ProfilePage = () => import('@pages/account/ProfilePage.vue');
 const PaymentMethodsPage = stubPage('PaymentMethodsPage', 'Métodos de pago');
 const NotificationsPage = stubPage('NotificationsPage', 'Notificaciones');
 const AccountSettingsPage = stubPage('AccountSettingsPage', 'Configuración de la cuenta');
