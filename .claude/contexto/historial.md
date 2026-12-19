@@ -7,6 +7,22 @@
 
 ## Entradas
 
+### 2026-12-18 — Dependencias de la SPA (`869fpqh6n`, PR #219), revisión nocturna y área de usuario a la fábrica
+
+- **Qué:** `npm audit fix` y versiones explícitas (`vue` ^3.5.48, `vue-i18n` 11.5.2, `vitest` 5.1.2, `happy-dom` 21.0.4,
+  `@vue/test-utils` 2.6.0, `vite-svg-loader` ^5.1.3, todas MIT): `npm audit` de 42 (2 críticas) a 11 (0 críticas). Quedan
+  `zod` 3 y `@vee-validate/zod` (subtarea `1an3ckthe1j`, migrar a zod 4) y 9 moderadas de herramientas sin arreglo.
+  En sesión: la fábrica no tiene red y no cambia paquetes.
+- **Evidencia:** unit 388/388 (59 ficheros), E2E Chromium 124/124, `verify.sh frontend` OK, CI en verde.
+- **Noche del 17 al 18-dic (revisión delegada):** fusionados #210-#212, #214-#217; #213 cerrado (formulario de Meta que
+  se cerraba tras un error); `5zk` falló por alcance (ruta del test sin nombrar en la atomización) y salió en #218, fusionado
+  tras la prueba manual de Google.
+- **Área de usuario a la fábrica (opción A):** `c93`-`c96` pasan al ejecutor local con tests protegidos validados con
+  referencia y mutaciones (13, 10, 10 y 7 tests). Corrección de diseño en `c94`: la cookie `ra_refresh` va acotada a
+  `/api/v1/auth`, así que cambiar la contraseña revoca todas las sesiones y fija una cookie nueva. `c93` hecha por Qwen
+  en 37 min (#221). #220 (`5zm`) llevaba un error de la especificación (Clientes solo para Admin y Manager); corregido en
+  la rama (las empleadas leen clientes, como permite la API).
+
 ### 2026-12-16 — Revisión final exigente de la fábrica (ia-local#17 y PR #200)
 
 - **Qué:** `agente/tarea/revision.sh`. El revisor lee cada fichero de código cambiado y a quién lo llama, repasa una lista
