@@ -3,7 +3,9 @@ using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using ReservArte.API.Auth;
+using ReservArte.API.Extensions;
 using ReservArte.Application.DTOs.Account;
 using ReservArte.Application.DTOs.Customers;
 using ReservArte.Application.Interfaces;
@@ -102,6 +104,7 @@ public class AccountController : ApiControllerBase
     /// <c>{ changed: true }</c>.
     /// </summary>
     [HttpPost("change-password")]
+    [EnableRateLimiting(RateLimitingServiceExtensions.LoginPolicy)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
