@@ -1,7 +1,9 @@
 using System.Security.Claims;
 using FluentValidation;
 using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
+using ReservArte.API.Auth;
 using ReservArte.Application.DTOs.Account;
 using ReservArte.Application.Interfaces;
 using ReservArte.Shared.Api;
@@ -15,13 +17,19 @@ public class AccountController : ApiControllerBase
 {
     private readonly IAccountService _accountService;
     private readonly IValidator<UpdateAccountProfileRequest> _updateProfileValidator;
+    private readonly IValidator<ChangeAccountPasswordRequest> _changePasswordValidator;
+    private readonly IHostEnvironment _environment;
 
     public AccountController(
         IAccountService accountService,
-        IValidator<UpdateAccountProfileRequest> updateProfileValidator)
+        IValidator<UpdateAccountProfileRequest> updateProfileValidator,
+        IValidator<ChangeAccountPasswordRequest> changePasswordValidator,
+        IHostEnvironment environment)
     {
         _accountService = accountService;
         _updateProfileValidator = updateProfileValidator;
+        _changePasswordValidator = changePasswordValidator;
+        _environment = environment;
     }
 
     /// <summary>
@@ -81,5 +89,44 @@ public class AccountController : ApiControllerBase
         var result = await _accountService.UpdateOwnProfileAsync(request, cancellationToken);
 
         return result.Success ? Ok(ApiResponse.Ok(result.Data!, Meta)) : FromFailure(result);
+    }
+
+    /// <summary>
+    /// Cambia la contraseña de la cuenta del token (1an3ckthc94). Nunca 401
+    /// para errores de negocio (la SPA cerraría la sesión): 400 con la
+    /// contraseña actual incorrecta o la nueva fuera de política, 409 si la
+    /// cuenta solo entra con un proveedor social. Con éxito revoca las demás
+    /// sesiones y fija el refresh token nuevo en la cookie <c>ra_refresh</c>:
+    /// el token nunca va en el JSON, el cuerpo solo lleva
+    /// <c>{ changed: true }</c>.
+    /// </summary>
+    [HttpPost("change-password")]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> ChangePassword(
+        [FromBody] ChangeAccountPasswordRequest request, CancellationToken cancellationToken)
+    {
+        var invalid = await ValidateAsync(_changePasswordValidator, request, cancellationToken);
+        if (invalid is not null)
+        {
+            return invalid;
+        }
+
+        var result = await _accountService.ChangeOwnPasswordAsync(
+            request, HttpContext.Connection.RemoteIpAddress?.ToString(), cancellationToken);
+
+        if (!result.Success)
+        {
+            return FromFailure(result);
+        }
+
+        // El token solo viaja en la cookie httpOnly acotada a /api/v1/auth
+        // (H-64); Secure solo fuera de Development, donde la API va por HTTPS.
+        RefreshTokenCookie.Append(HttpContext.Response, result.Data!.RefreshToken,
+            result.Data.RefreshTokenExpiresAt, secure: !_environment.IsDevelopment());
+
+        return Ok(ApiResponse.Ok<object>(new { changed = true }, Meta));
     }
 }

@@ -1,10 +1,14 @@
 using Microsoft.AspNetCore.Identity;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using ReservArte.Application.Common;
 using ReservArte.Application.DTOs.Account;
 using ReservArte.Application.Interfaces;
 using ReservArte.Domain.Entities;
 using ReservArte.Domain.Interfaces;
+using ReservArte.Infrastructure.Options;
+using ReservArte.Infrastructure.Persistence;
 using ReservArte.Shared.Api;
 
 namespace ReservArte.Infrastructure.Services;
@@ -26,6 +30,9 @@ public class AccountService : IAccountService
     private readonly IUnitOfWork _unitOfWork;
     private readonly UserManager<User> _userManager;
     private readonly ICurrentUserService _currentUser;
+    private readonly AppDbContext _context;
+    private readonly IJwtTokenService _jwtTokenService;
+    private readonly JwtOptions _jwtOptions;
     private readonly ILogger<AccountService> _logger;
 
     public AccountService(
@@ -34,6 +41,9 @@ public class AccountService : IAccountService
         IUnitOfWork unitOfWork,
         UserManager<User> userManager,
         ICurrentUserService currentUser,
+        AppDbContext context,
+        IJwtTokenService jwtTokenService,
+        IOptions<JwtOptions> jwtOptions,
         ILogger<AccountService> logger)
     {
         _customerRepository = customerRepository;
@@ -41,6 +51,9 @@ public class AccountService : IAccountService
         _unitOfWork = unitOfWork;
         _userManager = userManager;
         _currentUser = currentUser;
+        _context = context;
+        _jwtTokenService = jwtTokenService;
+        _jwtOptions = jwtOptions.Value;
         _logger = logger;
     }
 
@@ -51,7 +64,7 @@ public class AccountService : IAccountService
 
         if (user is null)
         {
-            return SesiónNoVálida();
+            return SesiónNoVálida<AccountProfileDto>();
         }
 
         var hasCustomerProfile =
@@ -68,7 +81,7 @@ public class AccountService : IAccountService
 
         if (user is null)
         {
-            return SesiónNoVálida();
+            return SesiónNoVálida<AccountProfileDto>();
         }
 
         var firstName = request.FirstName.Trim();
@@ -112,7 +125,7 @@ public class AccountService : IAccountService
 
             if (!identityResult.Succeeded)
             {
-                return IdentityFailure(identityResult);
+                return FalloIdentity<AccountProfileDto>(identityResult);
             }
 
             if (customer is not null)
@@ -142,6 +155,154 @@ public class AccountService : IAccountService
         }, cancellationToken);
     }
 
+    public async Task<Result<PasswordChangeResult>> ChangeOwnPasswordAsync(
+        ChangeAccountPasswordRequest request, string? ipAddress, CancellationToken cancellationToken = default)
+    {
+        var user = await FindOwnUserAsync();
+
+        if (user is null)
+        {
+            return SesiónNoVálida<PasswordChangeResult>();
+        }
+
+        // Cuenta bloqueada (p. ej. empleado dado de baja, RA-869f180e5): no se
+        // permite cambiar la contraseña. 403, no cierra la sesión en la SPA.
+        if (await _userManager.IsLockedOutAsync(user))
+        {
+            return Result<PasswordChangeResult>.Fail(
+                ErrorCodes.GenForbidden,
+                "No tienes permiso para realizar esta operación.");
+        }
+
+        if (!await _userManager.HasPasswordAsync(user))
+        {
+            // Cuenta solo social: resultado de negocio 409, nunca 401 (la SPA
+            // cerraría la sesión).
+            return Result<PasswordChangeResult>.Fail(
+                ErrorCodes.AuthPasswordNotSet,
+                "Tu cuenta entra con Google, Apple o Instagram; no tiene contraseña.");
+        }
+
+        if (!await _userManager.CheckPasswordAsync(user, request.CurrentPassword))
+        {
+            // 400 en su campo, nunca 401: la SPA cierra la sesión ante un 401
+            // y esto es un error del dato, no de la sesión.
+            return Result<PasswordChangeResult>.Fail(
+                ErrorCodes.GenValidationFailed,
+                "La petición no supera las validaciones.",
+                new List<ApiErrorDetail>
+                {
+                    new()
+                    {
+                        Field = "currentPassword",
+                        Code = "InvalidCurrentPassword",
+                        Message = "La contraseña actual no es correcta.",
+                    },
+                });
+        }
+
+        // Política de Identity (mínimo 8 + mayúscula, minúscula, dígito y
+        // símbolo): 400 en newPassword, sin tocar nada.
+        var policy = await ValidarPoliticaPasswordAsync(user, request.NewPassword);
+
+        if (!policy.Succeeded)
+        {
+            return Result<PasswordChangeResult>.Fail(
+                ErrorCodes.GenValidationFailed,
+                "La petición no supera las validaciones.",
+                policy.Errors.Select(DetallePoliticaPassword).ToList());
+        }
+
+        // ChangePasswordAsync lo rechaza igual que la política: la nueva no
+        // puede ser la actual.
+        if (await _userManager.CheckPasswordAsync(user, request.NewPassword))
+        {
+            // Cambio de Identity con la misma contraseña: 400 como el resto
+            // de rechazos de política.
+            return Result<PasswordChangeResult>.Fail(
+                ErrorCodes.GenValidationFailed,
+                "La petición no supera las validaciones.",
+                new List<ApiErrorDetail>
+                {
+                    new()
+                    {
+                        Field = "newPassword",
+                        Code = "DuplicatePassword",
+                        Message = "La nueva contraseña no puede ser igual a la actual.",
+                    },
+                });
+        }
+
+        // Cambio de Identity + cierre de las demás sesiones + refresh nuevo de
+        // este dispositivo, todo en UNA transacción (RA-869f1811u). La cookie
+        // ra_refresh está acotada a /api/v1/auth y no llega a este endpoint,
+        // así que no se distingue el token de este equipo: se revocan todos
+        // los vigentes y se emite uno nuevo; este dispositivo sigue dentro
+        // con la cookie nueva y el access token que ya tiene.
+        return await _unitOfWork.ExecuteInTransactionAsync(async ct =>
+        {
+            var identityResult = await _userManager.ChangePasswordAsync(
+                user, request.CurrentPassword, request.NewPassword);
+
+            if (!identityResult.Succeeded)
+            {
+                return FalloIdentity<PasswordChangeResult>(identityResult);
+            }
+
+            var tokensVigentes = await _context.RefreshTokens
+                .Where(rt => rt.UserId == user.Id && !rt.IsRevoked)
+                .ToListAsync(ct);
+
+            foreach (var token in tokensVigentes)
+            {
+                token.IsRevoked = true;
+            }
+
+            var refreshToken = _jwtTokenService.GenerateRefreshToken();
+            var expiresAt = DateTime.UtcNow.AddDays(_jwtOptions.RefreshTokenDays);
+
+            _context.RefreshTokens.Add(new RefreshToken
+            {
+                Id = Guid.NewGuid(),
+                UserId = user.Id,
+                Token = refreshToken,
+                CreatedAt = DateTime.UtcNow,
+                ExpiresAt = expiresAt,
+                IsRevoked = false,
+                CreatedByIp = ipAddress,
+            });
+
+            await _context.SaveChangesAsync(ct);
+
+            return Result<PasswordChangeResult>.Ok(new PasswordChangeResult
+            {
+                RefreshToken = refreshToken,
+                RefreshTokenExpiresAt = expiresAt,
+            });
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    /// Pasa la nueva contraseña por los validadores de política de
+    /// <c>UserManager</c>, acumulando todos los errores (en .NET 10 el método
+    /// de validación es protegido; la colección de validadores sigue pública).
+    /// </summary>
+    private async Task<IdentityResult> ValidarPoliticaPasswordAsync(User user, string password)
+    {
+        var result = IdentityResult.Success;
+        foreach (var validator in _userManager.PasswordValidators)
+        {
+            var validatorResult = await validator.ValidateAsync(_userManager, user, password);
+            if (!validatorResult.Succeeded)
+            {
+                result = IdentityResult.Failed(
+                    result.Errors.Concat(validatorResult.Errors).ToArray());
+            }
+        }
+
+        return result;
+    }
+
     /// <summary>Usuario de la petición, por el `sub` del token; null si no hay o no existe en el centro.</summary>
     private async Task<User?> FindOwnUserAsync()
     {
@@ -169,19 +330,44 @@ public class AccountService : IAccountService
             HasCustomerProfile = hasCustomerProfile,
         };
 
+    /// <summary>
+    /// Mensajes en español de los rechazos de la política de contraseñas de
+    /// Identity, por el código que el <c>IdentityErrorDescriber</c> pone en
+    /// <c>IdentityError.Code</c> (sin constantes públicas en .NET 10).
+    /// </summary>
+    private static readonly Dictionary<string, string> PoliticasDePassword = new()
+    {
+        ["PasswordTooShort"] = "La contraseña debe tener al menos 8 caracteres.",
+        ["PasswordTooLong"] = "La contraseña es demasiado larga.",
+        ["PasswordRequiresDigit"] = "La contraseña debe contener al menos un dígito.",
+        ["PasswordRequiresLower"] = "La contraseña debe contener al menos una minúscula.",
+        ["PasswordRequiresUpper"] = "La contraseña debe contener al menos una mayúscula.",
+        ["PasswordRequiresNonAlphanumeric"] = "La contraseña debe contener al menos un símbolo.",
+    };
+
+    /// <summary>Detalle 400 en <c>newPassword</c> de un rechazo de la política, con el código de Identity.</summary>
+    private static ApiErrorDetail DetallePoliticaPassword(IdentityError error) =>
+        new()
+        {
+            Field = "newPassword",
+            Code = error.Code,
+            Message = PoliticasDePassword.TryGetValue(error.Code, out var mensaje)
+                ? mensaje
+                : "La nueva contraseña no cumple la política del centro.",
+        };
+
     /// <summary>Sin usuario para el `sub` del token: AUTH_INVALID_CREDENTIALS, como MFA.</summary>
-    private static Result<AccountProfileDto> SesiónNoVálida() =>
-        Result<AccountProfileDto>.Fail(
-            ErrorCodes.AuthInvalidCredentials, "Sesión no válida.");
+    private static Result<T> SesiónNoVálida<T>() =>
+        Result<T>.Fail(ErrorCodes.AuthInvalidCredentials, "Sesión no válida.");
 
     /// <summary>500 GEN_INTERNAL_ERROR con aviso en el log cuando Identity no pudo guardar el cambio.</summary>
-    private Result<AccountProfileDto> IdentityFailure(IdentityResult identityResult)
+    private Result<T> FalloIdentity<T>(IdentityResult identityResult)
     {
         _logger.LogWarning(
-            "No se pudo guardar la edición del perfil del usuario {UserId}: {Errores}",
+            "No se pudo guardar el cambio del usuario {UserId}: {Errores}",
             _currentUser.UserId, string.Join("; ", identityResult.Errors.Select(e => e.Code)));
 
-        return Result<AccountProfileDto>.Fail(
+        return Result<T>.Fail(
             ErrorCodes.GenInternalError, "No se pudo completar la operación. Inténtalo de nuevo.");
     }
 }

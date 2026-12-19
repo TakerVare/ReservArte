@@ -29,6 +29,7 @@ public static class ErrorStatusCodes
         [ErrorCodes.AuthRefreshInvalid] = HttpStatusCode.Unauthorized,
         [ErrorCodes.AuthMfaInvalid] = HttpStatusCode.BadRequest,
         [ErrorCodes.AuthCsrfRequired] = HttpStatusCode.Forbidden,
+        [ErrorCodes.AuthPasswordNotSet] = HttpStatusCode.Conflict,
 
         [ErrorCodes.OrgTenantNotResolved] = HttpStatusCode.BadRequest,
         [ErrorCodes.OrgTenantMismatch] = HttpStatusCode.Forbidden,

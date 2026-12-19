@@ -61,6 +61,13 @@ public static class ErrorCodes
     /// </summary>
     public const string AuthCsrfRequired = "AUTH_CSRF_REQUIRED";
 
+    /// <summary>
+    /// HTTP 409 — La cuenta entra solo con un proveedor social (Google, Apple o
+    /// Instagram) y no tiene contraseña local que cambiar (1an3ckthc94). No es
+    /// un 401: es un resultado de negocio y la SPA no cierra la sesión.
+    /// </summary>
+    public const string AuthPasswordNotSet = "AUTH_PASSWORD_NOT_SET";
+
     // ── Organización / multi-tenant ───────────────────────────────────────
     /// <summary>HTTP 400 — No se resolvió organización (subdominio / cabecera).</summary>
     public const string OrgTenantNotResolved = "ORG_TENANT_NOT_RESOLVED";
