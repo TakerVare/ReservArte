@@ -4,7 +4,9 @@ using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 using ReservArte.Application.Common;
 using ReservArte.Application.DTOs.Account;
+using ReservArte.Application.DTOs.Customers;
 using ReservArte.Application.Interfaces;
+using ReservArte.Application.Mapping;
 using ReservArte.Domain.Entities;
 using ReservArte.Domain.Interfaces;
 using ReservArte.Infrastructure.Options;
@@ -22,10 +24,15 @@ namespace ReservArte.Infrastructure.Services;
 /// el mismo Id. Editar el perfil actualiza la cuenta y, si existen, ambas
 /// fichas, en una sola transacción (RA-869f1811u). El email de acceso no se
 /// cambia aquí: ni llega en el cuerpo ni se toca la cuenta de acceso para ello.
+///
+/// Los consentimientos propios (1an3ckthc95) operan sobre la ficha de clienta
+/// con el mismo Id que la cuenta del token, en su centro; la escritura reutiliza
+/// la lógica del módulo de Clientes (<c>SetConsentAsync</c>) sin duplicarla.
 /// </summary>
 public class AccountService : IAccountService
 {
     private readonly ICustomerRepository _customerRepository;
+    private readonly ICustomerService _customerService;
     private readonly IEmployeeRepository _employeeRepository;
     private readonly IUnitOfWork _unitOfWork;
     private readonly UserManager<User> _userManager;
@@ -37,6 +44,7 @@ public class AccountService : IAccountService
 
     public AccountService(
         ICustomerRepository customerRepository,
+        ICustomerService customerService,
         IEmployeeRepository employeeRepository,
         IUnitOfWork unitOfWork,
         UserManager<User> userManager,
@@ -47,6 +55,7 @@ public class AccountService : IAccountService
         ILogger<AccountService> logger)
     {
         _customerRepository = customerRepository;
+        _customerService = customerService;
         _employeeRepository = employeeRepository;
         _unitOfWork = unitOfWork;
         _userManager = userManager;
@@ -281,6 +290,83 @@ public class AccountService : IAccountService
             });
         }, cancellationToken);
     }
+
+    // ── Consentimientos propios (1an3ckthc95) ─────────────────────────────
+
+    public async Task<Result<IReadOnlyList<CustomerConsentDto>>> GetOwnConsentsAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var user = await FindOwnUserAsync();
+
+        if (user is null)
+        {
+            return SesiónNoVálida<IReadOnlyList<CustomerConsentDto>>();
+        }
+
+        // La ficha es la de clienta con el mismo Id que la cuenta, en su centro
+        // (el filtro de tenant acota la búsqueda). De baja incluida: retirar
+        // `data_processing` la da de baja, pero la clienta sigue viéndola.
+        var customer = await _customerRepository.GetProfileAsync(user.Id, cancellationToken);
+
+        if (customer is null)
+        {
+            return SinFichaDeClienta<IReadOnlyList<CustomerConsentDto>>();
+        }
+
+        return Result<IReadOnlyList<CustomerConsentDto>>.Ok(
+            ListaCompleta(customer.Consents.Select(CustomerMapper.ToDto).ToList()));
+    }
+
+    public async Task<Result<IReadOnlyList<CustomerConsentDto>>> SetOwnConsentAsync(
+        string consentType, UpdateConsentRequest request,
+        CancellationToken cancellationToken = default)
+    {
+        var user = await FindOwnUserAsync();
+
+        if (user is null)
+        {
+            return SesiónNoVálida<IReadOnlyList<CustomerConsentDto>>();
+        }
+
+        // Sin ficha, 404 con el mensaje que le toca a la clienta: el del módulo
+        // de Clientes habla de «el cliente con id N», que es lenguaje de gestión.
+        if (await _customerRepository.GetByIdAsync(user.Id, cancellationToken) is null)
+        {
+            return SinFichaDeClienta<IReadOnlyList<CustomerConsentDto>>();
+        }
+
+        // La lógica de dar/retirar (fechas, H-47) es la del módulo de Clientes:
+        // se llama, no se copia. El perfil que devuelve trae los consentimientos
+        // vigentes y de él se construye la lista completa.
+        var result = await _customerService.SetConsentAsync(user.Id, consentType, request, cancellationToken);
+
+        if (!result.Success)
+        {
+            return Result<IReadOnlyList<CustomerConsentDto>>.Fail(
+                result.ErrorCode!, result.ErrorMessage!, result.ErrorDetails);
+        }
+
+        return Result<IReadOnlyList<CustomerConsentDto>>.Ok(ListaCompleta(result.Data!.Consents));
+    }
+
+    /// <summary>
+    /// Lista completa en el orden de <c>CustomerConsentTypes.All</c>: los
+    /// consentimientos vigentes de la ficha más, de relleno, las finalidades
+    /// nunca dadas (<c>isGranted: false</c> y fechas nulas).
+    /// </summary>
+    private static IReadOnlyList<CustomerConsentDto> ListaCompleta(
+        IReadOnlyList<CustomerConsentDto> vigentes) =>
+        CustomerConsentTypes.All
+            .Select(type => vigentes.FirstOrDefault(c => c.ConsentType == type)
+                ?? new CustomerConsentDto { ConsentType = type })
+            .ToList();
+
+    /// <summary>
+    /// La cuenta del token no tiene ficha de clienta en su centro: 404, el
+    /// recurso de estos endpoints es la ficha propia.
+    /// </summary>
+    private static Result<T> SinFichaDeClienta<T>() =>
+        Result<T>.Fail(ErrorCodes.GenNotFound, "No tienes ficha de clienta en este centro.");
 
     /// <summary>
     /// Pasa la nueva contraseña por los validadores de política de

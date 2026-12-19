@@ -1,5 +1,6 @@
 using ReservArte.Application.Common;
 using ReservArte.Application.DTOs.Account;
+using ReservArte.Application.DTOs.Customers;
 
 namespace ReservArte.Application.Interfaces;
 
@@ -7,7 +8,8 @@ namespace ReservArte.Application.Interfaces;
 /// Casos de uso del perfil propio de la cuenta autenticada (1an3ckthc93):
 /// leer y editar el nombre, apellidos y teléfono de la cuenta del token,
 /// sincronizando en la misma transacción sus fichas de clienta y de empleada
-/// con el mismo Id. El email de acceso no se cambia aquí.
+/// con el mismo Id. El email de acceso no se cambia aquí. Desde 1an3ckthc95
+/// la clienta gestiona también sus propios consentimientos.
 /// </summary>
 public interface IAccountService
 {
@@ -43,5 +45,29 @@ public interface IAccountService
     /// </summary>
     Task<Result<PasswordChangeResult>> ChangeOwnPasswordAsync(
         ChangeAccountPasswordRequest request, string? ipAddress,
+        CancellationToken cancellationToken = default);
+
+    // ── Consentimientos propios (1an3ckthc95) ─────────────────────────────
+
+    /// <summary>
+    /// Lista los consentimientos de la ficha de clienta de la cuenta del token
+    /// (la ficha tiene el mismo Id que el usuario): TODAS las finalidades de
+    /// <c>CustomerConsentTypes</c> en su orden, también las nunca dadas
+    /// (<c>isGranted: false</c> y fechas nulas), solo con los vigentes. La ficha
+    /// de baja sigue viéndose. Sin ficha → 404 GEN_NOT_FOUND.
+    /// </summary>
+    Task<Result<IReadOnlyList<CustomerConsentDto>>> GetOwnConsentsAsync(
+        CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Da o retira una finalidad del consentimiento propio, reutilizando la
+    /// lógica de <c>ICustomerService.SetConsentAsync</c> (retirar
+    /// <c>data_processing</c> da de baja la ficha, H-47, y la ficha sigue
+    /// consultable). Devuelve la lista completa, en el mismo orden que
+    /// <c>GetOwnConsentsAsync</c>. Finalidad desconocida → 400 <c>consentType</c>
+    /// <c>UnknownConsent</c>; sin ficha → 404 GEN_NOT_FOUND.
+    /// </summary>
+    Task<Result<IReadOnlyList<CustomerConsentDto>>> SetOwnConsentAsync(
+        string consentType, UpdateConsentRequest request,
         CancellationToken cancellationToken = default);
 }
