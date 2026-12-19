@@ -198,6 +198,23 @@ export default {
       about: 'Acerca de More Than Brows',
       logout: 'Cerrar sesión',
     },
+    settings: {
+      title: 'Configuración de la cuenta',
+      password: {
+        title: 'Contraseña',
+        currentPassword: 'Contraseña actual',
+        newPassword: 'Nueva contraseña',
+        confirmPassword: 'Repite la nueva contraseña',
+        save: 'Cambiar contraseña',
+        done: 'Contraseña cambiada. Se ha cerrado la sesión en tus otros dispositivos.',
+        socialOnly: 'Tu cuenta entra con Google, Apple o Instagram y no tiene contraseña.',
+        errors: {
+          load: 'No se ha podido cargar la configuración de tu cuenta.',
+          save: 'No se ha podido cambiar la contraseña. Inténtalo de nuevo.',
+          notSet: 'Tu cuenta no tiene contraseña: entra con tu proveedor social.',
+        },
+      },
+    },
     profile: {
       title: 'Mis datos',
       legend: 'Datos de usuario',

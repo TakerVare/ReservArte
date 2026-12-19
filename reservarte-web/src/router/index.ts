@@ -48,7 +48,7 @@ const LegalPrivacyPage = stubPage('LegalPrivacyPage', 'Política de privacidad')
 const ProfilePage = () => import('@pages/account/ProfilePage.vue');
 const PaymentMethodsPage = stubPage('PaymentMethodsPage', 'Métodos de pago');
 const NotificationsPage = stubPage('NotificationsPage', 'Notificaciones');
-const AccountSettingsPage = stubPage('AccountSettingsPage', 'Configuración de la cuenta');
+const AccountSettingsPage = () => import('@pages/account/AccountSettingsPage.vue');
 const PrivacyPage = stubPage('PrivacyPage', 'Privacidad');
 const AboutPage = stubPage('AboutPage', 'Acerca de More Than Brows');
 
