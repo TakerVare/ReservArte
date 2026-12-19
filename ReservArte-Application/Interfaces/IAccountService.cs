@@ -27,4 +27,21 @@ public interface IAccountService
     /// </summary>
     Task<Result<AccountProfileDto>> UpdateOwnProfileAsync(
         UpdateAccountProfileRequest request, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Cambia la contraseña de la cuenta del token (1an3ckthc94). Comprueba la
+    /// actual (400 <c>currentPassword</c> si no es, NUNCA 401: la SPA cerraría
+    /// la sesión), aplica la política de Identity a la nueva (400
+    /// <c>newPassword</c>) y, si la cuenta solo entra con un proveedor social,
+    /// responde 409 AUTH_PASSWORD_NOT_SET. Con éxito, en una transacción:
+    /// <c>UserManager.ChangePasswordAsync</c> (renueva el sello de seguridad),
+    /// revoca TODOS los refresh tokens vigentes de la cuenta (la cookie
+    /// <c>ra_refresh</c> no llega a este endpoint, así que no se puede
+    /// distinguir el de este dispositivo) y crea uno nuevo para este equipo.
+    /// Devuelve el token y su caducidad para que el controlador los fije en la
+    /// cookie; el token nunca va en el JSON.
+    /// </summary>
+    Task<Result<PasswordChangeResult>> ChangeOwnPasswordAsync(
+        ChangeAccountPasswordRequest request, string? ipAddress,
+        CancellationToken cancellationToken = default);
 }
