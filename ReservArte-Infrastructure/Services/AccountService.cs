@@ -40,6 +40,8 @@ public class AccountService : IAccountService
     private readonly AppDbContext _context;
     private readonly IJwtTokenService _jwtTokenService;
     private readonly JwtOptions _jwtOptions;
+    private readonly IEmailService _emailService;
+    private readonly IOrganizationRepository _organizationRepository;
     private readonly ILogger<AccountService> _logger;
 
     public AccountService(
@@ -52,6 +54,8 @@ public class AccountService : IAccountService
         AppDbContext context,
         IJwtTokenService jwtTokenService,
         IOptions<JwtOptions> jwtOptions,
+        IEmailService emailService,
+        IOrganizationRepository organizationRepository,
         ILogger<AccountService> logger)
     {
         _customerRepository = customerRepository;
@@ -63,6 +67,8 @@ public class AccountService : IAccountService
         _context = context;
         _jwtTokenService = jwtTokenService;
         _jwtOptions = jwtOptions.Value;
+        _emailService = emailService;
+        _organizationRepository = organizationRepository;
         _logger = logger;
     }
 
@@ -348,6 +354,82 @@ public class AccountService : IAccountService
 
         return Result<IReadOnlyList<CustomerConsentDto>>.Ok(ListaCompleta(result.Data!.Consents));
     }
+
+    // ── Supresión de datos (1an3ckthc96, H-71) ─────────────────────────────
+
+    /// <summary>
+    /// La cuenta del token pide la supresión de sus datos (H-71, decisión por
+    /// defecto del piloto): el centro lo recibe por email y lo tramita a mano.
+    /// La API no borra ni da de baja nada: la cuenta sigue activa y la ficha,
+    /// en el estado en que estaba. Si el centro no tiene email de contacto,
+    /// 409 GEN_CONFLICT y no se envía nada.
+    /// </summary>
+    public async Task<Result<AccountDeletionRequestResult>> RequestDataDeletionAsync(
+        CancellationToken cancellationToken = default)
+    {
+        var user = await FindOwnUserAsync();
+
+        if (user is null)
+        {
+            return SesiónNoVálida<AccountDeletionRequestResult>();
+        }
+
+        var organization = await _organizationRepository.GetCurrentAsync(cancellationToken);
+
+        if (organization is null || string.IsNullOrWhiteSpace(organization.Email))
+        {
+            return Result<AccountDeletionRequestResult>.Fail(
+                ErrorCodes.GenConflict,
+                "El centro no tiene un email de contacto; pídelo directamente en el centro.");
+        }
+
+        var hasCustomerProfile =
+            await _customerRepository.GetByIdAsync(user.Id, cancellationToken) is not null;
+        var hasEmployeeProfile =
+            await _employeeRepository.GetByIdAsync(user.Id, cancellationToken) is not null;
+        var requestedAt = DateTime.UtcNow;
+
+        await _emailService.SendAsync(
+            new EmailMessage
+            {
+                To = organization.Email,
+                Subject = "Solicitud de supresión de datos",
+                Body = CuerpoSolicitudSupresion(
+                    organization, user, hasCustomerProfile, hasEmployeeProfile, requestedAt),
+                IsHtml = false,
+            },
+            cancellationToken);
+
+        // Aviso con el Id de la cuenta, sin su email: el log no es un canal de
+        // datos personales.
+        _logger.LogWarning(
+            "Solicitud de supresión de datos de la cuenta {AccountId} en {Centro}",
+            user.Id, organization.Name);
+
+        return Result<AccountDeletionRequestResult>.Ok(
+            new AccountDeletionRequestResult { RequestedAt = requestedAt });
+    }
+
+    /// <summary>
+    /// Cuerpo en español del email a la dirección de contacto del centro:
+    /// identifica a la persona por sus datos de cuenta y las fichas que tiene,
+    /// y recuerda el plazo legal de un mes. Nunca lleva datos de salud ni
+    /// notas de la ficha de clienta.
+    /// </summary>
+    private static string CuerpoSolicitudSupresion(
+        Organization organization, User user, bool hasCustomerProfile,
+        bool hasEmployeeProfile, DateTime requestedAt) =>
+        $"En {organization.Name} se ha recibido una solicitud de supresión de datos de la siguiente persona:\n\n" +
+        $"Nombre: {user.FirstName} {user.LastName}\n" +
+        $"Email: {user.Email ?? string.Empty}\n" +
+        $"Id de la cuenta: {user.Id}\n" +
+        $"¿Tiene ficha de clienta? {(hasCustomerProfile ? "Sí" : "No")}\n" +
+        $"¿Tiene ficha de empleada? {(hasEmployeeProfile ? "Sí" : "No")}\n\n" +
+        $"Fecha de la solicitud (UTC): {requestedAt:yyyy-MM-dd HH:mm:ss}\n\n" +
+        "Según la normativa de protección de datos, disponéis de un mes para " +
+        "atender la solicitud; hasta que la tramitéis, la cuenta sigue activa. " +
+        "Este aviso no borra ni da de baja nada por sí solo.\n\n" +
+        "ReservArte";
 
     /// <summary>
     /// Lista completa en el orden de <c>CustomerConsentTypes.All</c>: los
