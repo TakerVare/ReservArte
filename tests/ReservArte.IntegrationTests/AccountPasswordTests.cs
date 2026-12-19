@@ -216,6 +216,27 @@ public class AccountPasswordTests(ApiFactory factory)
     }
 
     [Fact]
+    public async Task Pasado_el_limite_de_intentos_da_429_con_envelope()
+    {
+        var account = await AccountAsync();
+        await using var limited = factory.WithWebHostBuilder(b => b.UseSetting("RateLimiting:LoginPerHour", "2"));
+
+        var statuses = new List<HttpStatusCode>();
+        ApiResult last = null!;
+        for (var i = 0; i < 3; i++)
+        {
+            last = await limited.SendAsync(HttpMethod.Post, ChangePassword, account.Org, account.Token,
+                new { currentPassword = "Clave-Incorrecta-789!", newPassword = NewPassword });
+            statuses.Add(last.Status);
+        }
+
+        statuses.Take(2).Should().NotContain(HttpStatusCode.TooManyRequests);
+        last.Status.Should().Be(HttpStatusCode.TooManyRequests);
+        last.ShouldBeEnvelope(success: false);
+        last.ErrorCode.Should().Be(ErrorCodes.GenRateLimited);
+    }
+
+    [Fact]
     public async Task El_codigo_nuevo_esta_en_el_catalogo_con_status_409()
     {
         ErrorCodes.AuthPasswordNotSet.Should().Be("AUTH_PASSWORD_NOT_SET");
