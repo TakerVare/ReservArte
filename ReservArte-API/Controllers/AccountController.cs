@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc;
 using ReservArte.API.Auth;
 using ReservArte.Application.DTOs.Account;
+using ReservArte.Application.DTOs.Customers;
 using ReservArte.Application.Interfaces;
 using ReservArte.Shared.Api;
 
@@ -128,5 +129,45 @@ public class AccountController : ApiControllerBase
             result.Data.RefreshTokenExpiresAt, secure: !_environment.IsDevelopment());
 
         return Ok(ApiResponse.Ok<object>(new { changed = true }, Meta));
+    }
+
+    // ── Consentimientos propios (1an3ckthc95) ─────────────────────────────
+
+    /// <summary>
+    /// Consentimientos de la ficha de clienta de la cuenta del token: todas las
+    /// finalidades, también las nunca dadas, en el orden de
+    /// <c>CustomerConsentTypes.All</c>. Cualquier rol con ficha propia los gestiona
+    /// aquí; la regla Admin/Manager de <c>/customers</c> es para gestionar a otras.
+    /// Sin ficha → 404 GEN_NOT_FOUND.
+    /// </summary>
+    [HttpGet("consents")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<CustomerConsentDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> GetConsents(CancellationToken cancellationToken)
+    {
+        var result = await _accountService.GetOwnConsentsAsync(cancellationToken);
+
+        return result.Success ? Ok(ApiResponse.Ok(result.Data!, Meta)) : FromFailure(result);
+    }
+
+    /// <summary>
+    /// Da o retira una finalidad del consentimiento de la propia ficha, con la
+    /// misma lógica que la gestión de Clientes (retirar <c>data_processing</c> da
+    /// de baja la ficha, H-47). Devuelve la lista completa: la pantalla la
+    /// pinta entera. Finalidad desconocida → 400 <c>consentType</c>
+    /// <c>UnknownConsent</c>; sin ficha → 404.
+    /// </summary>
+    [HttpPut("consents/{consentType}")]
+    [ProducesResponseType(typeof(ApiResponse<IReadOnlyList<CustomerConsentDto>>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> SetConsent(
+        string consentType, [FromBody] UpdateConsentRequest request, CancellationToken cancellationToken)
+    {
+        var result = await _accountService.SetOwnConsentAsync(consentType, request, cancellationToken);
+
+        return result.Success ? Ok(ApiResponse.Ok(result.Data!, Meta)) : FromFailure(result);
     }
 }
