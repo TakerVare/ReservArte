@@ -110,6 +110,7 @@ public static class ServiceCollectionExtensions
         // canal WhatsApp.
         services.AddScoped<IWhatsAppSenderResolver, WhatsAppSenderResolver>();
 
+        services.AddScoped<IAccountService, AccountService>();
         services.AddScoped<IEmployeeService, EmployeeService>();
         services.AddScoped<ICustomerService, CustomerService>();
         services.AddScoped<IServiceCatalogService, ServiceCatalogService>();
