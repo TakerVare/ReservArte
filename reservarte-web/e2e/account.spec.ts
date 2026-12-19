@@ -61,7 +61,8 @@ async function startSessionAs(page: Page, role: string) {
     });
   });
   await page.goto('/auth/callback');
-  await expect(page).toHaveURL('/mis-citas');
+  // Inicio según el rol (1an3cktg5zm): el personal aterriza en Citas.
+  await expect(page).toHaveURL(role === 'Customer' ? '/mis-citas' : '/citas');
   // Navegación SPA (sin recargar): el usuario sigue en el store.
   await page.getByRole('link', { name: 'Mi cuenta' }).click();
   await expect(page).toHaveURL('/cuenta');

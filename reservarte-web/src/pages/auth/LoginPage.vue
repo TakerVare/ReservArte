@@ -5,6 +5,7 @@ import { Banner } from '@components/ui/banner';
 import { LoginForm } from '@components/ui/login-form';
 import { useAuthStore } from '@stores/authStore';
 import { login, getOAuthChallengeUrl, AuthApiError } from '@features/auth/api/auth.api';
+import { homeRouteFor } from '@features/auth/roles';
 import type { OAuthProvider } from '@features/auth/types/auth.types';
 import logo from '@assets/images/Logo_Recto_More_Than_Brows_SIN_fondo.png';
 
@@ -34,9 +35,10 @@ const captchaToken = ref<string | null>(null);
 const captchaRequired = computed(() => failedAttempts.value >= FAILED_ATTEMPTS_THRESHOLD);
 
 function redirectAfterLogin() {
-  // Sin destino pedido, a Mis citas (RA-869faaunu).
+  // Sin destino pedido, al inicio según el rol: personal a Citas, el resto a
+  // Mis citas (1an3cktg5zm, antes RA-869faaunu).
   const redirect = typeof route.query.redirect === 'string' ? route.query.redirect : undefined;
-  router.push(redirect ?? { name: 'my-appointments' });
+  router.push(redirect ?? { name: homeRouteFor(authStore.user?.rol) });
 }
 
 function handleCaptchaVerified(token: string) {

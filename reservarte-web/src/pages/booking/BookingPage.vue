@@ -26,7 +26,7 @@ import type {
   AppointmentDetail,
   AppointmentSummary,
 } from '@features/appointments/types/appointment.types';
-import type { UserRole } from '@features/auth/types/auth.types';
+import { hasRole, STAFF_ROLES } from '@features/auth/roles';
 import ArrowLeftIcon from '@assets/icons/arrow-left.svg';
 import UserPlusIcon from '@assets/icons/user-plus.svg';
 import logo from '@assets/images/Logo_Recto_More_Than_Brows_SIN_fondo.png';
@@ -38,8 +38,6 @@ import logo from '@assets/images/Logo_Recto_More_Than_Brows_SIN_fondo.png';
  * una cita activa, decide si modificarla o crear otra. Al terminar, a Mis citas.
  */
 
-const STAFF_ROLES: readonly UserRole[] = ['Admin', 'Manager', 'Employee'];
-
 const { t } = useI18n();
 const router = useRouter();
 const route = useRoute();
@@ -47,10 +45,7 @@ const auth = useAuthStore();
 const ui = useUiStore();
 
 // Tras recargar, el usuario no se conoce hasta 869f6r6hc: se trata como clienta.
-const isStaff = computed(() => {
-  const role = auth.user?.rol;
-  return role !== undefined && STAFF_ROLES.includes(role);
-});
+const isStaff = computed(() => hasRole(auth.user?.rol, STAFF_ROLES));
 
 const booking = useBooking({
   isStaff: () => isStaff.value,

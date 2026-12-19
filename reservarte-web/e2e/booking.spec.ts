@@ -146,7 +146,7 @@ async function login(page: Page) {
   await page.getByLabel('Usuario').fill('x@example.com');
   await page.getByLabel('Contraseña').fill('Secreta123!');
   await page.getByRole('button', { name: 'Entrar' }).click();
-  await expect(page).toHaveURL('/mis-citas');
+  await expect(page).toHaveURL(/\/(mis-)?citas$/);
 }
 
 async function chooseServiceAndDay(page: Page) {

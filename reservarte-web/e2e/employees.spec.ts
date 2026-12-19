@@ -52,7 +52,7 @@ interface Calls {
   deletes: string[];
 }
 
-async function setup(page: Page) {
+async function setup(page: Page, timeZone?: string) {
   const calls: Calls = { lists: [], bodies: {}, deletes: [] };
   const record = (key: string, request: Request) => {
     (calls.bodies[key] ??= []).push(request.postDataJSON());
@@ -81,9 +81,23 @@ async function setup(page: Page) {
     exceptionsTo: '2027-10-01T00:00:00Z',
   });
 
-  // Lo que la prueba no simula (Mis citas, tras entrar) responde vacío: sin esto iría a la
+  // Lo que la prueba no simula (Citas, tras entrar) responde vacío: sin esto iría a la
   // API real con el token falso y su 401 cerraría la sesión. Las rutas de después mandan.
   await page.route('**/api/v1/**', (route) => route.fulfill(ok({ items: [] })));
+  // Zona del centro (1an3cktg5zm): el aterrizaje en Citas ya la pide, así que se
+  // registra ANTES del login; si no, la zona llegaría tarde (ya cargada en Madrid).
+  if (timeZone) {
+    await page.route('**/api/v1/organization/settings', (route) =>
+      route.fulfill(
+        ok({
+          timeZone,
+          cancellationHoursThreshold: 24,
+          maxNoShowsBeforeBlock: 3,
+          updatedAt: null,
+        })
+      )
+    );
+  }
   let assigned = [11];
   await page.route(/\/api\/v1\/services(\?.*)?$/, (route) =>
     route.fulfill(
@@ -221,7 +235,7 @@ async function setup(page: Page) {
   await page.getByLabel('Usuario').fill('admin@reservarte.com');
   await page.getByLabel('Contraseña').fill('Secreta123!');
   await page.getByRole('button', { name: 'Entrar' }).click();
-  await expect(page).toHaveURL('/mis-citas');
+  await expect(page).toHaveURL('/citas');
   await page.getByRole('link', { name: 'Mi cuenta' }).click();
   await page.getByRole('link', { name: 'Empleados' }).click();
   await expect(page).toHaveURL('/empleados');
@@ -452,17 +466,7 @@ test.describe('Gestión de empleados', () => {
   test('con el centro en Canarias, las ausencias van en su hora (RA-869f6r71x)', async ({
     page,
   }) => {
-    const calls = await setup(page);
-    await page.route('**/api/v1/organization/settings', (route) =>
-      route.fulfill(
-        ok({
-          timeZone: 'Atlantic/Canary',
-          cancellationHoursThreshold: 24,
-          maxNoShowsBeforeBlock: 3,
-          updatedAt: null,
-        })
-      )
-    );
+    const calls = await setup(page, 'Atlantic/Canary');
     await openMaria(page);
 
     await page.getByRole('tab', { name: 'Ausencias' }).click();

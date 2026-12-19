@@ -6,6 +6,7 @@ import { Button } from '@components/ui/button';
 import { Text } from '@components/ui/text';
 import { useAuthStore } from '@stores/authStore';
 import { verifyMfa, AuthApiError } from '@features/auth/api/auth.api';
+import { homeRouteFor } from '@features/auth/roles';
 import logo from '@assets/images/Logo_Recto_More_Than_Brows_SIN_fondo.png';
 
 const router = useRouter();
@@ -51,7 +52,8 @@ async function handleSubmit() {
       accessToken: result.accessToken,
     });
 
-    router.push({ name: 'my-appointments' });
+    // Inicio según el rol (1an3cktg5zm): personal a Citas, el resto a Mis citas.
+    router.push({ name: homeRouteFor(authStore.user?.rol) });
   } catch (err) {
     errorMessage.value =
       err instanceof AuthApiError

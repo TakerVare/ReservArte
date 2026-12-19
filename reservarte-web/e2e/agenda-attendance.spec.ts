@@ -72,7 +72,7 @@ test.beforeEach(async ({ page }) => {
   await page.getByLabel('Usuario').fill('x@reservarte.com');
   await page.getByLabel('Contraseña').fill('Secreta123!');
   await page.getByRole('button', { name: 'Entrar' }).click();
-  await expect(page).toHaveURL('/mis-citas');
+  await expect(page).toHaveURL('/citas');
   await page.getByRole('link', { name: 'Mi cuenta' }).click();
   await page.getByRole('link', { name: 'Citas' }).click();
   await expect(page).toHaveURL('/citas');

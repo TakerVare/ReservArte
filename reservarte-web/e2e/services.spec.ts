@@ -162,7 +162,7 @@ async function setup(page: Page) {
   await page.getByLabel('Usuario').fill('admin@reservarte.com');
   await page.getByLabel('Contraseña').fill('Secreta123!');
   await page.getByRole('button', { name: 'Entrar' }).click();
-  await expect(page).toHaveURL('/mis-citas');
+  await expect(page).toHaveURL('/citas');
   await page.getByRole('link', { name: 'Mi cuenta' }).click();
   await page.getByRole('link', { name: 'Servicios' }).click();
   await expect(page).toHaveURL('/servicios');
