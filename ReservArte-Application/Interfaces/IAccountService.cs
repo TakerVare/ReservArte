@@ -70,4 +70,19 @@ public interface IAccountService
     Task<Result<IReadOnlyList<CustomerConsentDto>>> SetOwnConsentAsync(
         string consentType, UpdateConsentRequest request,
         CancellationToken cancellationToken = default);
+
+    // ── Supresión de datos (1an3ckthc96, H-71) ─────────────────────────────
+
+    /// <summary>
+    /// La cuenta del token solicita la supresión de sus datos (H-71): envía a la
+    /// dirección de contacto del centro (<c>Organization.Email</c>) un email de
+    /// texto en español que identifica a la persona (nombre, apellidos, email,
+    /// Id de cuenta y si tiene ficha de clienta o de empleada) y recuerda el
+    /// plazo legal de un mes. Nunca lleva datos de salud ni notas, y la API no
+    /// borra ni da de baja nada: eso lo decide el centro. Sin email de contacto
+    /// en el centro → 409 GEN_CONFLICT, sin enviar nada. Devuelve el momento
+    /// UTC de la solicitud.
+    /// </summary>
+    Task<Result<AccountDeletionRequestResult>> RequestDataDeletionAsync(
+        CancellationToken cancellationToken = default);
 }

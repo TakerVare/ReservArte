@@ -170,4 +170,23 @@ public class AccountController : ApiControllerBase
 
         return result.Success ? Ok(ApiResponse.Ok(result.Data!, Meta)) : FromFailure(result);
     }
+
+    // ── Supresión de datos (1an3ckthc96, H-71) ─────────────────────────────
+
+    /// <summary>
+    /// La cuenta del token pide la supresión de sus datos (H-71): el centro
+    /// recibe un email a su dirección de contacto y durante el piloto lo
+    /// tramita a mano. Sin cuerpo. La API no borra ni da de baja nada. Centro
+    /// sin email de contacto → 409 GEN_CONFLICT, sin enviar nada.
+    /// </summary>
+    [HttpPost("deletion-request")]
+    [ProducesResponseType(typeof(ApiResponse<AccountDeletionRequestResult>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status409Conflict)]
+    public async Task<IActionResult> RequestDataDeletion(CancellationToken cancellationToken)
+    {
+        var result = await _accountService.RequestDataDeletionAsync(cancellationToken);
+
+        return result.Success ? Ok(ApiResponse.Ok(result.Data!, Meta)) : FromFailure(result);
+    }
 }
